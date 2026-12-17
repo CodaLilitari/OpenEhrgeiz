@@ -6,8 +6,8 @@ OpenEhrgeiz is developed by Andrei Kiralv with AI collaborators, credited by nam
   Vespera (Antigravity, Google DeepMind): repository setup, disc and multi-executable
   survey, EZ00 ALLBIN.BIN overlay discovery, shared DreamFactory jump-table recovery,
   clean-room native PSY-Q library replacements across all six executables, multi-EXE
-  LoadAndExecute VRAM-handoff launcher, device-free verification, build/check scripts,
-  and documentation
+  LoadAndExecute VRAM-handoff launcher, GUI setup/asset extractor, device-free
+  verification, build/check scripts, screenshots, and documentation
 
 These credits are attribution notices under Section 4(d) of the Apache License,
 Version 2.0, and are covered by the OpenEhrgeiz AI Attribution Addendum

@@ -1,15 +1,21 @@
-"""Clean-room repository checks for OpenEhrgeiz metadata, configs, and tools (no game data required)."""
+"""Clean-room repository checks for OpenEhrgeiz metadata, screenshots, configs, and GUI tools (no game data required)."""
 from __future__ import annotations
 
 import csv
 import json
+import socketserver
 import sys
+import tempfile
+import threading
 import unittest
+import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import check_runs  # noqa: E402
+import gui  # noqa: E402
 import launch  # noqa: E402
 
 TARGETS = ("boot", "top00", "ez00", "rpg00", "batflg00", "batpnl00")
@@ -73,6 +79,17 @@ class SetupMetadataTest(unittest.TestCase):
             if case.get("sound"):
                 self.assertEqual(len(exp["sound_sha256"]), 64)
 
+    def test_screenshots_documented(self) -> None:
+        shot_dir = ROOT / "docs" / "screenshots"
+        readme = (shot_dir / "README.md").read_text(encoding="utf-8")
+        for name in (
+            "top00-intro-fmv.png", "top00-mode-select.png", "ez00-title-screen.png",
+            "ez00-character-select.png", "ez00-arcade-fight.png", "rpg00-forsaken-dungeon.png",
+            "batflg00-battle-beach.png", "batpnl00-battle-panel.png",
+        ):
+            self.assertTrue((shot_dir / name).exists(), f"missing screenshot {name}")
+            self.assertIn(name, readme)
+
     def test_launch_parse_exec_target(self) -> None:
         self.assertEqual(launch.parse_exec_target("exec: cdrom:\\TOP00.EXE;1 (stack 801ffff0+0)\n"), "top00")
         self.assertEqual(launch.parse_exec_target("exec: cdrom:\\EZ00.EXE;1\n"), "ez00")
@@ -97,6 +114,41 @@ class SetupMetadataTest(unittest.TestCase):
         self.assertEqual(got["macroblocks"], 21300)
         self.assertEqual(got["samples_mixed"], 1179584)
         self.assertEqual(got["voices_keyed"], 16)
+
+    def test_gui_work_dir_guard_commands_and_web_api(self) -> None:
+        with self.assertRaises(ValueError):
+            gui.validate_work_dir(ROOT / "extracted")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            self.assertEqual(gui.validate_work_dir(t), t.resolve())
+            bad_zip = t / "bad.zip"
+            with zipfile.ZipFile(bad_zip, "w") as zf:
+                zf.writestr("../escape.bin", b"nope")
+            with self.assertRaises(ValueError):
+                gui.safe_unpack_zip(bad_zip, t / "out", lambda _: None)
+        cfg = gui.default_config()
+        cmds_chain = gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=True)
+        self.assertEqual(len(cmds_chain), 7)  # 6 targets + launch.py
+        self.assertIn("launch.py", cmds_chain[-1][2])
+        cfg["mode"] = "ez00"
+        cmds_single = gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=True)
+        self.assertEqual(len(cmds_single), 1)
+        self.assertIn("--run", cmds_single[0])
+        tasks = gui.TaskManager()
+        httpd = socketserver.ThreadingTCPServer(("127.0.0.1", 0), gui.make_web_handler(tasks))
+        port = httpd.server_address[1]
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        try:
+            html = urllib.request.urlopen(f"http://127.0.0.1:{port}/").read().decode("utf-8")
+            self.assertIn("OpenEhrgeiz", html)
+            browse = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/browse?mode=dir").read())
+            self.assertIn("cwd", browse)
+            logs = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/logs?since=0").read())
+            self.assertFalse(logs["running"])
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
 
 
 if __name__ == "__main__":
