@@ -1,0 +1,184 @@
+address	bytes	jal_callers	bios	hardware	gte_ops	library_guess
+0x80035688	16	1	A(39) InitHeap		0	bios
+0x80035698	16	3	A(51)		0	bios
+0x800356a8	16	1	A(70)		0	bios
+0x800356b8	16	3	A(71)		0	bios
+0x800356c8	16	1	A(9F)		0	bios
+0x800356d8	16	9	B(08) OpenEvent		0	bios
+0x800356e8	16	17	B(09) CloseEvent		0	bios
+0x800356f8	16	18	B(0B) TestEvent		0	bios
+0x80035708	16	9	B(0C) EnableEvent		0	bios
+0x80035718	16	9	B(0D) DisableEvent		0	bios
+0x80035728	16	25			0	unknown
+0x80035738	16	22			0	unknown
+0x80035748	16	2	B(32) FileOpen		0	bios
+0x80035758	16	1	B(33) FileSeek		0	bios
+0x80035768	16	1	B(34) FileRead		0	bios
+0x80035778	16	7	B(35) FileWrite		0	bios
+0x80035788	16	1	B(36) FileClose		0	bios
+0x80035798	16	1	B(41)		0	bios
+0x800357a8	16	2	B(43) nextfile		0	bios
+0x800357b8	16	1	B(44) FileRename		0	bios
+0x800357c8	16	1	B(45) FileDelete		0	bios
+0x800357d8	16	9	B(5B) ChangeClearPad		0	bios
+0x800357e8	16	2			0	unknown
+0x80035894	104	5		timers:1	0	unknown
+0x800358fc	52	9		irq:1	0	unknown
+0x80035968	412	3			0	unknown
+0x80035c18	64	13			0	unknown
+0x80035c58	48	1			0	unknown
+0x80035c88	2176	39			0	libcd
+0x80036508	176	3			0	unknown
+0x800365b8	80	5			0	unknown
+0x80036608	64	14			0	unknown
+0x80036648	160	1			0	unknown
+0x800366e8	16	1			0	unknown
+0x800366f8	112	14			0	unknown
+0x80036828	16	1	A(AC)		0	bios
+0x80036838	64	1			0	libapi
+0x80036898	16	1	A(AB)		0	bios
+0x800368a8	108	1			0	libapi
+0x80036914	56	1			0	libapi
+0x80037078	48	1			0	unknown
+0x80037108	128	1		cdrom:2	0	libcd
+0x800392f8	132	1			0	libcd
+0x80039408	144	1			0	unknown
+0x80039498	176	1			0	unknown
+0x80039588	192	1			0	unknown
+0x80039668	2332	2		cdrom:6,dma:2,memctrl:8	0	libcd
+0x8003a9c0	20	3			0	unknown
+0x8003a9f8	132	1			0	unknown
+0x8003aaa8	728	2			0	libcd
+0x8003b4a8	32	4			0	libcd
+0x8003b4d4	108	2			0	libcd
+0x8003b540	32	5			0	libcd
+0x8003b560	124	1			0	libcd
+0x8003b5dc	32	2			0	libcd
+0x8003b61c	20	11			0	libcd
+0x8003b630	20	17			0	libcd
+0x8003b644	316	11			0	libcd
+0x8003b780	308	9			0	libcd
+0x8003b8b4	332	5			0	libcd
+0x8003ba00	32	1			0	libcd
+0x8003ba20	32	6			0	libcd
+0x8003baa4	260	3			0	unknown
+0x8003bba8	148	7			0	unknown
+0x8003bd18	100	6			0	unknown
+0x8003bd7c	96	3			0	unknown
+0x8003c428	376	45		gpu:3,timers:2	0	libgpu
+0x8003ca6c	44	3			0	unknown
+0x8003caa8	172	2			0	libapi
+0x8003d208	64	5			0	unknown
+0x8003d248	264	3			0	unknown
+0x8003d4cc	80	2			0	unknown
+0x8003d538	64	46			0	unknown
+0x8003d578	64	3			0	unknown
+0x8003d5b8	32	2			0	unknown
+0x8003d5d8	48	5			0	unknown
+0x8003d608	372	10			0	libgpu
+0x8003d8ec	152	5			0	libgpu
+0x8003d984	104	35			0	libgpu
+0x8003db08	144	7			0	libgpu
+0x8003dc30	96	15			0	libgpu
+0x8003dc90	96	6			0	libgpu
+0x8003dcf0	184	1			0	libgpu
+0x8003dda8	200	2			0	libgpu
+0x8003de70	172	2			0	libgpu
+0x8003df1c	92	10			0	libgpu
+0x8003e1b4	1272	5			0	libgpu
+0x8003e710	56	1			0	libgpu
+0x8003e858	84	7			0	libgpu
+0x80040628	48	1			7	libgte
+0x80040658	272	3			23	libgte
+0x80040768	352	5			19	libgte
+0x800408c8	48	4			5	libgte
+0x800408f8	48	4			5	libgte
+0x80040928	48	6			5	libgte
+0x80040958	32	4			3	libgte
+0x80040978	32	3			3	libgte
+0x80040998	32	1			3	libgte
+0x800409b8	32	7			2	libgte
+0x800409d8	16	7			1	libgte
+0x800409e8	284	4			2	libgte
+0x80040b04	20	3			0	libgte
+0x80040d28	360	1			0	libgte
+0x80040ea8	60	11			0	unknown
+0x80040f78	384	5			0	unknown
+0x800410f8	160	12			0	unknown
+0x80041198	256	1			0	unknown
+0x80041298	224	7			0	unknown
+0x80041478	1164	3			0	unknown
+0x80043498	288	1			0	unknown
+0x800435b8	864	1			0	unknown
+0x80043918	192	1			0	libpress
+0x80043a7c	124	1			0	libpress
+0x80043af8	32	2			0	libpress
+0x80043bb4	36	3			0	libpress
+0x80043fa8	176	3			0	unknown
+0x80044058	48	1			0	libsnd
+0x80044178	32	3			0	unknown
+0x80044198	80	1			0	libsnd
+0x80044418	32	1			0	libsnd
+0x800459c8	544	1			0	libsnd
+0x80045be8	336	1			0	libsnd
+0x80045d38	64	1			0	libsnd
+0x80045f98	80	1			0	libsnd
+0x80048a78	16	1			0	libsnd
+0x80048a88	16	1			0	libsnd
+0x80048a98	48	1			0	libsnd
+0x80048ef8	192	1			0	libsnd
+0x80048fb8	48	1			0	libsnd
+0x800490a8	128	1			0	libsnd
+0x80049158	128	4			0	libapi
+0x800491d8	896	3		spu:14	0	libspu
+0x8004cb08	32	1			0	unknown
+0x8004cb68	32	1			0	unknown
+0x8004cbb8	452	2			0	libgte
+0x8004cd7c	268	1			0	libgte
+0x8004ce88	304	1			0	libgpu
+0x8004cfb8	396	1			0	libgpu
+0x8004d2b0	28	2			0	libgpu
+0x8004d2cc	236	10			0	libgpu
+0x8004d49c	12	19			0	libgpu
+0x8004d660	88	11			0	libgpu
+0x8004d6b8	100	3			0	unknown
+0x8004f060	72	17			8	libgte
+0x8004f0a8	204	1			13	libgte
+0x8004f174	184	1			8	libgte
+0x8004f22c	72	1			0	libgte
+0x8004f274	276	21		scratchpad:2	0	libgte
+0x80057878	472	1			0	libgte
+0x80057a50	460	1			0	libgte
+0x800583b4	212	1			0	libgte
+0x8005ec28	212	1			0	unknown
+0x8005f284	260	8			0	unknown
+0x8005f6e0	308	5			0	libcd
+0x8005f8b0	604	9			0	libcd
+0x8005fb0c	732	1			0	libcd
+0x80060ee8	24	1			0	unknown
+0x80061214	24	1			0	unknown
+0x800615f0	72	4			0	unknown
+0x8006172c	248	4			0	libgpu
+0x80061824	96	2			0	libgpu
+0x80061b1c	96	1			0	libgpu
+0x80061e40	120	1			0	libgpu
+0x80061f34	300	1			0	libgpu
+0x800621b8	56	2			0	libgpu
+0x800624ec	660	5			0	unknown
+0x800628b4	44	1			0	unknown
+0x800631d0	32	2			0	unknown
+0x800631f0	116	6			0	unknown
+0x8006344c	48	7			0	libgte
+0x800634e0	336	10			0	libgte
+0x80063f6c	52	1			0	libgte
+0x80063fa0	40	2			0	libgte
+0x80063fc8	128	1			17	libgte
+0x80064048	40	4			0	libgte
+0x80064070	128	1			17	libgte
+0x800640f0	184	2			17	libgte
+0x800641a8	724	2			11	libgte
+0x8006447c	248	1			24	libgte
+0x800646c0	248	11			0	libgte
+0x800647b8	192	6			0	libgte
+0x800651a0	352	2			0	unknown
+0x80065460	416	2			0	unknown

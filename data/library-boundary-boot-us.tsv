@@ -1,0 +1,9 @@
+address	bytes	jal_callers	bios	hardware	gte_ops	library_guess
+0x80010664	16	1	A(39) InitHeap		0	bios
+0x80010674	16	1	A(51)		0	bios
+0x80010684	16	1	A(71)		0	bios
+0x80010694	16	1	A(9F)		0	bios
+0x80010798	136	1			0	unknown
+0x80011c84	372	1			0	libgpu
+0x80011f68	256	1			0	libgpu
+0x80012184	144	1			0	libgpu

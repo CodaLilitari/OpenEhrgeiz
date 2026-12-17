@@ -1,0 +1,192 @@
+address	bytes	jal_callers	bios	hardware	gte_ops	library_guess
+0x8006b9e8	16	5	A(15) strcat		0	bios
+0x8006b9f8	16	16	A(17) strcmp		0	bios
+0x8006ba08	16	10	A(19) strcpy		0	bios
+0x8006ba18	16	1	A(1A) strncpy		0	bios
+0x8006ba28	16	17	A(1B) strlen		0	bios
+0x8006ba38	16	16	A(2A) memcpy		0	bios
+0x8006ba48	16	2	A(2B) memset		0	bios
+0x8006ba58	16	103	A(2F) rand		0	bios
+0x8006ba68	16	1	A(30) srand		0	bios
+0x8006ba78	2192	69			0	libcd
+0x8006c388	16	1	A(70)		0	bios
+0x8006c398	16	1	A(AB)		0	bios
+0x8006c3a8	16	1	A(AC)		0	bios
+0x8006c3b8	64	1			0	libapi
+0x8006c418	108	1			0	libapi
+0x8006c484	56	1			0	libapi
+0x8006c768	48	1			0	unknown
+0x8006c798	132	1			0	libcd
+0x8006c8b8	32	4			0	unknown
+0x8006c8e4	108	2			0	libcd
+0x8006c950	32	4			0	libcd
+0x8006c970	124	1			0	libcd
+0x8006c9ec	32	2			0	libcd
+0x8006ca2c	20	11			0	libcd
+0x8006ca40	20	17			0	libcd
+0x8006ca54	316	11			0	libcd
+0x8006cb90	308	9			0	libcd
+0x8006ccc4	332	4			0	libcd
+0x8006ce10	32	1			0	libcd
+0x8006ce30	32	6			0	libcd
+0x8006ceb4	260	3			0	libcd
+0x8006cfb8	128	7			0	libcd
+0x8006e7b8	728	2			0	libcd
+0x8006f8b0	20	3			0	unknown
+0x8006f8e8	132	1			0	unknown
+0x8006f9f8	128	1		cdrom:2	0	libcd
+0x8006fb68	144	1			0	libcd
+0x8006fbf8	176	1			0	libcd
+0x8006fce8	192	1			0	libcd
+0x8006fdc8	2332	2		cdrom:6,dma:2,memctrl:8	0	libcd
+0x80070b7c	60	2			0	unknown
+0x80070bb8	372	9			0	libgpu
+0x80070e9c	152	5			0	libgpu
+0x80070f34	104	43			0	libgpu
+0x800710b8	144	11			0	libgpu
+0x800711e0	96	15			0	libgpu
+0x80071240	96	10			0	libgpu
+0x800712a0	184	3			0	libgpu
+0x80071358	200	4			0	libgpu
+0x80071420	172	2			0	libgpu
+0x800714cc	92	16			0	libgpu
+0x80071528	112	4			0	libgpu
+0x80071764	1272	5			0	libgpu
+0x80071cc0	56	1			0	libgpu
+0x80071e08	84	7			0	libgpu
+0x80073bc8	172	1			0	libapi
+0x800742e8	64	6			0	unknown
+0x80074348	64	48			0	unknown
+0x80074388	64	3			0	unknown
+0x800743c8	32	3			0	unknown
+0x800743e8	48	8			0	unknown
+0x80074418	96	3			0	unknown
+0x80074478	60	60			0	unknown
+0x80074548	160	44			0	unknown
+0x800745e8	112	1			0	libgte
+0x80074658	284	16			2	libgte
+0x80074774	20	3			0	libgte
+0x80074788	96	9			0	libgte
+0x80074998	272	4			23	libgte
+0x80074aa8	352	5			19	libgte
+0x80074c08	80	2			11	libgte
+0x80074c58	48	4			5	libgte
+0x80074c88	48	4			5	libgte
+0x80074cb8	48	6			5	libgte
+0x80074ce8	280	4			3	libgte
+0x80074e18	32	3			3	libgte
+0x80074e38	32	1			3	libgte
+0x80074e58	32	7			2	libgte
+0x80074e78	232	7			1	libgte
+0x80074f60	284	6			7	libgte
+0x8007507c	28	9			2	libgte
+0x80075098	48	1			7	libgte
+0x800750c8	384	17			0	unknown
+0x80075248	896	2			0	unknown
+0x80075738	256	2			0	unknown
+0x800758f8	224	1			0	unknown
+0x800759d8	224	1			0	unknown
+0x80075bd8	1564	2			0	unknown
+0x80077bf8	192	1			0	libpress
+0x80077d5c	124	1			0	libpress
+0x80077dd8	32	2			0	libpress
+0x80077e94	36	3			0	libpress
+0x800782b8	864	1			0	unknown
+0x80078618	240	1			0	unknown
+0x80078708	176	2			0	unknown
+0x800787b8	48	1			0	libsnd
+0x800788d8	32	2			0	unknown
+0x800788f8	80	1			0	libsnd
+0x80078b78	32	1			0	libsnd
+0x8007a128	544	1			0	libsnd
+0x8007a348	336	1			0	libsnd
+0x8007a498	64	1			0	libsnd
+0x8007a4d8	80	1			0	libsnd
+0x8007d298	16	1			0	libsnd
+0x8007d2a8	16	1			0	libsnd
+0x8007d2b8	128	1			0	libsnd
+0x8007d338	48	1			0	libsnd
+0x8007d798	192	1			0	libsnd
+0x8007d858	48	1			0	libsnd
+0x8007e578	128	3			0	libapi
+0x8007f3b8	896	3		spu:14	0	libspu
+0x80081268	32	1			0	unknown
+0x800812c8	32	1			0	unknown
+0x800812f8	16	1	A(39) InitHeap		0	bios
+0x80081328	16	2	A(51)		0	bios
+0x80081338	16	2	A(71)		0	bios
+0x80081358	16	9	B(08) OpenEvent		0	bios
+0x80081368	16	17	B(09) CloseEvent		0	bios
+0x80081378	16	18	B(0B) TestEvent		0	bios
+0x80081388	16	9	B(0C) EnableEvent		0	bios
+0x80081398	16	9	B(0D) DisableEvent		0	bios
+0x800813b8	16	25			0	unknown
+0x800813c8	16	22			0	unknown
+0x800813d8	16	2	B(32) FileOpen		0	bios
+0x800813e8	16	1	B(33) FileSeek		0	bios
+0x800813f8	16	1	B(34) FileRead		0	bios
+0x80081408	16	1	B(35) FileWrite		0	bios
+0x80081418	16	1	B(36) FileClose		0	bios
+0x80081428	16	1	B(41)		0	bios
+0x80081438	16	2	B(43) nextfile		0	bios
+0x80081448	16	1	B(44) FileRename		0	bios
+0x80081458	16	1	B(45) FileDelete		0	bios
+0x80081478	16	10	B(5B) ChangeClearPad		0	bios
+0x80081488	16	3			0	unknown
+0x80081564	104	5		timers:1	0	unknown
+0x800815cc	52	5		irq:1	0	unknown
+0x80081638	412	3			0	libapi
+0x80081dac	44	2			0	unknown
+0x80081dd8	376	52		gpu:3,timers:2	0	libgpu
+0x80082078	100	5			0	unknown
+0x800820dc	96	2			0	unknown
+0x80082af8	452	2			0	libgte
+0x80082cbc	268	1			0	libgte
+0x80082dc8	304	1			0	libgpu
+0x80082ef8	396	1			0	libgpu
+0x800831f0	28	11			0	libgpu
+0x8008320c	236	16			0	libgpu
+0x800833dc	12	22			0	libgpu
+0x800835a0	88	14			0	libgpu
+0x800835f8	100	3			0	unknown
+0x80084fa0	72	19			8	libgte
+0x80084fe8	204	1			13	libgte
+0x800850b4	184	1			8	libgte
+0x8008516c	72	1			0	libgte
+0x800851b4	276	21		scratchpad:2	0	libgte
+0x8008d6a4	136	1			0	libgte
+0x8008d72c	336	1			0	libgte
+0x8008d87c	460	1			0	libgte
+0x8008e1e0	212	1			0	libgte
+0x800949f4	472	1			0	libgte
+0x80094d08	24	1			0	unknown
+0x80096fe0	24	1			0	unknown
+0x800973bc	72	4			0	unknown
+0x800974f8	248	4			0	libgpu
+0x800975f0	96	2			0	libgpu
+0x800978e8	96	1			0	libgpu
+0x80097c0c	120	1			0	libgpu
+0x80097d00	300	1			0	libcd
+0x80097f84	56	2			0	libgpu
+0x80098258	660	9			0	unknown
+0x80098620	44	1			0	unknown
+0x80098d8c	32	2			0	unknown
+0x80098dac	116	12			0	unknown
+0x80099008	48	3			0	libgte
+0x8009909c	336	19			0	libgte
+0x80099b28	52	2			0	libgte
+0x80099b5c	40	7			0	libgte
+0x80099b84	128	1			17	libgte
+0x80099c04	40	11			0	libgte
+0x80099c2c	128	1			17	libgte
+0x80099cac	184	5			17	libgte
+0x80099d64	112	2			11	libgte
+0x80099dd4	612	2			29	libgte
+0x8009a038	248	1			24	libgte
+0x8009a27c	248	2			0	libgte
+0x8009a374	192	6			0	libgte
+0x8009abc0	184	1			0	libgte
+0x8009ac78	228	1			0	libgte
+0x8009ad5c	352	2			0	unknown
+0x8009aebc	352	1			0	unknown
+0x8009b01c	416	2			0	unknown

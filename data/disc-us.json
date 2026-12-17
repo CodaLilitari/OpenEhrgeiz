@@ -1,0 +1,121 @@
+{
+  "title": "Ehrgeiz: God Bless the Ring",
+  "region": "USA",
+  "serial": "SLUS-00809",
+  "image": {
+    "tracks": 1,
+    "mode": "MODE2/2352",
+    "sectors": 296584,
+    "bytes": 697565568,
+    "crc32": "25031f7d",
+    "md5": "fbf606dc28ee07459c3271010f1e9022",
+    "sha1": "37c5746e0969d159f6b1111a2904e72857c252d0",
+    "sha256": "5a03262090111575e1d4a46066a6f402a6f343eab361a34e99f4c853a2f183f3"
+  },
+  "volume": {
+    "system_id": "PLAYSTATION",
+    "volume_id": "SLUS-00809",
+    "publisher": "SQUARE",
+    "blocks": 296584,
+    "created": "1999031123000000"
+  },
+  "licence_text": "Licensed by Sony Computer Entertainment Amer ica \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+  "system_cnf": {
+    "BOOT": "cdrom:\\SLUS_008.09;1",
+    "TCB": "4",
+    "EVENT": "20",
+    "STACK": "801fff00"
+  },
+  "boot": {
+    "path": "/SLUS_008.09",
+    "lba": 24,
+    "bytes": 28672,
+    "sha256": "af69aaa9d725ea6b103259428ffb9fe1cff7ba0366246c207f4c9b4bb7b5a29d",
+    "pc0": "0x800105a8",
+    "gp0": "0x00000000",
+    "t_addr": "0x80010000",
+    "t_size": "0x00006800",
+    "s_addr": "0x801ffff0",
+    "marker": "Sony Computer Entertainment Inc. for North America area"
+  },
+  "executables": {
+    "boot": {
+      "path": "/SLUS_008.09",
+      "lba": 24,
+      "bytes": 28672,
+      "sha256": "af69aaa9d725ea6b103259428ffb9fe1cff7ba0366246c207f4c9b4bb7b5a29d",
+      "pc0": "0x800105a8",
+      "gp0": "0x00000000",
+      "t_addr": "0x80010000",
+      "t_size": "0x00006800",
+      "s_addr": "0x801ffff0",
+      "marker": "Sony Computer Entertainment Inc. for North America area"
+    },
+    "top00": {
+      "path": "/TOP00.EXE",
+      "lba": 38,
+      "bytes": 411648,
+      "sha256": "559b3a53c0cad0097e24665737d9dd20a58700cfa6bfa98a8426f3a5a3591021",
+      "pc0": "0x80012540",
+      "gp0": "0x00000000",
+      "t_addr": "0x80010000",
+      "t_size": "0x00064000",
+      "s_addr": "0x801ffff0",
+      "marker": "Sony Computer Entertainment Inc. for North America area"
+    },
+    "ez00": {
+      "path": "/EZ00.EXE",
+      "lba": 753,
+      "bytes": 940032,
+      "sha256": "8f7595e1c657dde6f7287d567e6779c51231556a8d635b0f9e2f49a4f3ab547a",
+      "pc0": "0x8001ccd8",
+      "gp0": "0x00000000",
+      "t_addr": "0x80010000",
+      "t_size": "0x000e5000",
+      "s_addr": "0x801ffff0",
+      "marker": "Sony Computer Entertainment Inc. for North America area"
+    },
+    "rpg00": {
+      "path": "/RPG00.EXE",
+      "lba": 11060,
+      "bytes": 651264,
+      "sha256": "69e7a6c9f34fb7712394cb5ed8622e4ade7ff85746eac39e1e78c364ed616416",
+      "pc0": "0x80012874",
+      "gp0": "0x00000000",
+      "t_addr": "0x80010000",
+      "t_size": "0x0009e800",
+      "s_addr": "0x801ffff0",
+      "marker": "Sony Computer Entertainment Inc. for North America area"
+    },
+    "batflg00": {
+      "path": "/BATFLG00.EXE",
+      "lba": 17813,
+      "bytes": 454656,
+      "sha256": "798fb5a8cc7f452d597719d1ea1f89c464f92f3606566a200edb1c4a1d717861",
+      "pc0": "0x8001202c",
+      "gp0": "0x00000000",
+      "t_addr": "0x80010000",
+      "t_size": "0x0006e800",
+      "s_addr": "0x801ffff0",
+      "marker": "Sony Computer Entertainment Inc. for North America area"
+    },
+    "batpnl00": {
+      "path": "/BATPNL00.EXE",
+      "lba": 16396,
+      "bytes": 471040,
+      "sha256": "d04f0ee82560422200afb7671ff992d02c1c00470fbf534bedb2cfbaf1092925",
+      "pc0": "0x80012148",
+      "gp0": "0x00000000",
+      "t_addr": "0x80010000",
+      "t_size": "0x00072800",
+      "s_addr": "0x801ffff0",
+      "marker": "Sony Computer Entertainment Inc. for North America area"
+    }
+  },
+  "library_ids": [
+    "$Id: bios.c,v 1.86 1997/03/28 07:42:42 makoto Exp $",
+    "$Id: intr.c,v 1.76 1997/02/12 12:45:05 makoto Exp $",
+    "$Id: sys.c,v 1.140 1998/01/12 07:52:27 noda Exp $",
+    "Library Programs (c) 1993-1997 Sony Computer Entertainment Inc., All Rights Reserved."
+  ]
+}

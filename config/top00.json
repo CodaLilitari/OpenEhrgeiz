@@ -1,0 +1,5 @@
+{
+  "comment": "Recompiler settings for TOP00.EXE (US title screen and mode menu). Addresses are the game's own; nothing here is game data.",
+  "roots": [],
+  "overrides": {}
+}
