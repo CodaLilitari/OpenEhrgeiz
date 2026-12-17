@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import csv
 import json
+import socket
 import socketserver
+import struct
 import sys
 import tempfile
 import threading
@@ -14,9 +16,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import check_online  # noqa: E402
 import check_runs  # noqa: E402
 import gui  # noqa: E402
 import launch  # noqa: E402
+import lobby_server  # noqa: E402
 
 TARGETS = ("boot", "top00", "ez00", "rpg00", "batflg00", "batpnl00")
 MODE_TARGETS = ("top00", "ez00", "rpg00", "batflg00", "batpnl00")
@@ -84,7 +88,9 @@ class SetupMetadataTest(unittest.TestCase):
         readme = (shot_dir / "README.md").read_text(encoding="utf-8")
         for name in (
             "top00-intro-fmv.png", "top00-mode-select.png", "ez00-title-screen.png",
-            "ez00-character-select.png", "ez00-arcade-fight.png", "rpg00-forsaken-dungeon.png",
+            "ez00-character-select.png", "ez00-arcade-fight.png", "ez00-sephiroth-select.png",
+            "ez00-sephiroth-fight.png", "ez00-cloud-fight.png", "ez00-tifa-fight.png",
+            "ez00-online-sephiroth-vs-cloud.png", "rpg00-forsaken-dungeon.png",
             "batflg00-battle-beach.png", "batpnl00-battle-panel.png",
         ):
             self.assertTrue((shot_dir / name).exists(), f"missing screenshot {name}")
@@ -149,6 +155,62 @@ class SetupMetadataTest(unittest.TestCase):
         finally:
             httpd.shutdown()
             httpd.server_close()
+
+    def test_online_flags_lobby_server_and_relay(self) -> None:
+        self.assertTrue((ROOT / "runs" / "online-p1.txt").exists())
+        self.assertTrue((ROOT / "runs" / "online-p2.txt").exists())
+        cfg = gui.default_config()
+        cfg["mode"] = "chain"
+        cfg["online_mode"] = "host_relay"
+        cfg["relay_server"] = "127.0.0.1:7847"
+        cfg["room_code"] = 1999
+        cfg["input_delay"] = 3
+        # Online mode should auto-select ez00 (3D Fighter / 2P VS) when mode was Cold Boot Chain.
+        cmds = gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=True)
+        self.assertEqual(len(cmds), 1)
+        self.assertIn("ez00", cmds[0])
+        self.assertIn("--relay-host", cmds[0])
+        self.assertIn("--room", cmds[0])
+
+        srv = lobby_server.LobbyRelayServer("127.0.0.1", 0)
+        stop = threading.Event()
+        th = threading.Thread(target=lambda: [srv.poll_once(0.02) for _ in iter(lambda: stop.is_set(), True)], daemon=True)
+        th.start()
+        try:
+            addr = ("127.0.0.1", srv.port)
+            h_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            g_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            h_sock.settimeout(1.0)
+            g_sock.settimeout(1.0)
+            try:
+                h_sock.sendto(lobby_server.pack_announce(1999, "Sephiroth Ring", 7845, 1, 3, 1, 0, "SLUS-00809"), addr)
+                h_sock.sendto(lobby_server.pack_announce(2000, "Other Game", 7845, 1, 3, 1, 0, "SLUS-00562"), addr)
+                rooms = lobby_server.query_lobby_server(f"127.0.0.1:{srv.port}", game_id="SLUS-00809")
+                self.assertEqual(len(rooms), 1)
+                self.assertEqual(rooms[0]["room_name"], "Sephiroth Ring")
+                self.assertTrue(rooms[0]["relay_mode"])
+                h_sock.sendto(struct.pack("<4sIB3x", b"PXRL", 1999, 0), addr)
+                g_sock.sendto(struct.pack("<4sIB3x", b"PXRL", 1999, 1), addr)
+                h_sock.sendto(b"PXNPehrgeiz", addr)
+                got, _ = g_sock.recvfrom(64)
+                self.assertEqual(got, b"PXNPehrgeiz")
+                h_sock.sendto(lobby_server.pack_remove(1999), addr)
+                rooms_after = lobby_server.query_lobby_server(f"127.0.0.1:{srv.port}", game_id="SLUS-00809")
+                self.assertEqual(rooms_after, [])
+            finally:
+                h_sock.close()
+                g_sock.close()
+        finally:
+            stop.set()
+            th.join(timeout=2)
+            srv.close()
+
+        parsed = check_online.parse_net_report(
+            "netplay: slot P1 (host, relay room 1999), delay 4 frames, rtt 74 ms, frames 1560, stalls 0, checks 52, desync none\n"
+        )
+        self.assertEqual(parsed["frames"], 1560)
+        self.assertEqual(parsed["checks"], 52)
+        self.assertEqual(parsed["desync"], "none")
 
 
 if __name__ == "__main__":

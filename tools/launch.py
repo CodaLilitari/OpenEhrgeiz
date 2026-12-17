@@ -68,6 +68,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--card2", help="memory card image for slot 2")
     parser.add_argument("--scale", type=int, default=3, help="with --play: window scale")
     parser.add_argument("--mute", action="store_true", help="with --play: no audio")
+    parser.add_argument("--host", help="host 2P online match on UDP [ADDR:]PORT (default 7845)")
+    parser.add_argument("--join", help="join 2P online match at HOST[:PORT]")
+    parser.add_argument("--relay", help="connect via NAT-friendly UDP Relay at HOST[:PORT]")
+    parser.add_argument("--room", type=int, help="with --relay: numeric room code (default 1999)")
+    parser.add_argument("--relay-host", action="store_true", help="with --relay: register as Player 1 (host)")
+    parser.add_argument("--input-delay", type=int, help="with --host/--relay-host: input delay in frames (1..30)")
+    parser.add_argument("--net-log", help="write 30-frame online state fingerprints here")
     parser.add_argument("--input", action="append", default=[], metavar="TARGET=FILE",
                         help="per-target pad script for scripted headless chains (e.g. top00=runs/top00.inp)")
     parser.add_argument("--frames", action="append", default=[], metavar="TARGET=N",
@@ -109,6 +116,20 @@ def main(argv: list[str] | None = None) -> int:
                 cmd += ["--card", args.card]
             if args.card2:
                 cmd += ["--card2", args.card2]
+            if args.host:
+                cmd += ["--host", args.host]
+            if args.join:
+                cmd += ["--join", args.join]
+            if args.relay:
+                cmd += ["--relay", args.relay]
+            if args.room is not None:
+                cmd += ["--room", str(args.room)]
+            if args.relay_host:
+                cmd += ["--relay-host"]
+            if args.input_delay is not None:
+                cmd += ["--input-delay", str(args.input_delay)]
+            if args.net_log:
+                cmd += ["--net-log", args.net_log]
             if args.play:
                 cmd += ["--scale", str(args.scale)]
                 if args.mute:

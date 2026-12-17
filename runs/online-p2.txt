@@ -1,0 +1,18 @@
+# OpenEhrgeiz 2P Online Versus — Player 2 (Guest, Cloud Strife)
+700 start 6
+730 right 6
+744 right 6
+758 right 6
+772 right 6
+786 right 6
+800 right 6
+814 right 6
+880 cross 8
+1280 left 40
+1340 square 12
+1380 triangle 12
+1420 circle 12
+1460 cross 12
+1500 left 30
+1540 square 12
+1580 triangle 12

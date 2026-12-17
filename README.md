@@ -4,19 +4,23 @@ OpenEhrgeiz is a native PC port in the making of **Ehrgeiz: God Bless the Ring**
 
 **A port, not an emulator.** The game's own code is recompiled; calls into the PlayStation's libraries (graphics, geometry, CD, sound, controllers, memory cards, movies) land in native code, with no BIOS image. As in [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF), [OpenDemolition](https://github.com/CodaLilitari/OpenDemolition), and [OpenTerasKasi](https://github.com/CodaLilitari/OpenTerasKasi), the first builds run the libraries recompiled over psyq-recomp's models of the console's chips: that build is the baseline the native code is checked against, not the product.
 
-**Can I play it yet?** Yes — **all six PlayStation executables** (`SLUS_008.09`, `TOP00.EXE`, `EZ00.EXE` + its 8 `ALLBIN.BIN` overlays, `RPG00.EXE`, `BATFLG00.EXE`, `BATPNL00.EXE`) run live 480i gameplay natively with **all six hardware device models switched off (`--disable-device sio0,cdrom,gpu,mdec,spu,dma`)**, complete with `OPENS.STR` CG MDEC intro FMV + XA-ADPCM audio, 4-tile Mode Select, Arcade Character Select & 3D fighting, Brand New Quest / Forsaken Dungeon, Battle Beach, Battle Panel, and cold-boot `LoadAndExecute` multi-EXE chaining with 1 MB VRAM handoff ([second run](docs/second-run.md)). `tools/gui.py` provides a point-and-click Setup, Asset Extractor & Multi-EXE Launcher GUI, `tools/check_runs.py` verifies eight deterministic device-free runs across all six targets, `tools/launch.py` chains executables from cold boot, and `tools/build_play.py` builds the windowed SDL3 + GPU front end.
+**Can I play it yet?** Yes — **all six PlayStation executables** (`SLUS_008.09`, `TOP00.EXE`, `EZ00.EXE` + its 8 `ALLBIN.BIN` overlays, `RPG00.EXE`, `BATFLG00.EXE`, `BATPNL00.EXE`) run live 480i gameplay natively with **all six hardware device models switched off (`--disable-device sio0,cdrom,gpu,mdec,spu,dma`)**, complete with `OPENS.STR` CG MDEC intro FMV + XA-ADPCM audio, 4-tile Mode Select, full Arcade & 2P VS roster (including **Sephiroth**, **Cloud Strife**, and **Tifa Lockhart**), Brand New Quest / Forsaken Dungeon, Battle Beach, Battle Panel, cold-boot `LoadAndExecute` multi-EXE chaining with 1 MB VRAM handoff ([second run](docs/second-run.md)), and **deterministic 2-player Online Multiplayer** over Direct P2P UDP or NAT-friendly UDP Relay with LAN/Server Lobby Discovery ([online guide](docs/online.md)). `tools/gui.py` provides a point-and-click Setup, Asset Extractor, Online Lobby Browser & Multi-EXE Launcher GUI, `tools/check_runs.py` verifies eight deterministic device-free runs across all six targets, `tools/check_online.py` verifies live 2-process Direct UDP & Relay matches, `tools/launch.py` chains executables from cold boot, and `tools/build_play.py` builds the windowed SDL3 + GPU front end.
 
-[Screenshots](docs/screenshots/README.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Device-free multi-EXE port](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Rules for contributors](AGENTS.md)
+[Screenshots](docs/screenshots/README.md) · [Online Multiplayer](docs/online.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Device-free multi-EXE port](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Rules for contributors](AGENTS.md)
 
 ## Screenshots (device-free native 480i build)
 
 All screenshots below were captured directly from our native build across all five mode executables with `--disable-device sio0,cdrom,gpu,mdec,spu,dma` ([capture notes](docs/screenshots/README.md)):
 
-| Arcade 3D Fight (`EZ00.EXE` + `ALLBIN` overlays) | Brand New Quest / Forsaken Dungeon (`RPG00.EXE`) |
+| 2P Online Versus — Sephiroth vs. Cloud Strife (`EZ00.EXE`) | Sephiroth in Arcade Fight (`EZ00.EXE`) |
 | :---: | :---: |
-| ![Godhand vs. Inoba 3D Fight](docs/screenshots/ez00-arcade-fight.png) | ![Brand New Quest Forsaken Dungeon](docs/screenshots/rpg00-forsaken-dungeon.png) |
-| **4-Tile Mode Select (`TOP00.EXE`)** | **Arcade Character Select (`EZ00.EXE` / `ovl533`)** |
-| ![Ehrgeiz 4-Tile Mode Select](docs/screenshots/top00-mode-select.png) | ![Godhand Character Select](docs/screenshots/ez00-character-select.png) |
+| ![Sephiroth vs. Cloud Strife Online Versus](docs/screenshots/ez00-online-sephiroth-vs-cloud.png) | ![Sephiroth wielding Masamune vs. Inoba](docs/screenshots/ez00-sephiroth-fight.png) |
+| **Sephiroth Character Select (`EZ00.EXE` / `ovl533`)** | **Cloud Strife in Arcade Fight (`EZ00.EXE`)** |
+| ![Sephiroth Character Select](docs/screenshots/ez00-sephiroth-select.png) | ![Cloud Strife with Buster Sword vs. Inoba](docs/screenshots/ez00-cloud-fight.png) |
+| **Tifa Lockhart in Arcade Fight (`EZ00.EXE`)** | **Brand New Quest / Forsaken Dungeon (`RPG00.EXE`)** |
+| ![Tifa Lockhart combo vs. Inoba](docs/screenshots/ez00-tifa-fight.png) | ![Brand New Quest Forsaken Dungeon](docs/screenshots/rpg00-forsaken-dungeon.png) |
+| **Arcade 3D Fight — Godhand vs. Inoba (`EZ00.EXE`)** | **4-Tile Mode Select (`TOP00.EXE`)** |
+| ![Godhand vs. Inoba 3D Fight](docs/screenshots/ez00-arcade-fight.png) | ![Ehrgeiz 4-Tile Mode Select](docs/screenshots/top00-mode-select.png) |
 | **Battle Beach Minigame (`BATFLG00.EXE`)** | **Battle Panel Minigame (`BATPNL00.EXE`)** |
 | ![Battle Beach 3D Minigame](docs/screenshots/batflg00-battle-beach.png) | ![Battle Panel 3D Othello Minigame](docs/screenshots/batpnl00-battle-panel.png) |
 | **Ehrgeiz Title Screen (`EZ00.EXE`)** | **`OPENS.STR` CG Intro FMV + XA Audio (`TOP00.EXE`)** |
@@ -34,10 +38,11 @@ In the GUI:
 2. Confirm the external **Work / Extract Folder** (defaults to `../psx-work/ehrgeiz`, outside git).
 3. Choose a **Launch Mode** — **Cold Boot Chain** (`SLUS_008.09 → TOP00.EXE → any mode` with 1 MB VRAM handoff), or jump straight into `TOP00`, `EZ00`, `RPG00`, `BATFLG00`, or `BATPNL00`.
 4. Click **★ Extract, Build & Play** — or step through **1. Verify Disc** → **2. Extract 6 EXEs & 8 Overlays** → **3. Verify All 8 Runs** → **4. Build Windowed Player** → **▶ Launch Game**.
+5. For **2-Player Online Multiplayer**, pick **Host/Join Direct P2P** or **Host/Join NAT-Friendly Relay Lobby** under **Online Multiplayer & Lobbies**, click **Refresh Lobbies** to discover open LAN or Relay rooms, or toggle **Start Local Lobby/Relay Server (UDP 7847)** (launches `EZ00.EXE` directly; P2 presses Start on Character Select to join! [Full online guide](docs/online.md)).
 
 ## Goals
 
-Same long-term targets as OpenMKSF, OpenDemolition, and OpenTerasKasi: true library-level native port (all six device models already retired via `--disable-device`), HD texture packs, higher rendering resolution, widescreen, modern controller/keyboard rebinding, save states, shorter loads, unified multi-EXE mode switching, and eventually online play.
+Same long-term targets as OpenMKSF, OpenDemolition, and OpenTerasKasi: true library-level native port (all six device models already retired via `--disable-device`), deterministic 2P online multiplayer (Direct P2P + NAT-friendly UDP Relay — already live!), HD texture packs, higher rendering resolution, widescreen, modern controller/keyboard rebinding, save states, shorter loads, and unified multi-EXE mode switching.
 
 ## What is known today
 
@@ -85,7 +90,7 @@ No disc images, no extracted executables or `.BIN`/`.XA`/`.STR` files, no sliced
 ## Credits
 
 - **Andrei Kiralv**: project lead
-- **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, GUI setup/asset extractor, device-free verification across all six targets, build/check scripts, screenshots, and documentation
+- **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
 
 ## License
 

@@ -1,0 +1,23 @@
+# OpenEhrgeiz 2P Online Versus — Player 1 (Host, Sephiroth)
+450 start 6
+560 cross 6
+720 right 6
+734 right 6
+748 right 6
+762 right 6
+776 right 6
+790 right 6
+804 right 6
+818 right 6
+832 right 6
+880 cross 8
+940 cross 8
+1000 cross 8
+1280 right 40
+1340 square 12
+1370 triangle 12
+1410 circle 12
+1450 cross 12
+1490 right 30
+1530 square 12
+1570 triangle 12
