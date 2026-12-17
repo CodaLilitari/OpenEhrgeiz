@@ -1,5 +1,28 @@
 {
   "comment": "Recompiler settings for SLUS_008.09 (US boot launcher). Addresses are the game's own; nothing here is game data.",
-  "roots": [],
-  "overrides": {}
+  "roots": [
+    "0x800108a0"
+  ],
+  "overrides": {
+    "0x80010838": "ez_boot_libetc_block_init",
+    "0x80010c28": "ez_boot_libetc_block_close",
+    "0x80010cc8": "ez_boot_libetc_block_open",
+    "0x800118c4": "ez_boot_libetc_dma_install",
+    "0x80011c84": "ez_boot_gpu_reset_graph",
+    "0x80011df8": "ez_boot_gpu_set_debug",
+    "0x80011f08": "ez_boot_gpu_draw_sync_cb",
+    "0x80011f68": "ez_boot_gpu_set_disp_mask",
+    "0x80012184": "ez_boot_gpu_clear_image",
+    "0x80012214": "ez_boot_gpu_clear_image2",
+    "0x800122ac": "ez_boot_gpu_load_image",
+    "0x8001230c": "ez_boot_gpu_store_image",
+    "0x8001236c": "ez_boot_gpu_move_image",
+    "0x80012598": "ez_boot_gpu_draw_prim",
+    "0x80012664": "ez_boot_gpu_put_draw_env",
+    "0x80012724": "ez_boot_gpu_draw_otag_env",
+    "0x800127fc": "ez_boot_gpu_get_draw_env",
+    "0x80012830": "ez_boot_gpu_put_disp_env",
+    "0x80012d28": "ez_boot_gpu_get_disp_env",
+    "0x80014d14": "ez_boot_libetc_vsync"
+  }
 }

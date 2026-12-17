@@ -1,0 +1,5 @@
+# OpenEhrgeiz pad script: Arcade Mode -> Character Select (Godhand, ovl533) -> live 3D fight
+450-455 start
+560-565 cross
+760-765 cross
+900-905 cross

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import csv
 import hashlib
 import json
 import os
@@ -73,6 +74,61 @@ def compile_one(cc: str, flags: list[str], source: Path, obj: Path, newest_heade
     return None
 
 
+def resolve_track01_bin(disc_image: str) -> str:
+    """When given a .cue sheet, resolve its Track 01 .bin path for ISO reads."""
+    p = Path(disc_image)
+    if p.suffix.lower() != ".cue":
+        return disc_image
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        s = line.strip()
+        if s.upper().startswith("FILE "):
+            rest = s[5:].strip()
+            name = rest.split('"')[1] if rest.startswith('"') else rest.split()[0]
+            return str(p.parent / name)
+    return disc_image
+
+
+def overlays(kit: Path, target: str, disc_image: str | None, out: Path) -> list[tuple[str, Path, int]]:
+    """Per-target code overlays from data/overlays-<target>-us.tsv, sliced from /ALLBIN.BIN on the user's disc."""
+    table = ROOT / "data" / f"overlays-{target}-us.tsv"
+    if not table.exists():
+        return []
+    with open(table, encoding="utf-8", newline="") as handle:
+        wanted = [
+            (r["name"], int(r["allbin_sector"], 0), int(r["bytes"]), r["sha256"], int(r["load_address"], 16))
+            for r in csv.DictReader(handle, delimiter="\t")
+        ]
+    def ready(name: str, digest: str) -> bool:
+        path = out / f"{name}.bin"
+        return path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    if not all(ready(name, digest) for name, _, _, digest, _ in wanted):
+        if not disc_image:
+            print(f"no --disc: building {target} without overlays", flush=True)
+            return []
+        sys.path.insert(0, str(kit / "tools"))
+        import psxdisc  # noqa: E402
+        with psxdisc.Disc(resolve_track01_bin(disc_image)) as disc:
+            allbin = disc.read_file(disc.find("/ALLBIN.BIN"))
+        out.mkdir(parents=True, exist_ok=True)
+        for name, sector, size, digest, _ in wanted:
+            off = sector * 2048
+            blob = allbin[off:off + size]
+            got = hashlib.sha256(blob).hexdigest()
+            if got != digest:
+                raise SystemExit(f"{name}: sha256 {got} does not match {table.name} ({digest})")
+            (out / f"{name}.bin").write_bytes(blob)
+    return [(name, out / f"{name}.bin", base) for name, _, _, _, base in wanted]
+
+
+def target_sources(target: str) -> list[Path]:
+    """Shared src/*.c plus optional per-target src/<target>/*.c."""
+    sources = sorted((ROOT / "src").glob("*.c"))
+    sub = ROOT / "src" / target
+    if sub.is_dir():
+        sources += sorted(sub.glob("*.c"))
+    return sources
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--target", choices=TARGETS, default="top00",
@@ -116,6 +172,8 @@ def main(argv: list[str] | None = None) -> int:
 
     recompile = [sys.executable, "-B", str(kit / "recomp" / "psxrecomp.py"), str(exe), "--out", str(generated),
                  "--config", str(config)]
+    for name, path, base in overlays(kit, target, args.disc, generated / "overlays"):
+        recompile += ["--overlay", f"{name}={path}@{base:#x}"]
     sys.stdout.flush()
     subprocess.run(recompile, check=True)
 
@@ -129,8 +187,8 @@ def main(argv: list[str] | None = None) -> int:
             for source in sorted([*generated.glob("recomp_*.c"), *generated.glob("ovl_*.c")])]
     jobs += [(kit / "runtime" / name, objects_dir / f"rt_{Path(name).stem}.o", flags + ["-O2", "-Wall"])
              for name in RUNTIME_SOURCES]
-    jobs += [(source, objects_dir / f"src_{source.stem}.o", flags + ["-O2", "-Wall"])
-             for source in sorted((ROOT / "src").glob("*.c"))]
+    jobs += [(source, objects_dir / f"src_{source.parent.name}_{source.stem}.o", flags + ["-O2", "-Wall"])
+             for source in target_sources(target)]
     headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h")]
     newest_header = max(h.stat().st_mtime for h in headers)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
@@ -180,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         command += ["--input", args.input]
     result = subprocess.run(command)
     print(f"report: {report.relative_to(ROOT)}", flush=True)
-    return 0 if result.returncode in (1, 2, 5, 6) else result.returncode
+    return 0 if result.returncode in (1, 2, 5, 6, 7) else result.returncode
 
 
 if __name__ == "__main__":

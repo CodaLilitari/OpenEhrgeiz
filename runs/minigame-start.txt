@@ -1,0 +1,4 @@
+# OpenEhrgeiz pad script: Battle Beach / Battle Panel char select -> live 3D minigame
+420-425 cross
+480-485 cross
+540-545 cross

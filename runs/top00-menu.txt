@@ -1,0 +1,3 @@
+# OpenEhrgeiz pad script: skip TOP00 logos & intro FMV into 512x480i 4-tile Mode Select
+500-505 start
+920-925 start

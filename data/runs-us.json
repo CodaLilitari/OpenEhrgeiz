@@ -1,0 +1,154 @@
+{
+  "comment": "Deterministic device-free reference runs across all six OpenEhrgeiz executables (US SLUS-00809). Hashes only; frames and sound stay under build/.",
+  "disable_devices": [
+    "sio0",
+    "cdrom",
+    "gpu",
+    "mdec",
+    "spu",
+    "dma"
+  ],
+  "cases": [
+    {
+      "name": "boot-exec",
+      "target": "boot",
+      "description": "SLUS_008.09 cold-boot stub clears VRAM and requests LoadAndExecute(cdrom:\\TOP00.EXE;1)",
+      "frames": 120,
+      "expected": {
+        "stop": "exec requested",
+        "cycles": 15891,
+        "sectors_read": 0,
+        "xa_played": 0,
+        "macroblocks": 0,
+        "samples_mixed": 0,
+        "voices_keyed": 0,
+        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655",
+        "exec_target": "cdrom:\\TOP00.EXE;1"
+      }
+    },
+    {
+      "name": "top00-fmv-900",
+      "target": "top00",
+      "description": "TOP00.EXE OPENS.STR 320x240 CG intro FMV decoded natively (libcd_direct + libpress + XA audio)",
+      "frames": 900,
+      "sound": true,
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 509565581,
+        "sectors_read": 852,
+        "xa_played": 67,
+        "macroblocks": 21300,
+        "samples_mixed": 663488,
+        "voices_keyed": 0,
+        "frame_sha256": "9e41938a82adffd6c4678112b9eb9114de57e9f8e798c36900b09797cea48355",
+        "sound_sha256": "b7a5e8b28f2ee043ee49d09334a97f3d29486712f1df9fefc68e7d8ec4c4c457"
+      }
+    },
+    {
+      "name": "top00-menu-1100",
+      "target": "top00",
+      "description": "TOP00.EXE 512x480i 4-tile Mode Select (Ehrgeiz / Brand New Quest / Mini Games / Memory Card)",
+      "frames": 1100,
+      "input": "runs/top00-menu.txt",
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 622813381,
+        "sectors_read": 1501,
+        "xa_played": 129,
+        "macroblocks": 41100,
+        "samples_mixed": 810944,
+        "voices_keyed": 0,
+        "frame_sha256": "1ebaf0a5e4bb38818579b0f0cbd7b336406b83b23bbfe7dc8d1f313ce4be340d"
+      }
+    },
+    {
+      "name": "ez00-charsel-700",
+      "target": "ez00",
+      "description": "EZ00.EXE 368x480i Arcade Character Select (Godhand, ovl533, native InitTAP/StartTAP input)",
+      "frames": 700,
+      "input": "runs/ez00-arcade.txt",
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 396317781,
+        "sectors_read": 1692,
+        "xa_played": 92,
+        "macroblocks": 0,
+        "samples_mixed": 516032,
+        "voices_keyed": 1,
+        "frame_sha256": "4e220ebb0c6577d1f21b78c35e6e23449c0dee92f116f4206b4f0952795de9c1"
+      }
+    },
+    {
+      "name": "ez00-fight-1600",
+      "target": "ez00",
+      "description": "EZ00.EXE 368x480i live 3D Arcade battle (Godhand vs. Inoba, ALLBIN overlays, XA music + SPU SFX)",
+      "frames": 1600,
+      "input": "runs/ez00-arcade.txt",
+      "sound": true,
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 905932881,
+        "sectors_read": 3712,
+        "xa_played": 273,
+        "macroblocks": 0,
+        "samples_mixed": 1179584,
+        "voices_keyed": 16,
+        "frame_sha256": "61c1c3fbdb34b9c200bda2fd8aa24679db5717570b7299c32cd13b7ca733a6ab",
+        "sound_sha256": "e05bc42099b21f2dd6193ae07cf1277a08ba3b29e4449164493d9d8bce7dd1fd"
+      }
+    },
+    {
+      "name": "rpg00-dungeon-2500",
+      "target": "rpg00",
+      "description": "RPG00.EXE 512x480i live 3D Brand New Quest / Forsaken Dungeon (Koji & Clair, XA music)",
+      "frames": 2500,
+      "input": "runs/rpg00-dungeon.txt",
+      "sound": true,
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 1415547981,
+        "sectors_read": 3997,
+        "xa_played": 359,
+        "macroblocks": 0,
+        "samples_mixed": 1843136,
+        "voices_keyed": 0,
+        "frame_sha256": "1191b1344348e1407451cc1df1391f60f63fa8232bd7280d2acbf3cfd64d473a",
+        "sound_sha256": "caa6ae9627d1d1301600c967543c6b54bddbb6a0d613889070c8d6dcac7cf574"
+      }
+    },
+    {
+      "name": "batflg00-beach-1100",
+      "target": "batflg00",
+      "description": "BATFLG00.EXE 368x480i live 3D Battle Beach minigame (sprint off START line, XA music + SPU SFX)",
+      "frames": 1100,
+      "input": "runs/minigame-start.txt",
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 622813381,
+        "sectors_read": 2665,
+        "xa_played": 262,
+        "macroblocks": 0,
+        "samples_mixed": 810944,
+        "voices_keyed": 5,
+        "frame_sha256": "bc3de642678b4d56e38699454c02a72e4483f90bba51d8ffadf503162bfc0a4a"
+      }
+    },
+    {
+      "name": "batpnl00-panel-1100",
+      "target": "batpnl00",
+      "description": "BATPNL00.EXE 512x480i live 3D Battle Panel minigame (8x8 Othello arena, XA music + SPU SFX)",
+      "frames": 1100,
+      "input": "runs/minigame-start.txt",
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 622813381,
+        "sectors_read": 2090,
+        "xa_played": 200,
+        "macroblocks": 0,
+        "samples_mixed": 810944,
+        "voices_keyed": 3,
+        "frame_sha256": "ea22dbf367289e859a643a15c4d506c232e03c59b79a6b1e6ca382d16ee27929"
+      }
+    }
+  ]
+}

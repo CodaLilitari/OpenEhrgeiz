@@ -1,18 +1,24 @@
 # Handoff, December 2026
 
-## Pick up here (17 December 2026)
+## Status (17 December 2026)
 
-OpenEhrgeiz was set up by Vespera (Antigravity, Google DeepMind) using the exact clean-room `psyq-recomp` layout and Apache-2.0 + AI Attribution Addendum established for OpenMKSF:
+OpenEhrgeiz is running as a full **device-free native PlayStation recompilation** across **all six US (`SLUS-00809`) executables and all eight `EZ00.EXE` `ALLBIN.BIN` overlays**, with all six hardware device models switched off (`--disable-device sio0,cdrom,gpu,mdec,spu,dma`), verified deterministically by `tools/check_runs.py` against [data/runs-us.json](../data/runs-us.json):
 
-- **Disc & all six executables surveyed** ([disc-notes.md](disc-notes.md), [data/disc-us.json](../data/disc-us.json), [data/disc-files-us.tsv](../data/disc-files-us.tsv)): US disc `SLUS-00809` (single data track, 32 files). Six standalone `PS-X EXE`s (`SLUS_008.09`, `TOP00.EXE`, `EZ00.EXE`, `RPG00.EXE`, `BATFLG00.EXE`, `BATPNL00.EXE`), all with **0 game-code I/O accesses** and the same PSY-Q SDK generation as OpenMKSF (`bios.c v1.86`, `intr.c v1.76`, `sys.c v1.140`).
-- **All six executables recompile, compile, and link cleanly** ([first-run.md](first-run.md)): using `psyq-recomp` `ead0a19` (which added branch-into-load-delay-slot emission for DreamFactory's shared GPU packet routine, plus BIOS `A(9Fh) SetMem` and `A(71h) _96_init`).
-  - `boot` (`SLUS_008.09`) runs cleanly to `BIOS A(51h) LoadAndExecute("cdrom:\\TOP00.EXE;1")`.
-  - `top00` (`TOP00.EXE`) runs 3 frames through GPU/VRAM init and stops at `0x80036CE4` (`libpad` indirect jump to BIOS `B0` entry `0x00008DF0`).
-- **Tools & tests ready:** `tools/ehrgeiz_disc.py`, `tools/build_headless.py`, `tools/build_play.py`, and `tests/test_ehrgeiz_setup.py` (all passing).
+- **Six native targets + 8 overlays:** `boot` (`SLUS_008.09`), `top00` (`TOP00.EXE`), `ez00` (`EZ00.EXE` + `ovl529..ovl535`, `ovl560`), `rpg00` (`RPG00.EXE`), `batflg00` (`BATFLG00.EXE`), and `batpnl00` (`BATPNL00.EXE`), each with clean-room PSY-Q library glue in `src/<target>/psyq_glue.c` (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`).
+- **Visually verified 480i gameplay with zero hardware device models:**
+  - `boot`: cold-boot VRAM clear → `PSX_STOP_EXEC` (`cdrom:\TOP00.EXE;1`).
+  - `top00`: `OPENS.STR` 320×240 CG intro FMV (native `libcd_direct` + `libpress` + XA audio) → 512×480i 4-tile Mode Select.
+  - `ez00`: 368×480i title screen → Arcade Character Select (`ovl533`, native `InitTAP`/`StartTAP` input) → live 3D fighting (Godhand vs. Inoba, `ALLBIN.BIN` overlays, XA music + SPU SFX).
+  - `rpg00`: 512×480i Brand New Quest / Forsaken Dungeon live 3D gameplay (Koji & Clair, XA music).
+  - `batflg00`: 368×480i Battle Beach live 3D sprint minigame (XA music + SPU SFX).
+  - `batpnl00`: 512×480i Battle Panel live 3D 8×8 Othello minigame (XA music + SPU SFX).
+- **Multi-EXE `LoadAndExecute` chaining:** `tools/launch.py` chains cold boot (`SLUS_008.09` → `TOP00.EXE` → `EZ00.EXE` / `RPG00.EXE` / `BATFLG00.EXE` / `BATPNL00.EXE`) with 1 MB VRAM handoff preserving DreamFactory's `(960, 448, 64, 64)` state block.
+- **Windowed SDL3 front end:** `tools/build_play.py` builds `build/ehrgeiz-play-<target>` against SDL3 + `gpu_hw.c`.
+- **Upstream `psyq-recomp` improvements landed along the way (`ccb6841`):** 480i interlaced framebuffer height & `dfe=0` rendering, exact per-overlay `overlay_roots` isolation + EOF delay-slot guards, explicit `"switches"` config support for register-held computed gotos, `BIOS A(51h) LoadAndExecute` (`PSX_STOP_EXEC` + `--vram-in`/`--vram-out`), `libcd_direct` `CdSyncCallback` + split `CdGetSector` cursor + `StCdInterrupt` STR ingestion, and `libgpu_direct` warm `ResetGraph(3)` + guest `GPU_ENV` bounds init.
 
-## Open threads, in order
+## Next high-leverage threads
 
-1. **Unblock `TOP00.EXE` past `libpad` (`0x80036AB4` / `0x80036CD8`):** wire `TOP00.EXE`'s `libpad` entry points to `psyq-recomp/runtime/libpad.c` (same clean-room boundary replacement already used in OpenMKSF) and run `TOP00.EXE` through intro FMVs and the title screen.
-2. **Baseline runs for `EZ00.EXE`, `RPG00.EXE`, `BATFLG00.EXE`, `BATPNL00.EXE`:** all four already link cleanly; run headless tests and investigate the high-RAM code region `0x801F9DE8..0x801FF000` called by `EZ00.EXE` (pointer at `0x80013EC4`).
-3. **Retire hardware device models natively:** because all five mode EXEs link the same PSY-Q library generation as OpenMKSF, reuse `psyq-recomp`'s clean-room replacements (`libpad`, `libcd_direct`, `libmcrd`, `libgpu_direct`, `libpress`, `libspu`, `libetc`) and verify with `--disable-device`.
-4. **Native multi-EXE dispatch:** replace `LoadAndExecute` (`A(51h)`) cleanly so a single native binary can jump between `TOP00`, `EZ00`, `RPG00`, `BATFLG00`, and `BATPNL00` seamlessly.
+1. **Higher internal resolution & widescreen in `gpu_hw.c`:** All five mode EXEs already run cleanly through `libgpu_direct` and `play.c` + `gpu_hw.c`; tune 480i interlaced deinterlacing / internal upscaling and optional 16:9 aspect projection for `EZ00` and `RPG00`.
+2. **Memory card save/load coverage:** Exercise the Memory Card tile in `TOP00.EXE` and dungeon save stations in `RPG00.EXE` (`BASLUS-00809`) with `--card` over native `libmcrd`.
+3. **Additional mode & character testing:** Exercise `ovl531` (Practice), `ovl532` (VS / Tournament), `ovl534` (Stage Select), `ovl535` (Ending / Credits), and Final Fantasy VII guest fighters (Cloud, Tifa, Sephiroth, Yuffie, Vincent, Zack) + deeper floors of the Forsaken Dungeon (`RPG00.EXE`), adding any newly encountered `libspu`/`libgpu` helpers if reached.
+4. **Unified single-binary dispatch (optional quality-of-life):** Bundle the six targets into one process if desired so mode switches skip spawning a child process while keeping the same 1 MB VRAM handoff semantics as `tools/launch.py`.

@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Multi-EXE launcher for OpenEhrgeiz: chains SLUS_008.09 -> TOP00.EXE -> mode EXEs over BIOS A(51h).
+
+Ehrgeiz splits its title/menu and each game mode into separate PS-X executables on the disc and
+switches between them with BIOS A(51h) LoadAndExecute("cdrom:\\<NAME>.EXE;1", stack, 0), passing
+shared option/menu state across executables in off-screen VRAM at (x=960, y=448, w=64, h=64).
+
+This launcher runs a built headless or windowed (`--play`) target, saves VRAM on PSX_STOP_EXEC
+(exit code 7), maps the requested disc path to the matching recompiled binary, and hands the
+1 MB VRAM snapshot straight to the next executable.
+
+Example (windowed SDL3 play from cold boot):
+    python -B tools/launch.py --play --exes ../psx-work/ehrgeiz/extracted \\
+        --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin"
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PSX_STOP_EXEC = 7
+
+# Map normalised CD-ROM executable basename -> OpenEhrgeiz target name.
+EXEC_MAP = {
+    "SLUS_008.09": "boot",
+    "TOP00.EXE": "top00",
+    "EZ00.EXE": "ez00",
+    "RPG00.EXE": "rpg00",
+    "BATFLG00.EXE": "batflg00",
+    "BATPNL00.EXE": "batpnl00",
+}
+
+EXEC_RE = re.compile(r"^exec:\s*(\S+)", re.MULTILINE)
+
+
+def parse_exec_target(text: str) -> str | None:
+    """Extract the OpenEhrgeiz target name from a runner's `exec: cdrom:\\NAME.EXE;1` output."""
+    m = EXEC_RE.search(text)
+    if not m:
+        return None
+    raw = m.group(1)
+    # Strip cdrom:, leading slashes/backslashes, and ISO ';1' version suffix.
+    if ":" in raw:
+        raw = raw.split(":", 1)[1]
+    raw = raw.replace("\\", "/").lstrip("/")
+    if ";" in raw:
+        raw = raw.split(";", 1)[0]
+    return EXEC_MAP.get(raw.upper())
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--start", choices=tuple(EXEC_MAP.values()), default="boot",
+                        help="starting target executable (default: boot / SLUS_008.09)")
+    parser.add_argument("--exes", required=True, help="directory containing the extracted Ehrgeiz PS-X executables")
+    parser.add_argument("--disc", required=True, help="path to the US Ehrgeiz .bin disc image")
+    parser.add_argument("--play", action="store_true", help="use windowed SDL3 build/ehrgeiz-play-* binaries")
+    parser.add_argument("--disable-device", help="comma-separated device models to switch off")
+    parser.add_argument("--instant-cd", action="store_true", help="skip drive latency on direct-disc CD reads")
+    parser.add_argument("--card", help="memory card image for slot 1")
+    parser.add_argument("--card2", help="memory card image for slot 2")
+    parser.add_argument("--scale", type=int, default=3, help="with --play: window scale")
+    parser.add_argument("--mute", action="store_true", help="with --play: no audio")
+    parser.add_argument("--input", action="append", default=[], metavar="TARGET=FILE",
+                        help="per-target pad script for scripted headless chains (e.g. top00=runs/top00.inp)")
+    parser.add_argument("--frames", action="append", default=[], metavar="TARGET=N",
+                        help="per-target frame limit for scripted chains (e.g. ez00=500)")
+    parser.add_argument("--frame-out", help="write final display PPM here when the chain ends")
+    parser.add_argument("--max-hops", type=int, default=16, help="maximum LoadAndExecute transitions (default 16)")
+    args = parser.parse_args(argv)
+
+    disc_meta = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
+    stack = (disc_meta.get("system_cnf") or {}).get("STACK") or "801ffff0"
+    exes_dir = Path(args.exes)
+    inputs = dict(spec.split("=", 1) for spec in args.input)
+    frames = {k: int(v) for k, v in (spec.split("=", 1) for spec in args.frames)}
+    suffix = ".exe" if platform.system() == "Windows" else ""
+    prefix = "ehrgeiz-play-" if args.play else "ehrgeiz-headless-"
+
+    with tempfile.TemporaryDirectory(prefix="ehrgeiz-vram-") as tmpdir:
+        vram_file = Path(tmpdir) / "vram.bin"
+        target = args.start
+        for hop in range(args.max_hops + 1):
+            info = disc_meta["executables"][target]
+            exe_name = info["path"].lstrip("/")
+            exe_path = exes_dir / exe_name
+            binary = ROOT / "build" / f"{prefix}{target}{suffix}"
+            if not binary.exists():
+                raise SystemExit(f"missing {binary.relative_to(ROOT)}: build target '{target}' first")
+            if not exe_path.exists():
+                raise SystemExit(f"missing extracted executable: {exe_path}")
+
+            cmd = [str(binary), str(exe_path), "--stack", "0x" + stack, "--disc", args.disc,
+                   "--vram-out", str(vram_file)]
+            if vram_file.exists():
+                cmd += ["--vram-in", str(vram_file)]
+            if args.disable_device:
+                cmd += ["--disable-device", args.disable_device]
+            if args.instant_cd:
+                cmd += ["--instant-cd"]
+            if args.card:
+                cmd += ["--card", args.card]
+            if args.card2:
+                cmd += ["--card2", args.card2]
+            if args.play:
+                cmd += ["--scale", str(args.scale)]
+                if args.mute:
+                    cmd += ["--mute"]
+            else:
+                cmd += ["--report", str(Path(tmpdir) / f"report-{hop}-{target}.txt")]
+            if target in inputs:
+                cmd += ["--input", inputs[target]]
+            if target in frames:
+                cmd += ["--frames", str(frames[target])]
+            if args.frame_out:
+                cmd += ["--frame", args.frame_out]
+
+            print(f"[launch hop {hop}] {target} ({exe_name})", flush=True)
+            proc = subprocess.run(cmd, capture_output=True, text=True)
+            if proc.stdout:
+                sys.stdout.write(proc.stdout)
+            if proc.stderr:
+                sys.stderr.write(proc.stderr)
+            if proc.returncode != PSX_STOP_EXEC:
+                return 0 if proc.returncode in (0, 5, 6) else proc.returncode
+            next_target = parse_exec_target(proc.stdout + "\n" + proc.stderr)
+            if not next_target:
+                raise SystemExit(f"target '{target}' requested unknown LoadAndExecute target")
+            print(f"[launch] handoff {target} -> {next_target} (VRAM preserved)", flush=True)
+            target = next_target
+        raise SystemExit(f"exceeded --max-hops ({args.max_hops})")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

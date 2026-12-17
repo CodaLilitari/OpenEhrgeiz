@@ -1,0 +1,6 @@
+# OpenEhrgeiz pad script: Brand New Quest title -> Prologue -> live 3D Forsaken Dungeon
+510-515 cross
+560-565 cross
+700-705 start
+1000-1005 cross
+1550-1555 start

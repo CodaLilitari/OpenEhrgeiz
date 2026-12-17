@@ -1,0 +1,9 @@
+name	allbin_id	allbin_sector	bytes	sha256	load_address	evidence
+ovl529	529	6272	22368	970faa99ae670ca7c53f11564a9f33a52e6816ee999259957b758c83df1c1f47	0x801f9de8	Arcade/Story progression overlay; loaded by EZ00 at 0x8001702c
+ovl530	530	6283	5476	7c156825b2fec3271fe47a456314633e6599f489e326967a27453c248829595e	0x801f9de8	Battle/Stage HUD overlay ('BATTLE %d', 'READY', 'GO'); loaded at 0x80016c20
+ovl531	531	6286	7816	fba78e372b09e4f6af6b1da5e3473724031c0203579f921e20e46328e27eb10c	0x801f9de8	Practice mode overlay ('PRACTICE'); loaded at 0x800186dc
+ovl532	532	6290	23548	21a3663a095b56b59aff00d8381678114db965ec40786374515896fc1cf78b46	0x801f9de8	VS / Tournament mode overlay ('1P %d, 2P %d'); loaded at 0x80016c6c
+ovl533	533	6302	5008	1cbe3e09072a03ef8cf9f488355e73dd2201dbcc5bc4f3ab0bc28944e29130cc	0x801f9de8	Arcade character select overlay ('RANDOM', 'COMPUTER'); loaded at 0x80016f40
+ovl534	534	6305	3312	5acac55b45029d072bdbe911aab8a8326f48c4bf11b299ff8f096fd0f3233696	0x801f9de8	VS character/stage select overlay ('STAGE SELECT'); loaded at 0x80016dd8
+ovl535	535	6307	7948	122b219846a274ed59da6a6b6d1b5d346ebd070842adbc4da01216f2115decc7	0x801f9de8	Ending/Credits/Replay overlay; loaded at 0x800187fc
+ovl560	560	5439	10850	db3ebbed0c3c59d5a9f5be77ecfad505ca9d87cde044b4f4d681b6efe79d9e4a	0x801f9de8	Core 3D battle state/HUD overlay ('COUNTER HIT'); loaded at 0x800164f4 and 0x80017880

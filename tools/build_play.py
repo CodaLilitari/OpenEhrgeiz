@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_headless as headless  # noqa: E402
 
 ROOT = headless.ROOT
-RUNTIME_SOURCES = [name if name != "headless.c" else "play.c" for name in headless.RUNTIME_SOURCES]
+RUNTIME_SOURCES = [name if name != "headless.c" else "play.c" for name in headless.RUNTIME_SOURCES] + ["gpu_hw.c"]
 
 
 def find_sdl(given: str | None, cc: str) -> tuple[list[str], list[str], Path | None]:
@@ -94,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
 
     recompile = [sys.executable, "-B", str(kit / "recomp" / "psxrecomp.py"), str(exe), "--out", str(generated),
                  "--config", str(config)]
+    for name, path, base in headless.overlays(kit, target, args.disc, generated / "overlays"):
+        recompile += ["--overlay", f"{name}={path}@{base:#x}"]
     sys.stdout.flush()
     subprocess.run(recompile, check=True)
 
@@ -109,8 +111,8 @@ def main(argv: list[str] | None = None) -> int:
             for source in sorted([*generated.glob("recomp_*.c"), *generated.glob("ovl_*.c")])]
     jobs += [(kit / "runtime" / name, objects_dir / f"rt_{Path(name).stem}.o", flags + ["-O2", "-Wall"])
              for name in RUNTIME_SOURCES]
-    jobs += [(source, objects_dir / f"src_{source.stem}.o", flags + ["-O2", "-Wall"])
-             for source in sorted((ROOT / "src").glob("*.c"))]
+    jobs += [(source, objects_dir / f"src_{source.parent.name}_{source.stem}.o", flags + ["-O2", "-Wall"])
+             for source in headless.target_sources(target)]
     headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h")]
     newest_header = max(h.stat().st_mtime for h in headers)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
@@ -163,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.instant_cd:
         command += ["--instant-cd"]
     result = subprocess.run(command)
-    return 0 if result.returncode in (0, 1, 2, 5, 6) else result.returncode
+    return 0 if result.returncode in (0, 1, 2, 5, 6, 7) else result.returncode
 
 
 if __name__ == "__main__":
