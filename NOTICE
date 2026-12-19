@@ -11,7 +11,10 @@ OpenEhrgeiz is developed by Andrei Kiralv with AI collaborators, credited by nam
 
   Coda (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run
   validation, GUI cancellation, relay reliability, shared toolkit integration,
-  keyboard and gamepad support and regression tests.
+  keyboard and gamepad support and regression tests. Coda also developed the
+  Windows launcher and artwork, offline setup, update and MCP integration.
+  The packaging and setup code adapts work from OpenMKSF by Andrei Kiralv and
+  collaborators. Its notices are included with the bundled toolkit.
 
 These credits are attribution notices under Section 4(d) of the Apache License,
 Version 2.0, and are covered by the OpenEhrgeiz AI Attribution Addendum

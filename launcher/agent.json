@@ -1,0 +1,10 @@
+{
+  "first": {"target": "ez00"},
+  "intro": {"target": "top00", "case": "top00-fmv-900"},
+  "menu": {"target": "top00", "case": "top00-menu-1100"},
+  "select": {"target": "ez00", "case": "ez00-charsel-700"},
+  "fight": {"target": "ez00", "case": "ez00-fight-1600"},
+  "dungeon": {"target": "rpg00", "case": "rpg00-dungeon-2500"},
+  "beach": {"target": "batflg00", "case": "batflg00-beach-1100"},
+  "panel": {"target": "batpnl00", "case": "batpnl00-panel-1100"}
+}
