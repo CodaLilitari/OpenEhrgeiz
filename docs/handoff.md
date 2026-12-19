@@ -1,6 +1,12 @@
 # Handoff, December 2026
 
-## Status (17 December 2026)
+## Verification changes (19 December 2026)
+
+Update the toolkit submodule and rebuild both runners. [Scripted runs](../tools/check_runs.py) now reject stale files, incomplete frame or audio output and unexpected stops, including during `--update`. The [launcher](../tools/launch.py) uses the stack requested by each handoff and checks the next VRAM snapshot. The [boot test](../tests/test_check_runs.py) allows an early transfer to `TOP00.EXE`.
+
+[Online verification](online.md#checking-a-match) now checks the full match and relay shutdown. [Setup tests](../tests/test_ehrgeiz_setup.py) cover separate ZIP backups, overlay hashes, failure reporting and cancellation. Run `python -B -m unittest discover tests -v` with the toolkit present. The retail results below describe the earlier revision. Rerun the pinned cases on your own disc before treating them as verified on this revision.
+
+## Earlier results (17 December 2026)
 
 OpenEhrgeiz is running as a full **device-free native PlayStation recompilation** across **all six US (`SLUS-00809`) executables and all eight `EZ00.EXE` `ALLBIN.BIN` overlays**, with all six hardware device models switched off (`--disable-device sio0,cdrom,gpu,mdec,spu,dma`), verified deterministically by `tools/check_runs.py` against [data/runs-us.json](../data/runs-us.json):
 

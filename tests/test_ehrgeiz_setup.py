@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 import socket
 import socketserver
@@ -13,6 +14,7 @@ import unittest
 import urllib.request
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -120,6 +122,115 @@ class SetupMetadataTest(unittest.TestCase):
         self.assertEqual(got["macroblocks"], 21300)
         self.assertEqual(got["samples_mixed"], 1179584)
         self.assertEqual(got["voices_keyed"], 16)
+
+    def test_gui_disc_resolution_isolated_backups(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dest = root / "disc"
+            archive = root / "game.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("first.cue", 'FILE "disc.bin" BINARY\n')
+                zf.writestr("disc.bin", b"first")
+            first = gui.safe_unpack_zip(archive, dest, lambda _: None)
+            self.assertEqual(first.name, "first.cue")
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("disc.bin", b"second")
+            second = gui.safe_unpack_zip(archive, dest, lambda _: None)
+            self.assertEqual(second.read_bytes(), b"second")
+            self.assertEqual(first.with_name("disc.bin").read_bytes(), b"first")
+            self.assertEqual(gui.safe_unpack_zip(archive, dest, lambda _: None), second)
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("notes.txt", b"no disc")
+            with self.assertRaisesRegex(ValueError, "No .cue"):
+                gui.safe_unpack_zip(archive, dest, lambda _: None)
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("disc.CUE", 'FILE "disc.bin" BINARY\n')
+            cue = gui.safe_unpack_zip(archive, dest, lambda _: None)
+            self.assertFalse(cue.with_name("disc.bin").exists())
+
+    def test_gui_rejects_same_length_corrupt_overlays(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            overlays = work / "overlays-ez00"
+            overlays.mkdir()
+            with (ROOT / "data" / "overlays-ez00-us.tsv").open(encoding="utf-8") as handle:
+                for row in csv.DictReader(handle, delimiter="\t"):
+                    (overlays / f"{row['name']}.bin").write_bytes(bytes(int(row["bytes"])))
+            with mock.patch.object(gui.headless, "find_cc", return_value=None), \
+                    mock.patch.object(gui, "detect_sdl3", return_value=(False, "offline")):
+                self.assertFalse(gui.inspect_status({"work_dir": tmp})["overlays_ok"])
+
+    def test_gui_reports_toolkit_and_startup_failures(self) -> None:
+        tasks = gui.TaskManager()
+        with tempfile.TemporaryDirectory() as tmp:
+            disc = Path(tmp) / "disc.bin"
+            disc.touch()
+            cfg = dict(gui.default_config(), work_dir=tmp, disc_path=str(disc))
+            with mock.patch.object(gui.headless, "toolkit", side_effect=SystemExit("toolkit missing")):
+                tasks._worker("extract", cfg)
+            state = tasks.snapshot()
+            self.assertEqual(state["last_rc"], 1)
+            self.assertIn("toolkit missing", "\n".join(state["lines"]))
+            with mock.patch.object(gui, "save_config", side_effect=PermissionError("read-only")):
+                ok, message = tasks.start("extract", cfg)
+            self.assertFalse(ok)
+            self.assertIn("read-only", message)
+            self.assertFalse(tasks.snapshot()["running"])
+
+    def test_gui_cancel_during_extract_skips_launch(self) -> None:
+        tasks = gui.TaskManager()
+        with tempfile.TemporaryDirectory() as tmp:
+            disc = Path(tmp) / "disc.bin"
+            disc.touch()
+            cfg = dict(gui.default_config(), work_dir=tmp, disc_path=str(disc))
+
+            def cancel_extract(*args):
+                tasks.cancel()
+                return disc, disc, Path(tmp)
+
+            with mock.patch.object(gui, "extract_assets", side_effect=cancel_extract), \
+                    mock.patch.object(tasks, "_run_subprocess") as run, \
+                    mock.patch.object(tasks, "_start_announcer") as announce:
+                tasks._worker("play", cfg)
+            run.assert_not_called()
+            announce.assert_not_called()
+            self.assertEqual(tasks.snapshot()["last_rc"], 130)
+
+    def test_gui_log_cursor_survives_history_limit(self) -> None:
+        tasks = gui.TaskManager()
+        for i in range(2500):
+            tasks.log(str(i))
+        cursor = tasks.snapshot()["total"]
+        tasks.log("final status")
+        self.assertEqual(tasks.snapshot(cursor)["lines"], ["final status"])
+
+    def test_launch_requires_fresh_vram_and_forwards_exec_stack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data").mkdir()
+            (root / "build").mkdir()
+            (root / "data" / "disc-us.json").write_bytes((ROOT / "data" / "disc-us.json").read_bytes())
+            for target, exe in (("boot", "SLUS_008.09"), ("top00", "TOP00.EXE"), ("ez00", "EZ00.EXE")):
+                (root / "build" / f"ehrgeiz-headless-{target}").touch()
+                (root / exe).touch()
+
+            def runner(cmd, **kwargs):
+                output = Path(cmd[cmd.index("--vram-out") + 1])
+                if "--vram-in" not in cmd:
+                    self.assertEqual(cmd[cmd.index("--stack") + 1], "0x801fff00")
+                    output.write_bytes(bytes(1024 * 512 * 2))
+                    return mock.Mock(returncode=7, stdout="exec: cdrom:\\TOP00.EXE;1 (stack 801fffd0+20)\n", stderr="")
+                self.assertEqual(cmd[cmd.index("--stack") + 1], "0x801ffff0")
+                self.assertTrue(Path(cmd[cmd.index("--vram-in") + 1]).is_file())
+                # This hop failed to write the new VRAM snapshot.
+                return mock.Mock(returncode=7, stdout="exec: cdrom:\\EZ00.EXE;1 (stack 801fffd0+20)\n", stderr="")
+
+            with mock.patch.object(launch, "ROOT", root), mock.patch.object(launch.platform, "system", return_value="Linux"), \
+                    mock.patch.object(launch.subprocess, "run", side_effect=runner) as run, \
+                    mock.patch.object(launch.sys, "stdout", new=io.StringIO()):
+                with self.assertRaisesRegex(SystemExit, "VRAM"):
+                    launch.main(["--exes", tmp, "--disc", str(root / "disc.bin")])
+                self.assertEqual(run.call_count, 2)
 
     def test_gui_work_dir_guard_commands_and_web_api(self) -> None:
         with self.assertRaises(ValueError):

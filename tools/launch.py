@@ -37,14 +37,19 @@ EXEC_MAP = {
     "BATPNL00.EXE": "batpnl00",
 }
 
-EXEC_RE = re.compile(r"^exec:\s*(\S+)", re.MULTILINE)
+EXEC_RE = re.compile(r"^exec:[ \t]*(\S+)(?:[ \t]+\(stack ([\da-fA-F]{8})\+([\da-fA-F]{1,8})\))?", re.MULTILINE)
 
 
 def parse_exec_target(text: str) -> str | None:
     """Extract the OpenEhrgeiz target name from a runner's `exec: cdrom:\\NAME.EXE;1` output."""
+    return _parse_exec_request(text)[0]
+
+
+def _parse_exec_request(text: str) -> tuple[str | None, str | None]:
+    """Read the target and optional hexadecimal stack base + offset printed by the runner."""
     m = EXEC_RE.search(text)
     if not m:
-        return None
+        return None, None
     raw = m.group(1)
     # Strip cdrom:, leading slashes/backslashes, and ISO ';1' version suffix.
     if ":" in raw:
@@ -52,7 +57,11 @@ def parse_exec_target(text: str) -> str | None:
     raw = raw.replace("\\", "/").lstrip("/")
     if ";" in raw:
         raw = raw.split(";", 1)[0]
-    return EXEC_MAP.get(raw.upper())
+    stack = None
+    if m.group(2):
+        base, offset = int(m.group(2), 16), int(m.group(3), 16)
+        stack = f"{(base + offset) & 0xffffffff:08x}" if base else "00000000"
+    return EXEC_MAP.get(raw.upper()), stack
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -84,7 +93,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     disc_meta = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
-    stack = (disc_meta.get("system_cnf") or {}).get("STACK") or "801ffff0"
+    boot_stack = (disc_meta.get("system_cnf") or {}).get("STACK") or "801ffff0"
+    stack = boot_stack
     exes_dir = Path(args.exes)
     inputs = dict(spec.split("=", 1) for spec in args.input)
     frames = {k: int(v) for k, v in (spec.split("=", 1) for spec in args.frames)}
@@ -92,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     prefix = "ehrgeiz-play-" if args.play else "ehrgeiz-headless-"
 
     with tempfile.TemporaryDirectory(prefix="ehrgeiz-vram-") as tmpdir:
-        vram_file = Path(tmpdir) / "vram.bin"
+        vram_in = None
         target = args.start
         for hop in range(args.max_hops + 1):
             info = disc_meta["executables"][target]
@@ -104,10 +114,11 @@ def main(argv: list[str] | None = None) -> int:
             if not exe_path.exists():
                 raise SystemExit(f"missing extracted executable: {exe_path}")
 
+            vram_out = Path(tmpdir) / f"vram-{hop}.bin"
             cmd = [str(binary), str(exe_path), "--stack", "0x" + stack, "--disc", args.disc,
-                   "--vram-out", str(vram_file)]
-            if vram_file.exists():
-                cmd += ["--vram-in", str(vram_file)]
+                   "--vram-out", str(vram_out)]
+            if vram_in is not None:
+                cmd += ["--vram-in", str(vram_in)]
             if args.disable_device:
                 cmd += ["--disable-device", args.disable_device]
             if args.instant_cd:
@@ -151,9 +162,14 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stderr.write(proc.stderr)
             if proc.returncode != PSX_STOP_EXEC:
                 return 0 if proc.returncode in (0, 5, 6) else proc.returncode
-            next_target = parse_exec_target(proc.stdout + "\n" + proc.stderr)
+            next_target, requested_stack = _parse_exec_request(proc.stdout + "\n" + proc.stderr)
             if not next_target:
                 raise SystemExit(f"target '{target}' requested unknown LoadAndExecute target")
+            if not vram_out.is_file() or vram_out.stat().st_size != 1024 * 512 * 2:
+                raise SystemExit(f"target '{target}' did not write a complete VRAM snapshot")
+            vram_in = vram_out
+            # The boot stub requests 801ffff0 for TOP00, distinct from SYSTEM.CNF (docs/first-run.md).
+            stack = requested_stack or boot_stack
             print(f"[launch] handoff {target} -> {next_target} (VRAM preserved)", flush=True)
             target = next_target
         raise SystemExit(f"exceeded --max-hops ({args.max_hops})")

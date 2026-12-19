@@ -40,6 +40,8 @@ In the GUI:
 4. Click **★ Extract, Build & Play** — or step through **1. Verify Disc** → **2. Extract 6 EXEs & 8 Overlays** → **3. Verify All 8 Runs** → **4. Build Windowed Player** → **▶ Launch Game**.
 5. For **2-Player Online Multiplayer**, pick **Host/Join Direct P2P** or **Host/Join NAT-Friendly Relay Lobby** under **Online Multiplayer & Lobbies**, click **Refresh Lobbies** to discover open LAN or Relay rooms, or toggle **Start Local Lobby/Relay Server (UDP 7847)** (launches `EZ00.EXE` directly; P2 presses Start on Character Select to join! [Full online guide](docs/online.md)).
 
+The setup tool keeps separate extraction folders for different ZIP backups under `disc/` in your work folder. Each distinct backup can take another disc’s worth of space. It verifies overlay contents against the project hashes.
+
 ## Goals
 
 Same long-term targets as OpenMKSF, OpenDemolition, and OpenTerasKasi: true library-level native port (all six device models already retired via `--disable-device`), deterministic 2P online multiplayer (Direct P2P + NAT-friendly UDP Relay — already live!), HD texture packs, higher rendering resolution, widescreen, modern controller/keyboard rebinding, save states, shorter loads, and unified multi-EXE mode switching.
@@ -69,6 +71,8 @@ python -B tools/check_runs.py --exes ../psx-work/ehrgeiz/extracted --disc "../ps
 
 This recompiles all six executables (plus all 8 `EZ00.EXE` `ALLBIN.BIN` overlays) into `generated/<target>/`, builds `build/ehrgeiz-headless-<target>`, and checks all eight pinned device-free runs in [data/runs-us.json](data/runs-us.json). Needs a C11 compiler (`gcc` or `clang`). Nothing it writes is committed.
 
+After updating, run `git submodule update --init` and rebuild. The checkers use the shared Python tools in the pinned `psyq-recomp` revision. The `boot-exec` case must request `cdrom:\TOP00.EXE;1` before its frame limit. Other cases must reach the requested frame count. Each run uses fresh files. `--update` replaces the reference manifest only if every selected case completes and passes the output checks.
+
 ### Play in an SDL3 window (single mode or chained from cold boot)
 
 Build one or more windowed targets with SDL3 (not vendored: pass `--sdl` on Windows, or let `pkg-config` find it on Linux/macOS):
@@ -91,6 +95,7 @@ No disc images, no extracted executables or `.BIN`/`.XA`/`.STR` files, no sliced
 
 - **Andrei Kiralv**: project lead
 - **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
+- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration and regression tests.
 
 ## License
 
