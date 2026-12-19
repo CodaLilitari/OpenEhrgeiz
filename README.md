@@ -1,28 +1,36 @@
 # OpenEhrgeiz
 
-OpenEhrgeiz is a native PC port in the making of **Ehrgeiz: God Bless the Ring** (DreamFactory / Square, 1999) for the PlayStation. You build it locally from your own US disc (`SLUS-00809`). [psyq-recomp](https://github.com/CodaLilitari/psyq-recomp) translates the game's MIPS code into C ahead of time and replaces Sony's PSY-Q libraries with native code.
+OpenEhrgeiz is a native PC port in the making of **Ehrgeiz: God Bless the Ring** (DreamFactory / Square, 1999) for the PlayStation. The Windows launcher builds it locally from your own US disc (`SLUS-00809`). [psyq-recomp](https://github.com/CodaLilitari/psyq-recomp) translates the game's MIPS code into C ahead of time and replaces Sony's PSY-Q libraries with native code.
 
 ## Play on Windows x64
 
-**[Download OpenEhrgeiz v0.3.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/OpenEhrgeiz-US-win64.zip)** · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/SHA256SUMS.txt) · [Launcher guide](docs/windows-launcher.md)
+**[Download OpenEhrgeiz-US-win64.zip](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/OpenEhrgeiz-US-win64.zip)** · [v0.3.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.3.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/SHA256SUMS.txt) · [Illustrated guide](docs/windows-launcher.md)
 
-Extract the ZIP, run `OpenEhrgeiz.exe` and select the CUE or raw 2352-byte-sector BIN from your original US disc. Its single track contains all eight [XA music files](docs/disc-notes.md). A 2048-byte-sector ISO loses the XA data. Choose **Set up and play**. The launcher verifies the disc, builds locally with the included tools and remembers the installation. Setup and local play work offline.
+1. Extract the entire ZIP and open **`OpenEhrgeiz.exe`**. Keep the `app` folder beside it. Use Windows 10 or 11 x64 with .NET Framework 4.8.
+2. Drop your US **CUE or raw BIN** (`SLUS-00809`) onto the window, or choose **Browse…**. The single raw track includes [all eight XA music files](docs/disc-notes.md). A 2,048-byte-sector ISO loses that audio.
+3. Choose **Set up and play**. The launcher verifies the disc, copies it and builds the player offline. The first build can take a few minutes. The ZIP includes Python, the compiler and SDL3.
 
-Use **Controls** for keyboard layouts and SDL3 gamepads. Enable **Auto update checks** for daily GitHub checks with approval before installation. The optional [MCP tools](docs/windows-launcher.md) start a separate offline player. Both features start off.
+**Next time**, open `OpenEhrgeiz.exe` and choose **Play**. You can put away your original disc image after setup. Keep a backup in case you need to reinstall.
 
-[![OpenEhrgeiz one-time setup window](docs/screenshots/windows-setup.png)](docs/windows-launcher.md)
+| First launch · Set up and play | Later launches · Play |
+| --- | --- |
+| [![OpenEhrgeiz one-time disc setup](docs/screenshots/windows-setup.png)](docs/screenshots/windows-setup.png) | [![OpenEhrgeiz ready to play after setup](docs/screenshots/windows-ready.png)](docs/screenshots/windows-ready.png) |
+
+[Controls and gamepads](#keyboard-and-gamepads) · [Online play](docs/windows-launcher.md#online-play) · [Saves](docs/windows-launcher.md#saves-and-recovery) · [All launcher screens](docs/screenshots/README.md#windows-launcher-v030)
+
+[Daily update checks](docs/windows-launcher.md#optional-updates) and the [local MCP tools](docs/windows-launcher.md#local-mcp-control) are off by default. Each update requires approval before download.
 
 ## Project status
 
-**A port, not an emulator.** The game's own code is recompiled; calls into the PlayStation's libraries (graphics, geometry, CD, sound, controllers, memory cards, movies) land in native code, with no BIOS image. As in [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF), [OpenDemolition](https://github.com/CodaLilitari/OpenDemolition), and [OpenTerasKasi](https://github.com/CodaLilitari/OpenTerasKasi), the first builds run the libraries recompiled over psyq-recomp's models of the console's chips: that build is the baseline the native code is checked against, not the product.
+All six executables run natively. The launcher follows the original boot sequence, including the title menu, fighter, dungeon and both minigames. It passes the requested stack and video memory between programs. See [the multi-executable handoff](docs/second-run.md).
 
-**Can I play it yet?** Yes — **all six PlayStation executables** (`SLUS_008.09`, `TOP00.EXE`, `EZ00.EXE` + its 8 `ALLBIN.BIN` overlays, `RPG00.EXE`, `BATFLG00.EXE`, `BATPNL00.EXE`) run live 480i gameplay natively with **all six hardware device models switched off (`--disable-device sio0,cdrom,gpu,mdec,spu,dma`)**, complete with `OPENS.STR` CG MDEC intro FMV + XA-ADPCM audio, 4-tile Mode Select, full Arcade & 2P VS roster (including **Sephiroth**, **Cloud Strife**, and **Tifa Lockhart**), Brand New Quest / Forsaken Dungeon, Battle Beach, Battle Panel, cold-boot `LoadAndExecute` multi-EXE chaining with 1 MB VRAM handoff ([second run](docs/second-run.md)), and **deterministic 2-player Online Multiplayer** over Direct P2P UDP or NAT-friendly UDP Relay with LAN/Server Lobby Discovery ([online guide](docs/online.md)). `tools/gui.py` provides a point-and-click Setup, Asset Extractor, Online Lobby Browser & Multi-EXE Launcher GUI, `tools/check_runs.py` verifies eight deterministic device-free runs across all six targets, `tools/check_online.py` verifies live 2-process Direct UDP & Relay matches, `tools/launch.py` chains executables from cold boot, and `tools/build_play.py` builds the windowed SDL3 + GPU front end.
+The [v0.3.0 verification](docs/handoff.md#windows-release-v030) covered eight [scripted runs](data/runs-us.json) with all six device models disabled and two-player matches over direct UDP and a relay. The [source tools](#build-from-source) also provide asset extraction, reference checks and a lobby browser.
 
-[Screenshots](docs/screenshots/README.md) · [Online Multiplayer](docs/online.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Device-free multi-EXE port](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Rules for contributors](AGENTS.md)
+[Screenshots](docs/screenshots/README.md) · [Online Multiplayer](docs/online.md) · [Disc notes](docs/disc-notes.md) · [First development run](docs/first-run.md) · [Device-free multi-EXE port](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Rules for contributors](AGENTS.md)
 
-## Screenshots (device-free native 480i build)
+## Gameplay screenshots
 
-All screenshots below were captured directly from our native build across all five mode executables with `--disable-device sio0,cdrom,gpu,mdec,spu,dma` ([capture notes](docs/screenshots/README.md)):
+These earlier gameplay captures use toolkit `6e0c9f5`. The [Windows launcher gallery](docs/screenshots/README.md#windows-launcher-v030) shows the v0.3.0 interface. See [capture details](docs/screenshots/README.md#gameplay-and-movie-captures) for the original frames.
 
 | 2P Online Versus — Sephiroth vs. Cloud Strife (`EZ00.EXE`) | Sephiroth in Arcade Fight (`EZ00.EXE`) |
 | :---: | :---: |
@@ -38,29 +46,14 @@ All screenshots below were captured directly from our native build across all fi
 | **Ehrgeiz Title Screen (`EZ00.EXE`)** | **`OPENS.STR` CG Intro FMV + XA Audio (`TOP00.EXE`)** |
 | ![Ehrgeiz Title Screen](docs/screenshots/ez00-title-screen.png) | ![OPENS.STR CG Intro FMV](docs/screenshots/top00-intro-fmv.png) |
 
-## Build from source (GUI Setup, Asset Extractor & Multi-EXE Launcher)
-
-The source distribution provides a separate interface. One way to grab your disc image (`.cue`, `.bin`, `.iso`, disc folder, or `.zip` backup), verify its hashes, extract all six PS-X executables and all eight `ALLBIN.BIN` overlays outside the git checkout, choose a mode (or Cold Boot Chain), and launch the game is the built-in zero-dependency GUI (`Python 3.10+` standard library only; uses native `tkinter` desktop UI and falls back automatically to a local browser UI via `--web` if Tk isn't installed):
-
-- **Windows:** double-click `Setup-and-Play.cmd` (or run `python -B tools\gui.py`)
-- **Linux / macOS:** run `./setup-and-play.sh` (or `python3 -B tools/gui.py`; pass `--web` to force the browser UI)
-
-In the GUI:
-1. Click **Browse File…** and select your US `SLUS-00809` `.cue`, `.bin`, `.iso`, `.zip`, or disc folder.
-2. Confirm the external **Work / Extract Folder** (defaults to `../psx-work/ehrgeiz`, outside git).
-3. Choose a **Launch Mode** — **Cold Boot Chain** (`SLUS_008.09 → TOP00.EXE → any mode` with 1 MB VRAM handoff), or jump straight into `TOP00`, `EZ00`, `RPG00`, `BATFLG00`, or `BATPNL00`.
-4. Click **★ Extract, Build & Play** — or step through **1. Verify Disc** → **2. Extract 6 EXEs & 8 Overlays** → **3. Verify All 8 Runs** → **4. Build Windowed Player** → **▶ Launch Game**.
-5. For **2-Player Online Multiplayer**, pick **Host/Join Direct P2P** or **Host/Join NAT-Friendly Relay Lobby** under **Players, Controls & Online Lobbies**, click **Refresh Lobbies** to discover open LAN or Relay rooms, or toggle **Start Local Lobby/Relay Server (UDP 7847)** (launches `EZ00.EXE` directly; P2 presses Start on Character Select to join! [Full online guide](docs/online.md)).
-
-The setup tool keeps separate extraction folders for different ZIP backups under `disc/` in your work folder. Each distinct backup can take another disc’s worth of space. It verifies overlay contents against the project hashes.
-
 ## Keyboard and gamepads
 
-Choose a mode under **Players, Controls & Online Lobbies** before launching. Rebuild the player after updating the toolkit. Open **Keyboard & gamepad controls** in the desktop or browser launcher for a quick reference.
+Choose a player mode in the Windows launcher. Open [**Controls**](docs/screenshots/windows-controls.png) to switch between **Classic** and **WASD**. The table below shows Classic.
 
-- **Offline** lets one player use the keyboard or the first SDL3 gamepad. Online, each person uses those same controls on their own computer.
-- **Local 2P - shared keyboard or two gamepads** enables both sets of keys and assigns the first two gamepads to P1 and P2 in connection order. If a pad disconnects, the other stays on its port.
-- **Local 2P - P1 keyboard and P2 gamepad** assigns the first gamepad to P2. P2's keys still work.
+- **Solo** lets P1 use the keyboard or first SDL3 gamepad.
+- **Two players** supports a shared keyboard or two gamepads in connection order. If a pad disconnects, the other stays on its port.
+- **Keyboard + pad** puts P1 on the keyboard and the first controller on P2. P2 can still use the local P2 keys.
+- [**Online…**](docs/windows-launcher.md#online-play) uses the primary controls on each computer.
 
 In the main fighter, P2 presses **Start** at character select. The controls follow the cold boot chain across executables.
 
@@ -73,9 +66,32 @@ In the main fighter, P2 presses **Start** at character select. The controls foll
 | L3 / R3, if supported by the game | C / V | B / H | Stick clicks |
 | Start / Select | Enter / Right Shift | Right Ctrl / Backspace | Start / Back or equivalent |
 
-The keyboard map uses physical key positions on a US keyboard. With `--kb-layout wasd`, P1 can move with WASD or arrows. E or Space, F, V and C are Cross, Circle, Square and Triangle. Left Ctrl and R are L1 and R1. Q and Left Shift are L2 and R2. Z and X are the stick clicks. Tab or Right Shift selects, and Enter starts. P2 keeps the same keys in both layouts.
+The keyboard map uses physical key positions on a US keyboard. Open **Controls** and choose **WASD**, or use `--kb-layout wasd`. P1 can move with WASD or arrows. E or Space, F, V and C are Cross, Circle, Square and Triangle. Left Ctrl and R are L1 and R1. Q and Left Shift are L2 and R2. Z and X are the stick clicks. Tab or Right Shift selects, and Enter starts. P2 keeps the same keys in both layouts.
 
-For `tools/build_play.py --run` and `tools/launch.py --play`, add `--p2` for two local players or `--gamepad-port 2` for keyboard versus one controller. These launchers enable digital left-stick movement by default. Pass `--no-stick-dpad` to use just the D-pad for digital movement. If starting a compiled SDL binary directly, add `--stick-dpad` to enable this translation. F11 toggles fullscreen and Escape exits.
+**F11** toggles fullscreen and **Escape** exits.
+
+### Source launcher options
+
+For `tools/build_play.py --run` and `tools/launch.py --play`, add `--p2` for two local players or `--gamepad-port 2` for keyboard versus one controller. These launchers enable digital left-stick movement by default. Pass `--no-stick-dpad` to use just the D-pad for digital movement. If starting a compiled SDL binary directly, add `--stick-dpad` to enable this translation.
+
+## Build from source
+
+The [Windows ZIP](#play-on-windows-x64) handles compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.3.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/OpenEhrgeiz-v0.3.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
+
+The source GUI uses Python 3.10+ with Tk or a local browser. Building the windowed player from source also requires a C11 compiler and SDL3 development files. In the source GUI, choose a mode under **Players, Controls & Online Lobbies**. Rebuild after updating the toolkit.
+
+- On Windows, double-click `Setup-and-Play.cmd` (or run `python -B tools\gui.py`)
+- On Linux or macOS, run `./setup-and-play.sh` or `python3 -B tools/gui.py`. Pass `--web` to use the browser UI.
+
+In the source GUI, follow these steps.
+
+1. Click **Browse File…** and select your US `SLUS-00809` `.cue`, `.bin`, `.iso`, `.zip`, or disc folder.
+2. Confirm the external **Work / Extract Folder** (defaults to `../psx-work/ehrgeiz`, outside git).
+3. Choose a **Launch Mode** — **Cold Boot Chain** (`SLUS_008.09 → TOP00.EXE → any mode` with 1 MB VRAM handoff), or jump straight into `TOP00`, `EZ00`, `RPG00`, `BATFLG00`, or `BATPNL00`.
+4. Click **★ Extract, Build & Play** — or step through **1. Verify Disc** → **2. Extract 6 EXEs & 8 Overlays** → **3. Verify All 8 Runs** → **4. Build Windowed Player** → **▶ Launch Game**.
+5. For **2-Player Online Multiplayer**, pick **Host/Join Direct P2P** or **Host/Join NAT-Friendly Relay Lobby** under **Players, Controls & Online Lobbies**, click **Refresh Lobbies** to discover open LAN or Relay rooms, or toggle **Start Local Lobby/Relay Server (UDP 7847)** (launches `EZ00.EXE` directly; P2 presses Start on Character Select to join! [Full online guide](docs/online.md)).
+
+The setup tool keeps separate extraction folders for different ZIP backups under `disc/` in your work folder. Each distinct backup can take another disc’s worth of space. It verifies overlay contents against the project hashes.
 
 ## Goals
 

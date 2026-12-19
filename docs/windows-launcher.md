@@ -1,8 +1,12 @@
 # OpenEhrgeiz for Windows
 
-Use the **OpenEhrgeiz-US-win64.zip** asset on the [releases page](https://github.com/CodaLilitari/OpenEhrgeiz/releases) for Windows 10 or 11 x64 with .NET Framework 4.8. The launcher is unsigned. Use your own unmodified US disc (`SLUS-00809`), supplied as a raw disc image or its CUE sheet. Extract any compressed disc backup first. The ZIP includes the tools for a one-time offline build. Local play needs no internet connection, separate Python installation or PlayStation BIOS.
+**[Download OpenEhrgeiz-US-win64.zip](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/OpenEhrgeiz-US-win64.zip)** · [Release v0.3.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.3.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/SHA256SUMS.txt) · [Five launcher screens](screenshots/README.md#windows-launcher-v030)
+
+Use Windows 10 or 11 x64 with .NET Framework 4.8. The launcher is unsigned. Use your own unmodified US disc (`SLUS-00809`), supplied as a raw disc image or its CUE sheet. Extract any compressed disc backup first. The ZIP includes the tools for a one-time offline build. Local play needs no internet connection, separate Python installation or PlayStation BIOS.
 
 ## First run
+
+Choose the Windows ZIP for one-time setup. If you previously used the v0.2.0 source release, download v0.3.0 and select your original disc image once. The source GUI and the Windows launcher use separate work folders. Back up any existing memory cards before changing installations.
 
 1. Download the Windows ZIP and `SHA256SUMS.txt` from the same release. Run the following PowerShell command in your download folder and compare its result with the entry for that ZIP. If they differ, download it again before opening it.
 
@@ -11,8 +15,14 @@ Use the **OpenEhrgeiz-US-win64.zip** asset on the [releases page](https://github
    ```
 
 2. Extract the whole ZIP into a writable folder outside any Git checkout. Keep `app` next to `OpenEhrgeiz.exe`. Leave space under `%LOCALAPPDATA%` for the disc copy (about 698 MB), the compiled player files and temporary build files. A rebuild creates a second installation before retiring the old one.
-3. Open `OpenEhrgeiz.exe`. Drop the raw disc image or CUE onto the launcher, paste the path or choose **Browse**. Choose a player mode and click **Set up and play**. The build can take several minutes. **View log** shows the current stage.
-4. Next time, open the EXE and choose **Play**. Keep the extracted launcher folder. Your original image can be disconnected after setup. Use **Change disc** to select a new copy or **Use installed** to go back.
+3. Open `OpenEhrgeiz.exe`. Drop the raw disc image or CUE onto the launcher, paste the path or choose **Browse**. Choose a player mode and click **Set up and play**. The [build progress screen](screenshots/windows-working.png) may stay open for several minutes. **View log** shows the current stage.
+4. On later launches, open `OpenEhrgeiz.exe` in the extracted folder. When you see **Ready to play**, choose **Play**. You can disconnect the original image. **Change disc** lets you select a replacement. **Use installed** takes you back.
+
+| First launch · Set up and play | Later launches · Play |
+| --- | --- |
+| [![OpenEhrgeiz one-time disc setup](screenshots/windows-setup.png)](screenshots/windows-setup.png) | [![OpenEhrgeiz ready to play after setup](screenshots/windows-ready.png)](screenshots/windows-ready.png) |
+
+The [launcher previews](screenshots/README.md#windows-launcher-v030) show the two states. The installed `game` folder used about 727 MB in the v0.3.0 US disc test. Allow extra space for the extracted ZIP, temporary files and a second copy during an update.
 
 ### Disc requirements
 
@@ -23,6 +33,8 @@ The [US BIN image](../data/disc-us.json) is one `MODE2/2352` track of **697,565,
 Setup reads your original files without modifying or uploading them. It runs a short startup check before promoting a new installation. On later runs, it checks the installed files against `game\ready.json`. A changed package or failed file check can trigger a rebuild from the local disc copy.
 
 ## Controls and local play
+
+[![Classic keyboard and gamepad controls in OpenEhrgeiz](screenshots/windows-controls.png)](screenshots/windows-controls.png)
 
 The [launcher](../launcher/Launcher.cs) remembers the offline mode and keyboard layout when you start play. **Controls** switches P1 between **Classic** (default) and **WASD**. The keys refer to physical positions on a US keyboard.
 
@@ -48,7 +60,7 @@ In the main fighter, **P2 presses Start at character selection** to join.
 
 ### Online play
 
-Use matching builds and a trusted network or relay. On each PC choose **Online…**, enter the connection details, choose **Use connection**, then **Play**. Each person uses P1 keys or the first gamepad on their own PC. Online play leaves local memory cards disconnected.
+Use matching builds and a trusted network or relay. On each PC choose [**Online…**](screenshots/windows-online.png), enter the connection details, choose **Use connection**, then **Play**. Each person uses P1 keys or the first gamepad on their own PC. Online play leaves local memory cards disconnected.
 
 - For a direct game, one player selects **Direct host** and a UDP port (default `7845`). The other selects **Direct join** and enters the host address and port, for example `192.168.1.8:7845`.
 - Through an existing relay, choose **Relay host** and **Relay join**. Use the same server address and port (usually `7847`) and the same room number from 1 to 999999.
@@ -74,9 +86,9 @@ Open `%LOCALAPPDATA%\OpenEhrgeiz\us` in Windows. Close the game and any MCP sess
 
 ## Optional updates
 
-**Auto update checks** is off by default. The launcher saves your choice immediately. When enabled, it checks [GitHub releases](https://github.com/CodaLilitari/OpenEhrgeiz/releases) at startup. After a successful check it skips automatic checks for 24 hours. **Check now** works with the option off and bypasses that interval. A failed check leaves local play available. Automatic checks skip unattended runs, previews and explicit setup.
+The **Auto update checks** option starts off. The launcher saves your choice immediately. When enabled, it checks [GitHub releases](https://github.com/CodaLilitari/OpenEhrgeiz/releases) at startup. After a successful check it skips automatic checks for 24 hours. **Check now** works with the option off and bypasses that interval. A failed check leaves local play available. Automatic checks skip unattended runs, previews and explicit setup.
 
-A newer stable `vMAJOR.MINOR.PATCH` release prompts you before downloading. Choose **Play current** or **Back** to keep the current version. **Install and play** rechecks the offered version, downloads the ZIP, verifies the published size and SHA-256, checks the archive structure and package digest, and opens the new launcher. During first setup the option is **Install and open**.
+A newer stable `vMAJOR.MINOR.PATCH` release prompts you before downloading. Choose **Play current** or **Back** to keep the current version. **Install and play** rechecks the offered version, downloads the ZIP, verifies the published size and SHA-256, checks the archive structure and package digest, and opens the new launcher. During first setup the buttons read **Use current** and **Install and open**.
 
 The [updater](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.2/tools/psxupdate.py) creates a sibling folder such as `OpenEhrgeiz-v0.3.1`. It refuses to overwrite an existing folder. Use the new EXE for future launches. Versions share the same local files and cards, so switching back can trigger another build. The updater contacts GitHub for release information and approved downloads. It sends no game files or local settings.
 
@@ -138,7 +150,7 @@ MCP has no game window, audio output, physical controller input, online play or 
 
 ## Building and distributing a release
 
-To rebuild [the Windows package](../tools/package_windows.py), use Windows x64, Python 3.13 and the .NET Framework 4.8 C# compiler. Clone the release tag with the pinned [psyq-recomp v0.1.0-preview.2](https://github.com/CodaLilitari/psyq-recomp/tree/v0.1.0-preview.2) submodule. For development, use the [checkout instructions](handoff.md). Place these three original archives in a sibling `deps` folder outside Git.
+To rebuild [the Windows package](../tools/package_windows.py), use Windows x64, Python 3.13 and the .NET Framework 4.8 C# compiler. Clone the release tag with the pinned [psyq-recomp v0.1.0-preview.2](https://github.com/CodaLilitari/psyq-recomp/tree/v0.1.0-preview.2) submodule. For a development checkout, see the [source instructions](../README.md#build-from-source). Place these three original archives in a sibling `deps` folder outside Git.
 
 - [CPython 3.13.15 Windows embeddable package, x64](https://www.python.org/ftp/python/3.13.15/python-3.13.15-embed-amd64.zip)
 - [SDL 3.4.2 development package for Visual C++](https://github.com/libsdl-org/SDL/releases/download/release-3.4.2/SDL3-devel-3.4.2-VC.zip)

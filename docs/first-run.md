@@ -1,5 +1,7 @@
 # The first run, 17 December 2026
 
+This is a development log. To play the current Windows release, use the [illustrated one-time setup guide](windows-launcher.md#first-run).
+
 All six PS-X executables on Andrei's US *Ehrgeiz* disc (`SLUS-00809`) recompiled to C11 and linked cleanly with `psyq-recomp` (`ead0a19`), with headless runs recorded for `SLUS_008.09` (`boot`) and `TOP00.EXE` (`top00`).
 
 To repeat them with your own disc:
