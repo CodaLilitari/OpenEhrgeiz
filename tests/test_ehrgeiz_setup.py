@@ -18,6 +18,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import build_play  # noqa: E402
 import check_online  # noqa: E402
 import check_runs  # noqa: E402
 import gui  # noqa: E402
@@ -122,6 +123,123 @@ class SetupMetadataTest(unittest.TestCase):
         self.assertEqual(got["macroblocks"], 21300)
         self.assertEqual(got["samples_mixed"], 1179584)
         self.assertEqual(got["voices_keyed"], 16)
+
+    def test_gui_local_controllers_and_netplay(self) -> None:
+        cfg = gui.default_config()
+        def command():
+            return gui.build_play_commands(cfg, Path("test.bin"), Path("exes"), run=True)[-1]
+
+        self.assertNotIn("--p2", command())
+        self.assertIn("Right Ctrl", gui.WEB_HTML)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(gui, "CONFIG_FILE", Path(tmp) / "config.json"):
+            gui.save_config({"online_mode": "offline"})
+            self.assertEqual(gui.load_config()["online_mode"], "offline")
+            for mode in ("local_2p", "local_pad2"):
+                cfg["online_mode"] = mode
+                gui.save_config(cfg)
+                self.assertEqual(gui.load_config()["online_mode"], mode)
+                self.assertIn(f'value="{mode}"', gui.WEB_HTML)
+                cmd = command()
+                self.assertIn("--p2", cmd)
+                if mode == "local_pad2":
+                    self.assertEqual(cmd[cmd.index("--gamepad-port") + 1], "2")
+                else:
+                    self.assertNotIn("--gamepad-port", cmd)
+                self.assertFalse(gui.build_online_flags(cfg))
+                self.assertIn("launch.py", cmd[2])
+                cfg["mode"] = "ez00"
+                self.assertIn("--p2", command())
+                cfg["mode"] = "chain"
+        for mode, flag in (("host_direct", "--host"), ("join_direct", "--join"),
+                           ("host_relay", "--relay"), ("join_relay", "--relay")):
+            cfg["online_mode"] = mode
+            cmd = command()
+            self.assertIn(flag, cmd)
+            self.assertNotIn("--p2", cmd)
+            self.assertNotIn("--gamepad-port", cmd)
+
+    def test_build_play_forwards_controller_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data").mkdir()
+            (root / "data" / "disc-us.json").write_bytes((ROOT / "data" / "disc-us.json").read_bytes())
+            (root / "runtime").mkdir()
+            (root / "runtime" / "test.h").touch()
+            exe = root / "test.exe"
+            exe.touch()
+            run = mock.Mock(return_value=0)
+            with (mock.patch.object(build_play, "ROOT", root),
+                  mock.patch.object(build_play.headless, "toolkit", return_value=root),
+                  mock.patch.object(build_play.headless, "overlays", return_value=[]),
+                  mock.patch.object(build_play.headless, "compile_one", return_value=None),
+                  mock.patch.object(build_play.headless, "runner_tools", return_value=mock.Mock(run_guest=run)),
+                  mock.patch.object(build_play, "find_sdl", return_value=([], [], None)),
+                  mock.patch.object(build_play.subprocess, "run"),
+                  mock.patch.object(build_play.sys, "stdout", new=io.StringIO())):
+                def command(*flags):
+                    args = ["--run", "--force", "--exe", str(exe), "--cc", "cc", "--jobs", "1", *flags]
+                    self.assertEqual(build_play.main(args), 0)
+                    return run.call_args.args[0]
+
+                solo = command()
+                self.assertIn("--stick-dpad", solo)
+                self.assertEqual(solo[solo.index("--kb-layout") + 1], "classic")
+                self.assertNotIn("--p2", solo)
+                pair = command("--p2", "--gamepad-port", "2", "--kb-layout", "wasd")
+                self.assertIn("--p2", pair)
+                self.assertEqual(pair[pair.index("--gamepad-port") + 1], "2")
+                self.assertEqual(pair[pair.index("--kb-layout") + 1], "wasd")
+                online = command("--join", "localhost", "--p2")
+                self.assertNotIn("--p2", online)
+                self.assertIn("--stick-dpad", online)
+                scripts = command("--input", "one.txt", "--input2", "two.txt", "--no-stick-dpad")
+                self.assertNotIn("--stick-dpad", scripts)
+                self.assertEqual(scripts[scripts.index("--input2") + 1], "two.txt")
+                self.assertEqual(scripts[scripts.index("--input") + 1], "one.txt")
+
+    def test_chain_forwards_controller_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data").mkdir()
+            (root / "data" / "disc-us.json").write_bytes((ROOT / "data" / "disc-us.json").read_bytes())
+            (root / "build").mkdir()
+            for target, exe in (("boot", "SLUS_008.09"), ("top00", "TOP00.EXE")):
+                (root / exe).touch()
+                for mode in ("headless", "play"):
+                    (root / "build" / f"ehrgeiz-{mode}-{target}").touch()
+
+            def runner(cmd, **kwargs):
+                if "--vram-in" in cmd:
+                    return mock.Mock(returncode=6, stdout="", stderr="")
+                Path(cmd[cmd.index("--vram-out") + 1]).write_bytes(bytes(1024 * 512 * 2))
+                return mock.Mock(returncode=7, stdout="exec: cdrom:\\TOP00.EXE;1 (stack 801ffff0+0)\n", stderr="")
+
+            with (mock.patch.object(launch, "ROOT", root),
+                  mock.patch.object(launch.platform, "system", return_value="Linux"),
+                  mock.patch.object(launch.subprocess, "run", side_effect=runner) as run,
+                  mock.patch.object(launch.sys, "stdout", new=io.StringIO())):
+                def commands(*flags):
+                    run.reset_mock()
+                    self.assertEqual(launch.main(["--exes", tmp, "--disc", "test.bin", *flags]), 0)
+                    self.assertEqual(run.call_count, 2)
+                    return [call.args[0] for call in run.call_args_list]
+
+                for cmd in commands("--play", "--p2", "--gamepad-port", "2", "--kb-layout", "wasd"):
+                    self.assertIn("--p2", cmd)
+                    self.assertIn("--stick-dpad", cmd)
+                    self.assertEqual(cmd[cmd.index("--gamepad-port") + 1], "2")
+                    self.assertEqual(cmd[cmd.index("--kb-layout") + 1], "wasd")
+                for cmd in commands("--play", "--join", "localhost", "--p2"):
+                    self.assertNotIn("--p2", cmd)
+                    self.assertIn("--stick-dpad", cmd)
+                    self.assertEqual(cmd[cmd.index("--kb-layout") + 1], "classic")
+                first, second = commands("--input2", "top00=two.txt")
+                self.assertNotIn("--input2", first)
+                self.assertEqual(second[second.index("--input2") + 1], "two.txt")
+                for cmd in (first, second):
+                    self.assertNotIn("--stick-dpad", cmd)
+                    self.assertNotIn("--kb-layout", cmd)
+                    self.assertNotIn("--gamepad-port", cmd)
 
     def test_gui_disc_resolution_isolated_backups(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

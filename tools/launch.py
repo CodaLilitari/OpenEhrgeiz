@@ -77,6 +77,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--card2", help="memory card image for slot 2")
     parser.add_argument("--scale", type=int, default=3, help="with --play: window scale")
     parser.add_argument("--mute", action="store_true", help="with --play: no audio")
+    parser.add_argument("--p2", action="store_true", help="enable local P2 (second keyboard layout and second gamepad)")
+    parser.add_argument("--gamepad-port", type=int, choices=(1, 2),
+                        help="assign the first gamepad to P1 (default) or local P2 (implies --p2)")
+    parser.add_argument("--kb-layout", choices=("classic", "wasd"), default="classic",
+                        help="local keyboard layout (default: classic)")
+    parser.add_argument("--stick-dpad", action=argparse.BooleanOptionalAction, default=True,
+                        help="use the left stick for D-pad directions (default: on)")
     parser.add_argument("--host", help="host 2P online match on UDP [ADDR:]PORT (default 7845)")
     parser.add_argument("--join", help="join 2P online match at HOST[:PORT]")
     parser.add_argument("--relay", help="connect via NAT-friendly UDP Relay at HOST[:PORT]")
@@ -86,17 +93,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--net-log", help="write 30-frame online state fingerprints here")
     parser.add_argument("--input", action="append", default=[], metavar="TARGET=FILE",
                         help="per-target pad script for scripted headless chains (e.g. top00=runs/top00.inp)")
+    parser.add_argument("--input2", action="append", default=[], metavar="TARGET=FILE",
+                        help="per-target offline P2 script, e.g. ez00=runs/online-p2.txt")
     parser.add_argument("--frames", action="append", default=[], metavar="TARGET=N",
                         help="per-target frame limit for scripted chains (e.g. ez00=500)")
     parser.add_argument("--frame-out", help="write final display PPM here when the chain ends")
     parser.add_argument("--max-hops", type=int, default=16, help="maximum LoadAndExecute transitions (default 16)")
     args = parser.parse_args(argv)
+    online = any(value is not None for value in (args.host, args.join, args.relay))
+    if online and args.input2:
+        parser.error("--input2 is for offline play; each peer uses --input for its own pad")
+    if args.gamepad_port == 2 and (online or args.input2):
+        parser.error("--gamepad-port 2 requires offline play without --input2")
+    if not args.play and args.gamepad_port is not None:
+        parser.error("--gamepad-port requires --play")
 
     disc_meta = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
     boot_stack = (disc_meta.get("system_cnf") or {}).get("STACK") or "801ffff0"
     stack = boot_stack
     exes_dir = Path(args.exes)
     inputs = dict(spec.split("=", 1) for spec in args.input)
+    inputs2 = dict(spec.split("=", 1) for spec in args.input2)
     frames = {k: int(v) for k, v in (spec.split("=", 1) for spec in args.frames)}
     suffix = ".exe" if platform.system() == "Windows" else ""
     prefix = "ehrgeiz-play-" if args.play else "ehrgeiz-headless-"
@@ -141,14 +158,22 @@ def main(argv: list[str] | None = None) -> int:
                 cmd += ["--input-delay", str(args.input_delay)]
             if args.net_log:
                 cmd += ["--net-log", args.net_log]
+            if args.p2 and not online:
+                cmd.append("--p2")
             if args.play:
-                cmd += ["--scale", str(args.scale)]
+                cmd += ["--scale", str(args.scale), "--kb-layout", args.kb_layout]
+                if args.gamepad_port is not None:
+                    cmd += ["--gamepad-port", str(args.gamepad_port)]
+                if args.stick_dpad:
+                    cmd.append("--stick-dpad")
                 if args.mute:
                     cmd += ["--mute"]
             else:
                 cmd += ["--report", str(Path(tmpdir) / f"report-{hop}-{target}.txt")]
             if target in inputs:
                 cmd += ["--input", inputs[target]]
+            if target in inputs2:
+                cmd += ["--input2", inputs2[target]]
             if target in frames:
                 cmd += ["--frames", str(frames[target])]
             if args.frame_out:
