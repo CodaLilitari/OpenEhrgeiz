@@ -1,0 +1,28 @@
+# SLUS_008.09: this program's entry points, for the scripts beside this file and OpenMKSF's (README.md).
+gp 0x8001636C
+let ResetCallback     0x800106A4
+let InterruptCallback 0x800106D4
+let DMACallback       0x80010704
+let VSyncCallback     0x80010734
+let VSyncCallbacks    0x80010768
+let StopCallback      0x80010798
+let RestartCallback   0x800107C8
+let CheckCallback     0x800107F8
+let GetIntrMask       0x80010808
+let SetIntrMask       0x80010820
+let ResetGraph        0x80011C84
+let SetGraphDebug     0x80011DF8
+let DrawSyncCallback  0x80011F08
+let SetDispMask       0x80011F68
+let ClearImage        0x80012184
+let ClearImage2       0x80012214
+let LoadImage         0x800122AC
+let StoreImage        0x8001230C
+let MoveImage         0x8001236C
+let DrawPrim          0x80012598
+let PutDrawEnv        0x80012664
+let DrawOTagEnv       0x80012724
+let GetDrawEnv        0x800127FC
+let PutDispEnv        0x80012830
+let GetDispEnv        0x80012D28
+let VSync             0x80014D14

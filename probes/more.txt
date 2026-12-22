@@ -1,0 +1,82 @@
+# Calls OpenMKSF's scripts do not make, because Special Forces has no use for them.
+
+# root counters: reading and restarting them
+watch irq
+ResetCallback?
+SetRCnt 0xF2000001 0xFFFF 0
+ResetRCnt 0xF2000001
+frames 1
+ResetRCnt 0xF2000001
+GetRCnt 0xF2000001
+ResetRCnt 0xF2000003
+GetRCnt 0xF2000003
+SetRCnt 0xF2000000 0x4000 0x1001
+ResetRCnt 0xF2000000
+
+# libgpu: forward ordering tables, a list with its environment, the environment back
+watch gpu
+ResetGraph 0
+SetDispMask! 1
+poke 0x80180000 0x00100008 0x006400C8 0xFFFEFFFD 0x00200040 0x00400020 0x0100001F 0x00000000
+PutDrawEnv 0x80180000
+poke 0x80180200 0xEEEEEEEE 0xEEEEEEEE 0xEEEEEEEE 0xEEEEEEEE 0xEEEEEEEE 0xEEEEEEEE 0xEEEEEEEE 0xEEEEEEEE
+GetDrawEnv 0x80180200
+peek 0x80180200 7
+ClearOTag 0x80181000 8
+peek 0x80181000 7
+poke 0x80182000 0x04181008 0x204080FF 0x00100010 0x001000C0 0x00800010
+poke 0x80181004 0x00182000
+poke 0x80180000 0x00000000 0x00F00140 0x00000000 0x00000000 0x00000000 0x0001000A 0x80000001
+DrawOTagEnv! 0x80181000 0x80180000
+DrawSync 0
+# nothing is ever left to draw, so the game finds the GPU idle and never needs ContinueDraw
+IsIdleGPU 100
+BreakDraw
+# the second image functions: an 8x4 picture in, moved, and out
+poke 0x80180100 0x00100280 0x00040008
+poke 0x80180200 0x00010002 0x00030004 0x00050006 0x00070008 0x00090010 0x00110012 0x00130014 0x00150016
+poke 0x80180220 0x7FFF7FFE 0x7FFD7FFC 0x7FFB7FFA 0x7FF97FF8 0x1F1F2E2E 0x3D3D4C4C 0x5B5B6A6A 0x79790808
+LoadImage2 0x80180100 0x80180200
+MoveImage2 0x80180100 700 40
+poke 0x80180108 0x002802BC 0x00040008
+StoreImage2 0x80180108 0x80180300
+peek 0x80180300 16
+# the field being drawn, which reads as 0 at the vertical blank
+poke 0x80180080 0 0x01E00280 0 0 0x0001
+PutDispEnv 0x80180080
+frames 1
+GetODE
+frames 1
+GetODE
+
+# libspu: noise, reverb by voice, envelopes
+watch sound
+SpuInit!
+SpuSetTransferMode 0
+SpuSetTransferMode 1
+SpuSetNoiseClock 0
+SpuSetNoiseClock 0x25
+SpuSetNoiseClock 0x3F
+SpuSetNoiseClock 0x40
+SpuSetNoiseClock -3
+SpuSetNoiseVoice 1 0x30003
+SpuSetNoiseVoice 0 0x10001
+SpuSetNoiseVoice 8 0x800
+SpuSetReverbVoice 1 0x30006
+SpuSetReverbVoice 0 0x10002
+SpuSetReverbVoice 8 0x800
+SpuSetTransferStartAddr? 0x1010
+poke 0x80190000 0x11110600 0x22221111 0x33332222 0x44443333 0x55550300 0x66665555 0x77776666 0x11117777
+SpuWrite 0x80190000 32
+SpuIsTransferCompleted 1
+poke 0x80180000 0x4 0x60093 0x3FFF3FFF 0x0 0x0 0x1000 0x0 0x1010 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x1FC080FF
+SpuSetVoiceAttr! 0x80180000
+SpuSetKey! 1 4
+frames 4
+poke 0x80180400 0xEEEEEEEE
+SpuGetVoiceEnvelope! 2 0x80180400
+peek 0x80180400 1
+SpuGetVoiceEnvelope! 5 0x80180400
+peek 0x80180400 1
+SpuSetKey! 0 4
+SpuQuit!
