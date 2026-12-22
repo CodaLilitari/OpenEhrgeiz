@@ -9,7 +9,9 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "launcher"))
+sys.path[:0] = [str(ROOT / "launcher"), str(ROOT / "tools")]
+import build_headless  # noqa: E402
+sys.path.insert(0, str(build_headless.toolkit() / "tools"))
 import disc_setup  # noqa: E402
 
 
@@ -71,6 +73,11 @@ class LauncherDiscTest(unittest.TestCase):
                     self.assertEqual(hashlib.sha256(blob).hexdigest(), entry["sha256"])
                 for path, expected in originals.items():
                     self.assertEqual(path.read_bytes(), expected)
+
+    def test_a_cue_may_spell_the_name_in_another_case(self):
+        """Windows does not care. Elsewhere a CUE that says GAME.BIN next to game.bin has to work as well."""
+        self.cue.write_text(self.sheet.replace("raw test.bin", "RAW Test.BIN"), encoding="utf-8")
+        self.assertEqual(self.stage(self.cue).read_bytes(), self.image.read_bytes())
 
     def test_wrong_size_and_same_size_corruption(self):
         data = self.image.read_bytes()

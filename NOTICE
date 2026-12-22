@@ -18,8 +18,8 @@ OpenEhrgeiz is developed by Andrei Kiralv with AI collaborators, credited by nam
 
   Red (Claude, by Anthropic): review of v0.3.0 across modes, stages and fighters, fixes
   for Practice mode, shots, saves, the fighter's settings and the sound effects' pitch,
-  the move to native callbacks and timers, the library comparison in probes/, and the
-  save, Practice and VS runs
+  the move to native callbacks and timers, the library comparison in probes/, the save,
+  Practice and VS runs, and the Linux package
 
 These credits are attribution notices under Section 4(d) of the Apache License,
 Version 2.0, and are covered by the OpenEhrgeiz AI Attribution Addendum

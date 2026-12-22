@@ -2,7 +2,7 @@
 
 The single-track verification approach follows OpenMKSF's launcher/disc_setup.py
 (Copyright 2026 Andrei Kiralv, Coda contribution, Apache-2.0 + attribution addendum).
-The installer uses only Python's standard library and data/disc-us.json.
+The installer uses only Python's standard library, the toolkit's psxhost.py and data/disc-us.json.
 """
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ import hashlib
 import re
 import tempfile
 from pathlib import Path, PureWindowsPath
+
+from psxhost import existing
 
 SECTOR = 2352
 EXES = ("SLUS_008.09", "TOP00.EXE", "EZ00.EXE", "RPG00.EXE", "BATFLG00.EXE", "BATPNL00.EXE")
@@ -37,7 +39,7 @@ def _image(source: Path) -> Path:
             name = file[1] or file[2]
             relative = PureWindowsPath(name)
             if not relative.anchor and ".." not in relative.parts and ":" not in name and "\0" not in name:
-                path = source.parent.joinpath(*relative.parts).resolve()
+                path = existing(source.parent.joinpath(*relative.parts)).resolve()
                 if path.is_relative_to(source.parent) and path.suffix.lower() in (".bin", ".iso"):
                     return path
             raise ValueError("The CUE must refer to a relative image within its own folder.")
