@@ -19,7 +19,9 @@ Example (windowed SDL3 play from cold boot):
 from __future__ import annotations
 
 import argparse
+import functools
 import json
+import operator
 import os
 import platform
 import re
@@ -36,6 +38,8 @@ VRAM_BYTES = 1024 * 512 * 2
 # and the minigames do the same for themselves; EZ00.EXE does not.
 NEEDS_TITLE = ("ez00",)
 TITLE_FRAMES = 5
+CARD_BYTES = 128 * 1024
+UNFINISHED_SAVE = b"BASLUS-00809_TMPFILE"
 
 # Map normalised CD-ROM executable basename -> OpenEhrgeiz target name.
 EXEC_MAP = {
@@ -96,6 +100,34 @@ def title_state(runner: Path, exes: Path, disc: str, snapshot: Path, disable_dev
     return snapshot
 
 
+def drop_unfinished_save(card: Path) -> bool:
+    """Delete the file that a save cut short leaves on a memory card image. True if there was one.
+
+    The title program and the quest create it, fill in a title and an icon, rename it and only then write their
+    data, so it never holds any. While it is there, the game says its data is corrupted and will not save. The
+    memory card screen of a console would delete it. v0.3.0 left one with every save.
+    """
+    if not card.is_file():
+        return False
+    data = bytearray(card.read_bytes())
+    if len(data) != CARD_BYTES or data[:2] != b"MC":
+        return False                                   # not a card: the player says so
+    block = next((i for i in range(1, 16) if data[i * 128] == 0x51
+                  and data[i * 128 + 10:i * 128 + 31].split(b"\0")[0] == UNFINISHED_SAVE), None)
+    if block is None:
+        return False
+    while block is not None and data[block * 128] & 0xF0 == 0x50:
+        entry = block * 128                            # a directory entry of 128 bytes, the last one a checksum
+        data[entry] = 0xA0 | data[entry] & 0x0F        # deleted
+        data[entry + 127] = functools.reduce(operator.xor, data[entry:entry + 127])
+        following = int.from_bytes(data[entry + 8:entry + 10], "little")
+        block = following + 1 if following < 15 else None
+    changed = card.with_name(card.name + ".new")
+    changed.write_bytes(data)
+    changed.replace(card)
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--start", choices=tuple(EXEC_MAP.values()), default="boot",
@@ -140,6 +172,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--gamepad-port 2 requires offline play without --input2")
     if not args.play and args.gamepad_port is not None:
         parser.error("--gamepad-port requires --play")
+    for card in filter(None, (args.card, args.card2)):
+        if not online and drop_unfinished_save(Path(card)):
+            print(f"[launch] deleted an unfinished save from {card}, so the game can save again", flush=True)
 
     disc_meta = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
     boot_stack = (disc_meta.get("system_cnf") or {}).get("STACK") or "801ffff0"

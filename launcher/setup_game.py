@@ -160,8 +160,12 @@ def start_options(directory, manifest, target, folder):
 
 
 def play(directory, manifest, args):
+    from launch import drop_unfinished_save
     online = args.host or args.join or args.relay
     target, stack = ("ez00" if online else "boot"), None
+    for name in ("save.mcd", "save2.mcd"):
+        if not online and drop_unfinished_save(directory.parent / name):
+            say(f"Deleted an unfinished save from {name}, so the game can save again.")
     with tempfile.TemporaryDirectory(dir=directory) as temp:
         # Alternate two files even if the player switches modes many times.
         folder = Path(Path(temp).name)
