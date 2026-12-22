@@ -11,6 +11,10 @@ data/runs-us.json. The runs are deterministic across Linux and Windows; frames a
 build/, only their hashes are committed. The fighter's cases start from the settings TOP00.EXE writes,
 as they do in the launchers (tools/launch.py).
 
+--installed runs the cases on the players that the launcher built on this computer instead, for trying a
+release's package. It needs no other option, and leaves out the sound, which goes to a silent device. The
+hand-over from the boot program is checked as the launcher does it (--smoke-test).
+
 --update records the values just produced as the new references (after an intended behaviour
 change; say why in the commit) only when every selected case completes. --case NAME runs one
 case. Exit status 0 when every case run matches (or was recorded).
@@ -19,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -35,14 +40,48 @@ psxruns = build_headless.runner_tools()
 parse_report = psxruns.parse_report
 
 
+def installed_runs(cases: list[dict], disc: dict, title: Path) -> list[tuple[dict, list[str]]]:
+    """The cases for the players in the launcher's `game` folder, which becomes the current folder."""
+    sys.path.insert(0, str(ROOT / "launcher"))
+    import setup_game
+    game = setup_game.home() / "game"
+    if not (game / "ready.json").is_file():
+        raise SystemExit(f"no installed game in {game}: set it up with the launcher first")
+    print(f"checking the players in {game}", flush=True)
+    os.chdir(game)
+    os.environ.update(SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
+    if any(case["target"] == "boot" for case in cases):         # its report does not name the next program
+        setup_game.check_player(game, disc)
+    if any(case["target"] in launch.NEEDS_TITLE for case in cases):
+        setup_game.title_state(game, disc, title)
+    runs = []
+    for case in cases:
+        if case["target"] == "boot":
+            continue
+        command = setup_game.player_command(game, disc, case["target"]) + ["--renderer", "cpu", "--unthrottled"]
+        command += ["--input", str(ROOT / case["input"]) if case.get("input") else os.devnull]
+        if case.get("input2"):
+            command += ["--input2", str(ROOT / case["input2"])]
+        if case["target"] in launch.NEEDS_TITLE:
+            command += ["--vram-in", str(title)]
+        expected = {key: value for key, value in case["expected"].items() if key != "sound_sha256"}
+        runs.append((dict(case, sound=False, expected=expected), [str(part) for part in command]))
+    return runs
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--exes", required=True, help="folder with the six extracted PS-X executables")
-    parser.add_argument("--disc", required=True, help="your disc's .bin (raw 2352-byte sectors)")
+    parser.add_argument("--exes", help="folder with the six extracted PS-X executables")
+    parser.add_argument("--disc", help="your disc's .bin (raw 2352-byte sectors)")
+    parser.add_argument("--installed", action="store_true", help="check the players that the launcher built instead")
     parser.add_argument("--case", help="run only this case")
     parser.add_argument("--disable-device", help="comma-separated device models to switch off (overrides manifest)")
     parser.add_argument("--update", action="store_true", help="record the produced values as the references")
     args = parser.parse_args(argv)
+    if args.installed and (args.exes or args.disc or args.disable_device or args.update):
+        parser.error("--installed goes with --case only")
+    if not args.installed and not (args.exes and args.disc):
+        parser.error("give --exes and --disc, or --installed")
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     cases = manifest["cases"]
@@ -53,6 +92,13 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     disc = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
+    if args.installed:
+        with tempfile.TemporaryDirectory(prefix="ehrgeiz-title-") as tmp:
+            runs = installed_runs(cases, disc, Path(tmp) / "title.bin")
+            if not runs:                                            # only the boot program was asked for
+                return 0
+            return psxruns.check_cases(MANIFEST, manifest, runs, ROOT / "build" / "check-installed", update=False)
+
     exes_dir = Path(args.exes)
     suffix = ".exe" if platform.system() == "Windows" else ""
 

@@ -1,6 +1,7 @@
 """The boot case hands off before the usual frame budget, and the fighter's cases start from the title's settings."""
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -78,3 +79,52 @@ class BootCheck(unittest.TestCase):
                 exe = "WRONG.EXE"
                 self.assertEqual(check_runs.main(args + ["--update"]), 1)
                 self.assertEqual(manifest.read_bytes(), saved)
+
+
+class Installed(unittest.TestCase):
+    """--installed: the same cases, on the players that the launcher built."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "launcher"))
+        import setup_game
+        self.setup = setup_game
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        self.home = Path(folder.name)
+        for change in (patch.object(setup_game, "home", lambda: self.home), patch.dict(os.environ),
+                       patch("sys.stdout", io.StringIO())):
+            change.start()
+            self.addCleanup(change.stop)
+
+    def test_every_case_runs_in_the_installed_folder(self):
+        (self.home / "game").mkdir()
+        (self.home / "game/ready.json").write_text("{}")
+        with patch.object(check_runs.psxruns, "check_cases", return_value=0) as check, \
+                patch.object(self.setup, "title_state") as title, patch.object(self.setup, "check_player") as start:
+            self.assertEqual(check_runs.main(["--installed"]), 0)
+        manifest = json.loads(check_runs.MANIFEST.read_text(encoding="utf-8"))
+        runs = check.call_args.args[2]
+        start.assert_called_once()                              # stands in for the first case, the boot program
+        self.assertEqual(manifest["cases"].pop(0)["target"], "boot")
+        self.assertEqual([case["name"] for case, _ in runs], [case["name"] for case in manifest["cases"]])
+        self.assertEqual(Path.cwd().resolve(), (self.home / "game").resolve())
+        self.assertEqual(os.environ["SDL_AUDIO_DRIVER"], "dummy")
+        for (case, command), recorded in zip(runs, manifest["cases"]):
+            with self.subTest(case["name"]):
+                self.assertEqual(Path(command[0]).parent, self.home / "game")
+                self.assertIn("--unthrottled", command)
+                self.assertIn("--input", command)               # never the keyboard or a gamepad
+                self.assertFalse(case["sound"])
+                self.assertEqual(case["expected"], {k: v for k, v in recorded["expected"].items() if k != "sound_sha256"})
+                self.assertEqual("--vram-in" in command, case["target"] == "ez00")
+        title.assert_called_once()
+        self.assertFalse(check.call_args.kwargs["update"])
+
+    def test_it_needs_an_installed_game_and_no_other_option(self):
+        with self.assertRaisesRegex(SystemExit, "no installed game"):
+            check_runs.main(["--installed"])
+        for wrong in ([], ["--installed", "--update"], ["--installed", "--disc", "x"], ["--disc", "x"]):
+            with self.subTest(wrong), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
+                check_runs.main(wrong)
+            self.assertEqual(stop.exception.code, 2)
