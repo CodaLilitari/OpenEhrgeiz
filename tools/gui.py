@@ -36,11 +36,12 @@ from typing import Callable, Iterable
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import build_headless as headless  # noqa: E402
+import launch  # noqa: E402
 import lobby_server as lobby_mod  # noqa: E402
 
 CONFIG_FILE = ROOT / "build" / "gui-config.json"
 DEFAULT_WORK = (ROOT.parent / "psx-work" / "ehrgeiz").resolve()
-ALL_DEVICES = "sio0,cdrom,gpu,mdec,spu,dma"
+ALL_DEVICES = "sio0,cdrom,gpu,mdec,spu,dma,irq,timers"
 GAME_ID = "SLUS-00809"
 
 ONLINE_MODES = [
@@ -444,7 +445,11 @@ def extract_assets(
 
 
 def build_play_commands(cfg: dict, disc_bin: Path, exes_dir: Path, run: bool) -> list[list[str]]:
-    """Build the subprocess command(s) needed to build (and optionally run) the selected mode."""
+    """Build the subprocess command(s) needed to build (and optionally run) the selected mode.
+
+    launch.py runs the cold boot chain, and the fighter on its own, which needs settings from the title program.
+    The other modes run straight from build_play.py.
+    """
     disc_meta = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
     online_flags = build_online_flags(cfg) if run else []
     mode = cfg.get("mode", "chain")
@@ -453,7 +458,8 @@ def build_play_commands(cfg: dict, disc_bin: Path, exes_dir: Path, run: bool) ->
     # Online multiplayer defaults Cold Boot Chain straight into EZ00 (3D Fighter / 2P VS Mode).
     if online_flags and mode in ("chain", "top00"):
         mode = "ez00"
-    targets = list(headless.TARGETS) if mode == "chain" else [mode]
+    launcher = mode == "chain" or mode in launch.NEEDS_TITLE
+    targets = list(headless.TARGETS) if mode == "chain" else ["top00", mode] if launcher else [mode]
 
     cmds: list[list[str]] = []
     for t in targets:
@@ -469,22 +475,24 @@ def build_play_commands(cfg: dict, disc_bin: Path, exes_dir: Path, run: bool) ->
             cmd.append("--instant-cd")
         if cfg.get("mute"):
             cmd.append("--mute")
-        if run and mode != "chain":
+        if run and not launcher:
             cmd += local_pad_flags(cfg) + online_flags
             cmd.append("--run")
         cmds.append(cmd)
 
-    if run and mode == "chain":
+    if run and launcher:
         lcmd = [sys.executable, "-B", str(ROOT / "tools" / "launch.py"),
                 "--play", "--exes", str(exes_dir), "--disc", str(disc_bin),
                 "--scale", str(cfg.get("scale", 3))]
+        if mode != "chain":
+            lcmd += ["--start", mode, "--no-chain"]
         if cfg.get("disable_devices", True):
             lcmd += ["--disable-device", ALL_DEVICES]
         if cfg.get("instant_cd"):
             lcmd.append("--instant-cd")
         if cfg.get("mute"):
             lcmd.append("--mute")
-        lcmd += local_pad_flags(cfg)
+        lcmd += local_pad_flags(cfg) + online_flags
         cmds.append(lcmd)
     return cmds
 
@@ -771,7 +779,7 @@ WEB_HTML = f"""<!doctype html>
       <select id="mode">{MODE_OPTIONS_HTML}</select>
     </div>
     <div class="checks">
-      <label><input id="disable_devices" type="checkbox" checked> Disable all 6 hardware device models (native port)</label>
+      <label><input id="disable_devices" type="checkbox" checked> Disable all 8 hardware device models (native port)</label>
       <label><input id="extract_all" type="checkbox"> Also extract all 32 disc files (.BIN / .XA / .STR)</label>
       <label><input id="instant_cd" type="checkbox"> Instant CD loads</label>
       <label><input id="mute" type="checkbox"> Mute audio</label>
@@ -780,7 +788,7 @@ WEB_HTML = f"""<!doctype html>
       <button class="primary" data-act="setup_and_play" onclick="runAct('setup_and_play')">★ Extract, Build &amp; Play</button>
       <button data-act="verify_disc" onclick="runAct('verify_disc')">1. Verify Disc</button>
       <button data-act="extract" onclick="runAct('extract')">2. Extract 6 EXEs &amp; 8 Overlays</button>
-      <button data-act="verify_runs" onclick="runAct('verify_runs')">3. Verify All 8 Runs</button>
+      <button data-act="verify_runs" onclick="runAct('verify_runs')">3. Verify Pinned Runs</button>
       <button data-act="build_play" onclick="runAct('build_play')">4. Build Windowed Player</button>
       <button data-act="play" onclick="runAct('play')">▶ Launch Game</button>
       <button class="danger" id="btnCancel" onclick="cancelAct()" disabled>Cancel</button>
@@ -1194,7 +1202,7 @@ def run_tk_gui() -> int:
 
     opts = ttk.Frame(form)
     opts.grid(row=4, column=0, columnspan=3, sticky=tk.W, pady=(6, 0))
-    ttk.Checkbutton(opts, text="Disable all 6 hardware devices (native port)", variable=dis_var).pack(side=tk.LEFT, padx=(0, 14))
+    ttk.Checkbutton(opts, text="Disable all 8 hardware devices (native port)", variable=dis_var).pack(side=tk.LEFT, padx=(0, 14))
     ttk.Checkbutton(opts, text="Also extract all 32 disc files", variable=all_var).pack(side=tk.LEFT, padx=(0, 14))
     ttk.Checkbutton(opts, text="Instant CD loads", variable=icd_var).pack(side=tk.LEFT, padx=(0, 14))
     ttk.Checkbutton(opts, text="Mute", variable=mute_var).pack(side=tk.LEFT)
@@ -1306,7 +1314,7 @@ def run_tk_gui() -> int:
         ("Extract, Build & Play", "setup_and_play"),
         ("1. Verify Disc", "verify_disc"),
         ("2. Extract 6 EXEs", "extract"),
-        ("3. Verify 8 Runs", "verify_runs"),
+        ("3. Verify Runs", "verify_runs"),
         ("4. Build Player", "build_play"),
         ("Launch Game", "play"),
     ]:

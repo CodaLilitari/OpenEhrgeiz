@@ -106,7 +106,7 @@ def player_command(directory, manifest, target, stack=None):
     # Narrow C file I/O only sees relative ASCII names, even under a Unicode profile.
     return [directory / player(target), executable(manifest, target), "--disc", DISC,
             "--stack", "0x" + (stack or manifest["system_cnf"]["STACK"]),
-            "--disable-device", "sio0,cdrom,gpu,mdec,spu,dma"]
+            "--disable-device", "sio0,cdrom,gpu,mdec,spu,dma,irq,timers"]
 
 
 def controls(args):
@@ -139,6 +139,26 @@ def handoff(stdout, snapshot):
     return target, stack
 
 
+def title_state(directory, manifest, snapshot):
+    """Save the settings TOP00 writes when it starts, for the fighter to start without it. See tools/launch.py."""
+    from launch import TITLE_FRAMES
+    env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
+    invoke([*player_command(directory, manifest, "top00", "801ffff0"), "--renderer", "cpu", "--unthrottled",
+            "--input", os.devnull, "--frames", str(TITLE_FRAMES), "--vram-out", snapshot],
+           directory, env, "Reading the default settings", expected=6)
+    if (directory / snapshot).stat().st_size != 1024 * 512 * 2:
+        raise RuntimeError("The title program did not save its settings.")
+
+
+def start_options(directory, manifest, target, folder):
+    """What the MCP adapter adds to the command of a player it starts in `folder`, next to `directory`."""
+    from launch import NEEDS_TITLE
+    if target not in NEEDS_TITLE:
+        return []
+    title_state(directory, manifest, Path("..") / folder.name / "title.bin")
+    return ["--vram-in", "title.bin"]
+
+
 def play(directory, manifest, args):
     online = args.host or args.join or args.relay
     target, stack = ("ez00" if online else "boot"), None
@@ -146,6 +166,9 @@ def play(directory, manifest, args):
         # Alternate two files even if the player switches modes many times.
         folder = Path(Path(temp).name)
         previous, current = None, folder / "one.bin"
+        if online:
+            previous = folder / "title.bin"
+            title_state(directory, manifest, previous)
         say("PLAYING")
         while True:
             cmd = player_command(directory, manifest, target, stack) + controls(args)

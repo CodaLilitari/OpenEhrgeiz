@@ -147,6 +147,39 @@ class WindowsSetup(unittest.TestCase):
         with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
             setup.parse_args(["--mode", "mixed", "--host", "7845"])
 
+    def test_the_fighter_alone_starts_from_the_title_settings(self):
+        self.install()
+        settings = bytes(range(256)) * 4096
+
+        def title(cmd, directory, env, stage, *, expected):
+            self.assertEqual((directory, expected, env["SDL_VIDEO_DRIVER"]), (self.game, 6, "dummy"))
+            self.assertEqual(cmd[:2], [self.game / setup.player("top00"), "TOP00.EXE"])
+            self.assertTrue(all(str(arg).isascii() for arg in cmd[1:]))
+            self.assertEqual(cmd[cmd.index("--stack") + 1], "0x801ffff0")
+            self.assertNotIn("--host", cmd)
+            (directory / cmd[cmd.index("--vram-out") + 1]).write_bytes(settings)
+
+        def match(cmd, cwd, **kwargs):
+            self.assertEqual(cmd[1], "EZ00.EXE")
+            self.assertEqual(cmd[cmd.index("--host") + 1], "7845")
+            self.assertEqual((cwd / cmd[cmd.index("--vram-in") + 1]).read_bytes(), settings)
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with (mock.patch.object(setup, "invoke", side_effect=title) as invoke,
+              mock.patch.object(subprocess, "run", side_effect=match) as run):
+            self.assertEqual(setup.main(["--host", "7845"]), 0)
+            self.assertEqual((invoke.call_count, run.call_count), (1, 1))
+            # A session of the MCP adapter runs in a folder of its own next to the game.
+            agent = self.home / "local-agent-1"
+            agent.mkdir()
+            self.assertEqual(setup.start_options(self.game, self.manifest, "rpg00", agent), [])
+            self.assertEqual(setup.start_options(self.game, self.manifest, "ez00", agent), ["--vram-in", "title.bin"])
+            self.assertEqual((agent / "title.bin").read_bytes(), settings)
+            settings = settings[:-1]
+            with self.assertRaisesRegex(RuntimeError, "settings"):
+                setup.main(["--host", "7845"])
+            self.assertEqual(run.call_count, 1)
+
     def test_live_chain_carries_controls_and_checks_vram(self):
         self.install()
         seen = []

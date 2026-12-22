@@ -1,0 +1,17 @@
+# OpenEhrgeiz pad script: VS mode, player 1: Lee Shuwen, the Airship and more health (ovl534) -> fight (ovl532)
+450 right 6
+470 start 6
+680 right 4
+700 cross 6
+1050 right 4
+1070 right 4
+1090 up 4
+1160 cross 6
+1560 square 6
+1600 triangle 6
+1640 right 30
+1680 right+square 6
+1720 circle 6
+1780 right 30
+1820 square 6
+1840 triangle 6

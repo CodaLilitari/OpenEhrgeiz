@@ -6,6 +6,9 @@ localhost UDP, driving a full 2-player Versus match (Sephiroth vs. Cloud Strife)
   1. Direct P2P UDP (--host / --join) with simulated internet latency (PSX_NET_LAG), and
   2. NAT-friendly UDP Relay (--relay / --room) routed through tools/lobby_server.py.
 
+Both peers start from the settings TOP00.EXE writes, as every launcher does (tools/launch.py), so TOP00.EXE
+has to be next to EZ00.EXE and both headless targets have to be built.
+
 Verifies for both transports:
   - 0 desyncs reported by runtime/net.c
   - 100% bit-identical 30-frame full-machine state fingerprints (--net-log)
@@ -21,12 +24,14 @@ import argparse
 import json
 import platform
 import sys
+import tempfile
 from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import build_headless  # noqa: E402
+import launch  # noqa: E402
 import lobby_server  # noqa: E402
 
 build_headless.runner_tools()  # use the same toolkit as check_runs
@@ -43,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--frames", type=int, default=1560, help="frames per match (minimum 30, default 1560)")
     parser.add_argument("--delay", type=int, default=4, help="input delay in frames (default 4)")
     parser.add_argument("--lag", default="25:5", help="PSX_NET_LAG one-way MS[:JITTER] (default 25:5)")
-    parser.add_argument("--disable-device", default="sio0,cdrom,gpu,mdec,spu,dma")
+    parser.add_argument("--disable-device", default="sio0,cdrom,gpu,mdec,spu,dma,irq,timers")
     parser.add_argument("--save-frame", help="save verified online 2P Versus PPM frame here")
     args = parser.parse_args(argv)
 
@@ -58,25 +63,28 @@ def main(argv: list[str] | None = None) -> int:
     p2 = ROOT / "runs" / "online-p2.txt"
     save_ppm = Path(args.save_frame) if args.save_frame else None
 
-    for mode in ("direct", "relay"):
-        try:
-            res = run_match(
-                binary, Path(args.exe), Path(args.disc), stack, p1, p2,
-                args.frames, args.delay, args.lag, mode, args.disable_device,
-                save_ppm=save_ppm if mode == "direct" else None,
+    with tempfile.TemporaryDirectory(prefix="ehrgeiz-title-") as tmp:
+        title = launch.title_state(binary.with_name(f"ehrgeiz-headless-top00{suffix}"), Path(args.exe).parent,
+                                   args.disc, Path(tmp) / "title.bin", args.disable_device)
+        for mode in ("direct", "relay"):
+            try:
+                res = run_match(
+                    binary, Path(args.exe), Path(args.disc), stack, p1, p2,
+                    args.frames, args.delay, args.lag, mode, args.disable_device,
+                    save_ppm=save_ppm if mode == "direct" else None, options=("--vram-in", str(title)),
+                )
+            except (OSError, ValueError, RuntimeError) as err:
+                print(f"FAIL {err}", file=sys.stderr)
+                return 1
+            extra = f", relayed={res['relayed_packets']} pkts" if mode == "relay" else ""
+            print(
+                f"PASS {mode:<6} frames={res['frames']} delay={res['delay']}f lag={res['lag']} "
+                f"rtt={res['host_rtt_ms']}/{res['guest_rtt_ms']}ms "
+                f"fingerprints={res['fingerprints_matched']}/{res['fingerprints_expected']} "
+                f"(host verified {res['checks_verified']}, 0 desyncs) "
+                f"frame_sha256={res['frame_sha256'][:16]}... ({res['elapsed_s']}s{extra})",
+                flush=True,
             )
-        except (OSError, ValueError, RuntimeError) as err:
-            print(f"FAIL {err}", file=sys.stderr)
-            return 1
-        extra = f", relayed={res['relayed_packets']} pkts" if mode == "relay" else ""
-        print(
-            f"PASS {mode:<6} frames={res['frames']} delay={res['delay']}f lag={res['lag']} "
-            f"rtt={res['host_rtt_ms']}/{res['guest_rtt_ms']}ms "
-            f"fingerprints={res['fingerprints_matched']}/{res['fingerprints_expected']} "
-            f"(host verified {res['checks_verified']}, 0 desyncs) "
-            f"frame_sha256={res['frame_sha256'][:16]}... ({res['elapsed_s']}s{extra})",
-            flush=True,
-        )
     return 0
 
 

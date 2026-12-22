@@ -1,0 +1,10 @@
+# OpenEhrgeiz pad script: skip the intro -> Mode Select -> Memory Card -> Save data -> Yes
+500 start 6
+920 start 6
+1110 right 6
+1136 down 6
+1162 cross 6
+1230 up 6
+1256 cross 6
+1322 up 6
+1348 cross 6

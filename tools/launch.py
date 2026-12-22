@@ -9,6 +9,9 @@ This launcher runs a built headless or windowed (`--play`) target, saves VRAM on
 (exit code 7), maps the requested disc path to the matching recompiled binary, and hands the
 1 MB VRAM snapshot straight to the next executable.
 
+The fighter only reads that state. With none it plays 20-second single sets, and Arcade mode never gets past
+its first opponent. So `--start ez00` runs the title program's first frames, unseen, to get the defaults.
+
 Example (windowed SDL3 play from cold boot):
     python -B tools/launch.py --play --exes ../psx-work/ehrgeiz/extracted \\
         --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin"
@@ -17,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import re
 import subprocess
@@ -26,6 +30,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PSX_STOP_EXEC = 7
+PSX_STOP_BUDGET = 6
+VRAM_BYTES = 1024 * 512 * 2
+# TOP00.EXE writes the shared state's defaults when it starts and finds none (docs/disc-notes.md). The quest
+# and the minigames do the same for themselves; EZ00.EXE does not.
+NEEDS_TITLE = ("ez00",)
+TITLE_FRAMES = 5
 
 # Map normalised CD-ROM executable basename -> OpenEhrgeiz target name.
 EXEC_MAP = {
@@ -64,6 +74,28 @@ def _parse_exec_request(text: str) -> tuple[str | None, str | None]:
     return EXEC_MAP.get(raw.upper()), stack
 
 
+def title_state(runner: Path, exes: Path, disc: str, snapshot: Path, disable_device: str | None = None) -> Path:
+    """Run the first frames of TOP00.EXE with `runner`, a headless or windowed build of it, and save its VRAM
+    as `snapshot`: the defaults every program shares, for one that is started without the title."""
+    exe = exes / "TOP00.EXE"
+    for path, hint in ((runner, "build target 'top00' first"), (exe, "extract it from the disc")):
+        if not path.is_file():
+            raise SystemExit(f"missing {path}: {hint}")
+    cmd = [str(runner), str(exe), "--stack", "0x801ffff0", "--disc", str(disc),
+           "--frames", str(TITLE_FRAMES), "--vram-out", str(snapshot)]
+    if disable_device:
+        cmd += ["--disable-device", disable_device]
+    env = None
+    if runner.name.startswith("ehrgeiz-play-"):
+        cmd += ["--renderer", "cpu", "--unthrottled", "--input", os.devnull]
+        env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
+    snapshot.unlink(missing_ok=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    if proc.returncode != PSX_STOP_BUDGET or not snapshot.is_file() or snapshot.stat().st_size != VRAM_BYTES:
+        raise SystemExit(f"the title program did not write its settings (exit {proc.returncode})\n{proc.stderr}".rstrip())
+    return snapshot
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--start", choices=tuple(EXEC_MAP.values()), default="boot",
@@ -99,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="per-target frame limit for scripted chains (e.g. ez00=500)")
     parser.add_argument("--frame-out", help="write final display PPM here when the chain ends")
     parser.add_argument("--max-hops", type=int, default=16, help="maximum LoadAndExecute transitions (default 16)")
+    parser.add_argument("--no-chain", action="store_true", help="end when the starting program asks for another one")
     args = parser.parse_args(argv)
     online = any(value is not None for value in (args.host, args.join, args.relay))
     if online and args.input2:
@@ -121,6 +154,9 @@ def main(argv: list[str] | None = None) -> int:
     with tempfile.TemporaryDirectory(prefix="ehrgeiz-vram-") as tmpdir:
         vram_in = None
         target = args.start
+        if target in NEEDS_TITLE:
+            vram_in = title_state(ROOT / "build" / f"{prefix}top00{suffix}", exes_dir, args.disc,
+                                  Path(tmpdir) / "title.bin", args.disable_device)
         for hop in range(args.max_hops + 1):
             info = disc_meta["executables"][target]
             exe_name = info["path"].lstrip("/")
@@ -180,17 +216,19 @@ def main(argv: list[str] | None = None) -> int:
                 cmd += ["--frame", args.frame_out]
 
             print(f"[launch hop {hop}] {target} ({exe_name})", flush=True)
-            proc = subprocess.run(cmd, capture_output=True, text=True)
+            # The handoff goes to stdout. Messages on stderr, such as the network status, show while it runs.
+            proc = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)
             if proc.stdout:
                 sys.stdout.write(proc.stdout)
-            if proc.stderr:
-                sys.stderr.write(proc.stderr)
             if proc.returncode != PSX_STOP_EXEC:
                 return 0 if proc.returncode in (0, 5, 6) else proc.returncode
-            next_target, requested_stack = _parse_exec_request(proc.stdout + "\n" + proc.stderr)
+            next_target, requested_stack = _parse_exec_request(proc.stdout)
             if not next_target:
                 raise SystemExit(f"target '{target}' requested unknown LoadAndExecute target")
-            if not vram_out.is_file() or vram_out.stat().st_size != 1024 * 512 * 2:
+            if args.no_chain:
+                print(f"[launch] {target} asked for {next_target}: ending here", flush=True)
+                return 0
+            if not vram_out.is_file() or vram_out.stat().st_size != VRAM_BYTES:
                 raise SystemExit(f"target '{target}' did not write a complete VRAM snapshot")
             vram_in = vram_out
             # The boot stub requests 801ffff0 for TOP00, distinct from SYSTEM.CNF (docs/first-run.md).

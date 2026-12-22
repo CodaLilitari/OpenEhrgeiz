@@ -1,33 +1,31 @@
-/* OpenEhrgeiz: clean-room native PSY-Q library glue for ez00.
+/* OpenEhrgeiz: PSY-Q library glue for ez00.
  *
- * Replaces hardware-touching PSY-Q library boundaries (libetc, libgpu, libcd,
- * libpress, libspu, libpad/libtap) over psyq-recomp's native runtime so all six
- * device models (sio0, cdrom, gpu, mdec, spu, dma) can be switched off.
+ * Sends the calls that reach hardware (libetc, libapi's root counters, libgpu, libcd, libpress,
+ * libspu, libpad and libtap) to psyq-recomp's runtime, so every device model can be switched off
+ * (--disable-device).
  */
 #include "runtime.h"
 #include "devices.h"
 #include "cdda.h"
 
-void ez_ez00_libetc_vsync(psx_cpu *c) {
-    static const psx_libetc_vsync_layout l = { 0x800ecfd4u, 0x800ecf78u, 0x800ecf74u, 0x800ecf6cu, 0x800ecf70u };
-    psx_libetc_vsync(c, 0x800ac3ccu, &l);
-}
-void ez_ez00_libetc_block_init(psx_cpu *c) {
-    static const psx_libetc_blockinit_layout l = { 0x800ebebcu, 0x800ecf48u, 0x800ecf4cu, 0x800ecf50u, 0x800ac2d8u, 1050u, 0x800abe30u, 0x800ac34cu, 0x800abe38u, 0x800abe38u };
-    psx_libetc_block_init(c, 0x800abdd0u, &l);
-}
-void ez_ez00_libetc_block_close(psx_cpu *c) {
-    static const psx_libetc_blockclose_layout l = { 0x800ebebcu, 0x800ecf48u, 0x800ecf4cu, 0x800ecf50u, 0x800a710cu, 0x800ac1ecu, 0x800ac30cu, 0x800ac248u };
-    psx_libetc_block_close(c, 0x800ac1c0u, &l);
-}
-void ez_ez00_libetc_block_open(psx_cpu *c) {
-    static const psx_libetc_blockopen_layout l = { 0x800ebebcu, 0x800ac31cu, 0x800ac28cu, 0x800ecf4cu, 0x800ecf50u, 0x800a711cu, 0x800ac2bcu };
-    psx_libetc_block_open(c, 0x800ac260u, &l);
-}
-void ez_ez00_libetc_dma_install(psx_cpu *c) {
-    static const psx_libcd_install_layout l = { 0x800ac854u, 0x800ecf88u, 8u, 0x800ac5f4u, 0x800ecf84u, 0x800abc6cu, 3u, 0x800ac628u, 0x800ac610u, 0x800ac7a8u };
-    psx_libcd_install_handler(c, 0x800ac5dcu, &l);
-}
+/* libetc: every function of its callbacks, masks and VSync. The library's own interrupt handler never runs. */
+void ez_ez00_libetc_vsync(psx_cpu *c) { psx_libetc_vsync(c, 0x800ac3ccu); }
+void ez_ez00_libetc_reset_callback(psx_cpu *c) { psx_libetc_reset_callback(c, 0x800abc3cu); }
+void ez_ez00_libetc_interrupt_callback(psx_cpu *c) { psx_libetc_interrupt_callback(c, 0x800abc6cu); }
+void ez_ez00_libetc_dma_callback(psx_cpu *c) { psx_libetc_dma_callback(c, 0x800abc9cu); }
+void ez_ez00_libetc_vsync_callback(psx_cpu *c) { psx_libetc_vsync_callback(c, 0x800abcccu); }
+void ez_ez00_libetc_vsync_callbacks(psx_cpu *c) { psx_libetc_vsync_callbacks(c, 0x800abd00u); }
+void ez_ez00_libetc_stop_callback(psx_cpu *c) { psx_libetc_stop_callback(c, 0x800abd30u); }
+void ez_ez00_libetc_restart_callback(psx_cpu *c) { psx_libetc_restart_callback(c, 0x800abd60u); }
+void ez_ez00_libetc_check_callback(psx_cpu *c) { psx_libetc_check_callback(c, 0x800abd90u); }
+void ez_ez00_libetc_get_intr_mask(psx_cpu *c) { psx_libetc_get_intr_mask(c, 0x800abda0u); }
+void ez_ez00_libetc_set_intr_mask(psx_cpu *c) { psx_libetc_set_intr_mask(c, 0x800abdb8u); }
+/* libapi: the root counters. */
+void ez_ez00_libapi_set_rcnt(psx_cpu *c) { psx_libapi_set_rcnt(c, 0x800a627cu); }
+void ez_ez00_libapi_get_rcnt(psx_cpu *c) { psx_libapi_get_rcnt(c, 0x800a6318u); }
+void ez_ez00_libapi_start_rcnt(psx_cpu *c) { psx_libapi_start_rcnt(c, 0x800a6350u); }
+void ez_ez00_libapi_stop_rcnt(psx_cpu *c) { psx_libapi_stop_rcnt(c, 0x800a6380u); }
+void ez_ez00_libapi_reset_rcnt(psx_cpu *c) { psx_libapi_reset_rcnt(c, 0x800a63b4u); }
 
 void ez_ez00_gpu_reset_graph(psx_cpu *c) {
     uint32_t m = c->r[4] & 7u;
@@ -39,18 +37,11 @@ void ez_ez00_gpu_draw_sync_cb(psx_cpu *c) { psx_libgpu_direct_draw_sync_cb(c, 0x
 void ez_ez00_gpu_set_disp_mask(psx_cpu *c) { psx_libgpu_direct_set_disp_mask(c, 0x800ae050u); }
 void ez_ez00_gpu_draw_sync(psx_cpu *c) { psx_libgpu_direct_draw_sync(c, 0x800ae0e8u); }
 void ez_ez00_gpu_clear_image(psx_cpu *c) { psx_libgpu_direct_clear_image(c, 0x800ae26cu); }
-void ez_ez00_gpu_clear_image2(psx_cpu *c) { psx_libgpu_direct_clear_image(c, 0x800ae2fcu); }
+void ez_ez00_gpu_clear_image2(psx_cpu *c) { psx_libgpu_direct_clear_image2(c, 0x800ae2fcu); }
 void ez_ez00_gpu_load_image(psx_cpu *c) { psx_libgpu_direct_load_image(c, 0x800ae394u); }
 void ez_ez00_gpu_store_image(psx_cpu *c) { psx_libgpu_direct_store_image(c, 0x800ae3f4u); }
 void ez_ez00_gpu_move_image(psx_cpu *c) { psx_libgpu_direct_move_image(c, 0x800ae454u); }
-void ez_ez00_gpu_clear_otag(psx_cpu *c) {
-    uint32_t ot = c->r[4], n = c->r[5];
-    for (uint32_t i = 0; i < n; i++) {
-        uint32_t next = (i + 1u < n) ? ((ot + (i + 1u) * 4u) & 0x00FFFFFFu) : 0x00FFFFFFu;
-        psx_guest_write(ot + i * 4u, &next, 4u);
-    }
-    c->r[2] = ot;
-}
+void ez_ez00_gpu_clear_otag(psx_cpu *c) { psx_libgpu_direct_clear_otag(c, 0x800ae50cu); }
 void ez_ez00_gpu_clear_otag_r(psx_cpu *c) { psx_libgpu_direct_clear_otag_r(c, 0x800ae5d4u); }
 void ez_ez00_gpu_draw_prim(psx_cpu *c) { psx_libgpu_direct_draw_prim(c, 0x800ae680u); }
 void ez_ez00_gpu_draw_otag(psx_cpu *c) { psx_libgpu_direct_draw_otag(c, 0x800ae6dcu); }
@@ -82,8 +73,8 @@ void ez_ez00_gpu_move_image2(psx_cpu *c) {
     psx_libgpu_direct_move_image(c, 0x800b0ae8u);
     c->r[2] = (c->r[2] == 0xFFFFFFFFu) ? 0xFFFFFFFFu : 0u;
 }
-void ez_ez00_cd_init(psx_cpu *c) { psx_libcd_direct_init(c, 0x800a92acu); }
-void ez_ez00_cd_reset(psx_cpu *c) { psx_libcd_direct_init(c, 0x800ab488u); }
+void ez_ez00_cd_init(psx_cpu *c) { psx_libcd_direct_init(c, 0x800a92acu, 0x800abc3cu); }
+void ez_ez00_cd_reset(psx_cpu *c) { psx_libcd_direct_init(c, 0x800ab488u, 0x800abc3cu); }
 void ez_ez00_cd_flush(psx_cpu *c) { (void)c; }
 void ez_ez00_cd_st_set_ring(psx_cpu *c) { psx_libcd_direct_st_set_ring(c, 0x800a6ffcu); }
 void ez_ez00_cd_st_unset_ring(psx_cpu *c) {
@@ -96,8 +87,8 @@ void ez_ez00_cd_st_free_ring(psx_cpu *c) { psx_libcd_direct_st_free_ring(c, 0x80
 void ez_ez00_cd_st_get_next(psx_cpu *c) { psx_libcd_direct_st_get_next(c, 0x800a953cu); }
 void ez_ez00_cd_st_set_mask(psx_cpu *c) { psx_libcd_direct_st_set_mask(c, 0x800a95fcu); }
 void ez_ez00_cd_st_cd_interrupt(psx_cpu *c) { psx_libcd_direct_st_cd_interrupt(c, 0x800a961cu); }
-void ez_ez00_cd_read(psx_cpu *c) { psx_libcd_direct_read(c, 0x800aa1fcu); }
-void ez_ez00_cd_read_sync(psx_cpu *c) { psx_libcd_direct_read_sync(c, 0x800aa45cu); }
+void ez_ez00_cd_read(psx_cpu *c) { psx_libcd_direct_read(c, 0x800aa7acu); }
+void ez_ez00_cd_read_sync(psx_cpu *c) { psx_libcd_direct_read_sync(c, 0x800aa8acu); }
 void ez_ez00_cd_search_file(psx_cpu *c) { psx_libcd_direct_search_file(c, 0x800aaa5cu); }
 void ez_ez00_cd_sync(psx_cpu *c) { psx_libcd_direct_sync(c, 0x800ab590u); }
 void ez_ez00_cd_ready(psx_cpu *c) { psx_libcd_direct_ready(c, 0x800ab5b0u); }
@@ -121,27 +112,12 @@ void ez_ez00_press_in_sync(psx_cpu *c) { psx_libpress_dec_dct_in_sync(c, 0x800b5
 void ez_ez00_press_out_sync(psx_cpu *c) { psx_libpress_dec_dct_out_sync(c, 0x800b5218u); }
 void ez_ez00_press_in_cb(psx_cpu *c) { psx_libpress_dec_dct_in_callback(c, 0x800b5254u); }
 void ez_ez00_press_out_cb(psx_cpu *c) { psx_libpress_dec_dct_out_callback(c, 0x800b5278u); }
-void ez_ez00_spu_ss_clear(psx_cpu *c) {
-    uint16_t vtbl[8], mtbl[16];
-    psx_guest_read(0x800ef6c8u, vtbl, sizeof vtbl);
-    psx_guest_read(0x800ef6d8u, mtbl, sizeof mtbl);
-    for (uint32_t v = 0; v < 24u; v++)
-        for (uint32_t j = 0; j < 8u; j++)
-            psx_spu_direct_write_reg(v * 16u + j * 2u, vtbl[j]);
-    for (uint32_t j = 0; j < 16u; j++)
-        psx_spu_direct_write_reg(0x180u + j * 2u, mtbl[j]);
-    c->r[4] = 24u; psx_call(c, 0x800b7b4cu, 0x800b574cu);
-    uint8_t zeros[2048]; memset(zeros, 0, sizeof zeros);
-    psx_guest_write(0x801f5b40u, zeros, sizeof zeros);
-    uint32_t sixty = 60u, zero = 0u;
-    psx_guest_write(0x801f5abcu, &sixty, 4u);
-    psx_guest_write(0x801f5ab8u, &zero, 4u);
-    psx_guest_write(0x801f5ab4u, &zero, 4u);
-}
+void ez_sequencer_start(psx_cpu *c, uint32_t reserve_voices, uint32_t table, uint32_t clock);   /* src/sequencer.c */
+void ez_ez00_sequencer_start(psx_cpu *c) { ez_sequencer_start(c, 0x800b7b4cu, 0x801f5b40u, 0x801f5ab4u); }
 void ez_ez00_spu_init(psx_cpu *c) { psx_libspu_init(c, 0x800bb88cu, 0x800abc3cu); uint32_t idle = 1u; psx_guest_write(0x800ef990u, &idle, 4u); }
 void ez_ez00_spu_quit(psx_cpu *c) { c->r[2] = 0u; }
 void ez_ez00_spu_set_noise_voice(psx_cpu *c) { psx_libspu_set_noise_voice(c, 0x800ba7ecu); }
-void ez_ez00_spu_set_pitch_mod_voice(psx_cpu *c) { psx_libspu_set_pitch_mod_voice(c, 0x800bae7cu); }
+void ez_ez00_spu_set_reverb_voice(psx_cpu *c) { psx_libspu_set_reverb_voice(c, 0x800bae7cu); }
 void ez_ez00_spu_set_noise_clock(psx_cpu *c) {
     int32_t clk = (int32_t)c->r[4];
     if (clk < 0) clk = 0; else if (clk > 63) clk = 63;
@@ -159,8 +135,12 @@ void ez_ez00_spu_is_transfer_completed(psx_cpu *c) { psx_libspu_is_transfer_comp
 void ez_ez00_pad_start_com(psx_cpu *c) { psx_libpad_start_com(c, 0x800b2b1cu); }
 void ez_ez00_pad_stop_com(psx_cpu *c) { psx_libpad_stop_com(c, 0x800b2b3cu); }
 void ez_ez00_tap_init(psx_cpu *c) {
-    /* InitTAP(buf1, len1, buf2, len2) -> psx_libpad_init_direct(buf1, buf2). */
-    c->r[5] = c->r[6]; psx_libpad_init_direct(c, 0x800be1dcu);
+    /* InitTAP(buf1, len1, buf2, len2) clears both buffers. The rest is PadInitDirect(buf1, buf2). */
+    static const uint8_t none[256];
+    psx_guest_write(c->r[4], none, c->r[5] < sizeof none ? c->r[5] : sizeof none);
+    psx_guest_write(c->r[6], none, c->r[7] < sizeof none ? c->r[7] : sizeof none);
+    c->r[5] = c->r[6];
+    psx_libpad_init_direct(c, 0x800be1dcu);
 }
 void ez_ez00_tap_start(psx_cpu *c) { psx_libpad_start_com(c, 0x800be1fcu); }
 void ez_ez00_tap_stop(psx_cpu *c) { psx_libpad_stop_com(c, 0x800be21cu); }
@@ -173,4 +153,7 @@ void ez_ez00_spu_get_voice_env(psx_cpu *c) {
     psx_guest_write(c->r[5], &envx, 2u);
     c->r[2] = envx;
 }
+
+/* The controller patch hooks the interrupts: on a vertical blank (the test) it resets the port (the action). */
+void ez_ez00_pad_vblank_pending(psx_cpu *c) { c->r[2] = (psx_i_stat & psx_i_mask) >> IRQ_VBLANK & 1u; }
 void ez_ez00_pad_clear_sio0(psx_cpu *c) { c->r[2] = 0u; }

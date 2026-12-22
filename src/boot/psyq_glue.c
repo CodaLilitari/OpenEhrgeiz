@@ -1,29 +1,24 @@
-/* OpenEhrgeiz: clean-room native PSY-Q library glue for boot.
+/* OpenEhrgeiz: PSY-Q library glue for boot.
  *
- * Replaces hardware-touching PSY-Q library boundaries (libetc, libgpu, libcd,
- * libpress, libspu, libpad/libtap) over psyq-recomp's native runtime so all six
- * device models (sio0, cdrom, gpu, mdec, spu, dma) can be switched off.
+ * Sends the calls that reach hardware in libetc and libgpu to psyq-recomp's runtime, so every
+ * device model can be switched off (--disable-device).
  */
 #include "runtime.h"
 #include "devices.h"
 #include "cdda.h"
 
-void ez_boot_libetc_vsync(psx_cpu *c) {
-    static const psx_libetc_vsync_layout l = { 0x80016174u, 0x80016348u, 0x80016344u, 0x8001633cu, 0x80016340u };
-    psx_libetc_vsync(c, 0x80014d14u, &l);
-}
-void ez_boot_libetc_block_close(psx_cpu *c) {
-    static const psx_libetc_blockclose_layout l = { 0x80014fdcu, 0x80016068u, 0x8001606cu, 0x80016070u, 0x80010db4u, 0x80010c54u, 0x80010d94u, 0x80010cb0u };
-    psx_libetc_block_close(c, 0x80010c28u, &l);
-}
-void ez_boot_libetc_block_open(psx_cpu *c) {
-    static const psx_libetc_blockopen_layout l = { 0x80014fdcu, 0x80010da4u, 0x80010cf4u, 0x8001606cu, 0x80016070u, 0x80010dc4u, 0x80010d24u };
-    psx_libetc_block_open(c, 0x80010cc8u, &l);
-}
-void ez_boot_libetc_dma_install(psx_cpu *c) {
-    static const psx_libcd_install_layout l = { 0x80011b3cu, 0x80016128u, 8u, 0x800118dcu, 0x80016124u, 0x800106d4u, 3u, 0x80011910u, 0x800118f8u, 0x80011a90u };
-    psx_libcd_install_handler(c, 0x800118c4u, &l);
-}
+/* libetc: every function of its callbacks, masks and VSync. The library's own interrupt handler never runs. */
+void ez_boot_libetc_vsync(psx_cpu *c) { psx_libetc_vsync(c, 0x80014d14u); }
+void ez_boot_libetc_reset_callback(psx_cpu *c) { psx_libetc_reset_callback(c, 0x800106a4u); }
+void ez_boot_libetc_interrupt_callback(psx_cpu *c) { psx_libetc_interrupt_callback(c, 0x800106d4u); }
+void ez_boot_libetc_dma_callback(psx_cpu *c) { psx_libetc_dma_callback(c, 0x80010704u); }
+void ez_boot_libetc_vsync_callback(psx_cpu *c) { psx_libetc_vsync_callback(c, 0x80010734u); }
+void ez_boot_libetc_vsync_callbacks(psx_cpu *c) { psx_libetc_vsync_callbacks(c, 0x80010768u); }
+void ez_boot_libetc_stop_callback(psx_cpu *c) { psx_libetc_stop_callback(c, 0x80010798u); }
+void ez_boot_libetc_restart_callback(psx_cpu *c) { psx_libetc_restart_callback(c, 0x800107c8u); }
+void ez_boot_libetc_check_callback(psx_cpu *c) { psx_libetc_check_callback(c, 0x800107f8u); }
+void ez_boot_libetc_get_intr_mask(psx_cpu *c) { psx_libetc_get_intr_mask(c, 0x80010808u); }
+void ez_boot_libetc_set_intr_mask(psx_cpu *c) { psx_libetc_set_intr_mask(c, 0x80010820u); }
 
 void ez_boot_gpu_reset_graph(psx_cpu *c) {
     uint32_t m = c->r[4] & 7u;
@@ -34,7 +29,7 @@ void ez_boot_gpu_set_debug(psx_cpu *c) { psx_libgpu_direct_set_debug(c, 0x80011d
 void ez_boot_gpu_draw_sync_cb(psx_cpu *c) { psx_libgpu_direct_draw_sync_cb(c, 0x80011f08u); }
 void ez_boot_gpu_set_disp_mask(psx_cpu *c) { psx_libgpu_direct_set_disp_mask(c, 0x80011f68u); }
 void ez_boot_gpu_clear_image(psx_cpu *c) { psx_libgpu_direct_clear_image(c, 0x80012184u); }
-void ez_boot_gpu_clear_image2(psx_cpu *c) { psx_libgpu_direct_clear_image(c, 0x80012214u); }
+void ez_boot_gpu_clear_image2(psx_cpu *c) { psx_libgpu_direct_clear_image2(c, 0x80012214u); }
 void ez_boot_gpu_load_image(psx_cpu *c) { psx_libgpu_direct_load_image(c, 0x800122acu); }
 void ez_boot_gpu_store_image(psx_cpu *c) { psx_libgpu_direct_store_image(c, 0x8001230cu); }
 void ez_boot_gpu_move_image(psx_cpu *c) { psx_libgpu_direct_move_image(c, 0x8001236cu); }
@@ -48,8 +43,3 @@ void ez_boot_gpu_draw_otag_env(psx_cpu *c) {
 void ez_boot_gpu_get_draw_env(psx_cpu *c) { psx_libgpu_direct_get_draw_env(c, 0x800127fcu); }
 void ez_boot_gpu_put_disp_env(psx_cpu *c) { psx_libgpu_direct_put_disp_env(c, 0x80012830u); }
 void ez_boot_gpu_get_disp_env(psx_cpu *c) { psx_libgpu_direct_get_disp_env(c, 0x80012d28u); }
-
-void ez_boot_libetc_block_init(psx_cpu *c) {
-    static const psx_libetc_blockinit_layout l = { 0x80014fdcu, 0x80016068u, 0x8001606cu, 0x80016070u, 0x80010d40u, 1050u, 0x80010898u, 0x80011544u, 0x800108a0u, 0x800108a0u };
-    psx_libetc_block_init(c, 0x80010838u, &l);
-}

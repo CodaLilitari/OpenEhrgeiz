@@ -1,0 +1,10 @@
+# OpenEhrgeiz pad script: VS mode, player 2: DASHER Inoba with less health -> fight
+770 right 4
+790 right 4
+810 cross 6
+1100 down 40
+1580 square 6
+1620 triangle 6
+1700 cross 6
+1750 left 30
+1800 circle 6

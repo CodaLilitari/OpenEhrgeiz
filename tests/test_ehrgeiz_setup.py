@@ -73,18 +73,19 @@ class SetupMetadataTest(unittest.TestCase):
 
     def test_runs_manifest(self) -> None:
         manifest = json.loads((ROOT / "data" / "runs-us.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(manifest["disable_devices"]), {"sio0", "cdrom", "gpu", "mdec", "spu", "dma"})
+        self.assertEqual(set(manifest["disable_devices"]), {"sio0", "cdrom", "gpu", "mdec", "spu", "dma", "irq", "timers"})
         cases = manifest["cases"]
-        self.assertEqual(len(cases), 8)
+        self.assertEqual(len(cases), 11)
         self.assertEqual({c["target"] for c in cases}, set(TARGETS))
         for case in cases:
-            if case.get("input"):
-                self.assertTrue((ROOT / case["input"]).exists(), f"missing input script {case['input']}")
+            for script in (case.get("input"), case.get("input2")):
+                if script:
+                    self.assertTrue((ROOT / script).exists(), f"missing input script {script}")
             exp = case.get("expected")
             self.assertIsInstance(exp, dict, f"case {case['name']} missing recorded expected block")
             self.assertEqual(len(exp["frame_sha256"]), 64)
-            if case.get("sound"):
-                self.assertEqual(len(exp["sound_sha256"]), 64)
+            for output in ("sound", "card"):
+                self.assertEqual(len(exp.get(output + "_sha256", "")), 64 if case.get(output) else 0)
 
     def test_screenshots_documented(self) -> None:
         shot_dir = ROOT / "docs" / "screenshots"
@@ -147,9 +148,8 @@ class SetupMetadataTest(unittest.TestCase):
                     self.assertNotIn("--gamepad-port", cmd)
                 self.assertFalse(gui.build_online_flags(cfg))
                 self.assertIn("launch.py", cmd[2])
-                cfg["mode"] = "ez00"
-                self.assertIn("--p2", command())
-                cfg["mode"] = "chain"
+                for cfg["mode"] in ("ez00", "rpg00", "chain"):
+                    self.assertIn("--p2", command())
         for mode, flag in (("host_direct", "--host"), ("join_direct", "--join"),
                            ("host_relay", "--relay"), ("join_relay", "--relay")):
             cfg["online_mode"] = mode
@@ -350,6 +350,51 @@ class SetupMetadataTest(unittest.TestCase):
                     launch.main(["--exes", tmp, "--disc", str(root / "disc.bin")])
                 self.assertEqual(run.call_count, 2)
 
+    def test_launch_starts_the_fighter_from_the_title_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data").mkdir()
+            (root / "build").mkdir()
+            (root / "data" / "disc-us.json").write_bytes((ROOT / "data" / "disc-us.json").read_bytes())
+            for target, exe in (("top00", "TOP00.EXE"), ("ez00", "EZ00.EXE")):
+                (root / exe).touch()
+                for mode in ("headless", "play"):
+                    (root / "build" / f"ehrgeiz-{mode}-{target}").touch()
+            settings = bytes(range(256)) * 4096
+            seen = []
+
+            def runner(cmd, env=None, **kwargs):
+                program = Path(cmd[1]).name
+                seen.append(program)
+                if program == "TOP00.EXE":
+                    self.assertEqual(cmd[cmd.index("--frames") + 1], str(launch.TITLE_FRAMES))
+                    self.assertEqual("play" in Path(cmd[0]).name, env is not None)
+                    self.assertEqual(env["SDL_VIDEO_DRIVER"] if env else "dummy", "dummy")
+                    self.assertNotIn("--join", cmd)
+                    Path(cmd[cmd.index("--vram-out") + 1]).write_bytes(settings)
+                    return mock.Mock(returncode=code, stdout="", stderr="title failed")
+                self.assertEqual(Path(cmd[cmd.index("--vram-in") + 1]).read_bytes(), settings)
+                self.assertEqual(cmd[cmd.index("--join") + 1], "localhost")
+                Path(cmd[cmd.index("--vram-out") + 1]).write_bytes(settings)
+                return mock.Mock(returncode=7, stdout="exec: cdrom:\\TOP00.EXE;1 (stack 801ffff0+0)\n", stderr=None)
+
+            with (mock.patch.object(launch, "ROOT", root),
+                  mock.patch.object(launch.platform, "system", return_value="Linux"),
+                  mock.patch.object(launch.subprocess, "run", side_effect=runner),
+                  mock.patch.object(launch.sys, "stdout", new=io.StringIO())):
+                args = ["--exes", tmp, "--disc", "test.bin", "--start", "ez00", "--no-chain", "--join", "localhost"]
+                code = 6
+                for flags in ([], ["--play"]):
+                    seen.clear()
+                    self.assertEqual(launch.main(args + flags), 0)
+                    self.assertEqual(seen, ["TOP00.EXE", "EZ00.EXE"])
+                for settings, code in ((settings[:-1], 6), (settings, 70)):
+                    with self.assertRaisesRegex(SystemExit, "settings"):
+                        launch.main(args)
+                (root / "build" / "ehrgeiz-headless-top00").unlink()
+                with self.assertRaisesRegex(SystemExit, "top00"):
+                    launch.main(args)
+
     def test_gui_work_dir_guard_commands_and_web_api(self) -> None:
         with self.assertRaises(ValueError):
             gui.validate_work_dir(ROOT / "extracted")
@@ -365,10 +410,20 @@ class SetupMetadataTest(unittest.TestCase):
         cmds_chain = gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=True)
         self.assertEqual(len(cmds_chain), 7)  # 6 targets + launch.py
         self.assertIn("launch.py", cmds_chain[-1][2])
-        cfg["mode"] = "ez00"
+        cfg["mode"] = "rpg00"
         cmds_single = gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=True)
         self.assertEqual(len(cmds_single), 1)
         self.assertIn("--run", cmds_single[0])
+        # The fighter needs the title program's settings, so the launcher starts it.
+        cfg["mode"] = "ez00"
+        top00, ez00, play = gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=True)
+        for cmd, target in ((top00, "top00"), (ez00, "ez00")):
+            self.assertEqual(cmd[cmd.index("--target") + 1], target)
+            self.assertNotIn("--run", cmd)
+        self.assertIn("launch.py", play[2])
+        self.assertEqual(play[play.index("--start") + 1], "ez00")
+        self.assertIn("--no-chain", play)
+        self.assertEqual(gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=False), [top00, ez00])
         tasks = gui.TaskManager()
         httpd = socketserver.ThreadingTCPServer(("127.0.0.1", 0), gui.make_web_handler(tasks))
         port = httpd.server_address[1]
@@ -395,11 +450,12 @@ class SetupMetadataTest(unittest.TestCase):
         cfg["room_code"] = 1999
         cfg["input_delay"] = 3
         # Online mode should auto-select ez00 (3D Fighter / 2P VS) when mode was Cold Boot Chain.
-        cmds = gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=True)
-        self.assertEqual(len(cmds), 1)
-        self.assertIn("ez00", cmds[0])
-        self.assertIn("--relay-host", cmds[0])
-        self.assertIn("--room", cmds[0])
+        *builds, play = gui.build_play_commands(cfg, Path("/tmp/ehrgeiz.bin"), Path("/tmp/exes"), run=True)
+        self.assertEqual(len(builds), 2)
+        self.assertFalse(any("--relay-host" in cmd for cmd in builds))
+        self.assertEqual(play[play.index("--start") + 1], "ez00")
+        self.assertIn("--relay-host", play)
+        self.assertIn("--room", play)
 
         srv = lobby_server.LobbyRelayServer("127.0.0.1", 0)
         stop = threading.Event()

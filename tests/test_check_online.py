@@ -19,18 +19,23 @@ class OnlineLauncherTest(unittest.TestCase):
             "fingerprints_matched": 52, "fingerprints_expected": 52, "checks_verified": 52,
         }
         with (patch.object(Path, "exists", return_value=True),
+              patch.object(check_online.launch, "title_state", return_value=Path("title.bin")) as title,
               patch.object(check_online, "run_match", side_effect=[result, RuntimeError("no relay")]) as run,
               patch("sys.stdout", new_callable=io.StringIO) as out,
               patch("sys.stderr", new_callable=io.StringIO) as err):
-            rc = check_online.main(["--exe", "exe", "--disc", "disc"])
+            rc = check_online.main(["--exe", "exes/EZ00.EXE", "--disc", "disc"])
         self.assertEqual(rc, 1)
         self.assertEqual([(c.args[6], c.args[9]) for c in run.call_args_list],
                          [(1560, "direct"), (1560, "relay")])
+        # Both matches start from one snapshot of the title program's settings.
+        title.assert_called_once()
+        self.assertEqual(title.call_args.args[1], Path("exes"))
+        self.assertEqual({c.kwargs["options"] for c in run.call_args_list}, {("--vram-in", "title.bin")})
         self.assertIn("fingerprints=52/52", out.getvalue())
         self.assertNotIn("PASS relay", out.getvalue())
         self.assertIn("no relay", err.getvalue())
 
-    def test_relay_keeps_serving_after_udp_peer_leaves(self):
+    def test_relay_keeps_serving_after_socket_errors(self):
         lobby = check_online.lobby_server
         server = lobby.LobbyRelayServer("127.0.0.1", 0)
         self.addCleanup(server.close)

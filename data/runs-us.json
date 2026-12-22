@@ -1,12 +1,14 @@
 {
-  "comment": "Deterministic device-free reference runs across all six OpenEhrgeiz executables (US SLUS-00809). Hashes only; frames and sound stay under build/.",
+  "comment": "Deterministic device-free reference runs across all six OpenEhrgeiz executables (US SLUS-00809). The EZ00.EXE cases start from the settings TOP00.EXE writes (tools/launch.py). Hashes only; frames, sound and memory cards stay under build/.",
   "disable_devices": [
     "sio0",
     "cdrom",
     "gpu",
     "mdec",
     "spu",
-    "dma"
+    "dma",
+    "irq",
+    "timers"
   ],
   "cases": [
     {
@@ -16,14 +18,14 @@
       "frames": 120,
       "expected": {
         "stop": "exec requested",
-        "cycles": 15891,
+        "cycles": 9880,
         "sectors_read": 0,
         "xa_played": 0,
         "macroblocks": 0,
         "samples_mixed": 0,
         "voices_keyed": 0,
-        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655",
-        "exec_target": "cdrom:\\TOP00.EXE;1"
+        "exec_target": "cdrom:\\TOP00.EXE;1",
+        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655"
       }
     },
     {
@@ -34,7 +36,7 @@
       "sound": true,
       "expected": {
         "stop": "budget used up",
-        "cycles": 509565581,
+        "cycles": 509565586,
         "sectors_read": 852,
         "xa_played": 67,
         "macroblocks": 21300,
@@ -62,6 +64,25 @@
       }
     },
     {
+      "name": "top00-save-1500",
+      "target": "top00",
+      "description": "TOP00.EXE Memory Card menu saves BASLUS-00809EHRGEIZ to a new card in slot 1 (\"Save completed.\")",
+      "frames": 1500,
+      "input": "runs/top00-save.txt",
+      "card": true,
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 849308981,
+        "sectors_read": 1502,
+        "xa_played": 129,
+        "macroblocks": 41100,
+        "samples_mixed": 1105856,
+        "voices_keyed": 3,
+        "frame_sha256": "b64ac122092b8b7f4d69424315fe0bb10872746a1fb651028cbdf7a327ecb09c",
+        "card_sha256": "ededf5451cd4a3cd10a8bd5a1f4642473dd60903de792e26171a387574ef5505"
+      }
+    },
+    {
       "name": "ez00-charsel-700",
       "target": "ez00",
       "description": "EZ00.EXE 368x480i Arcade Character Select (Godhand, ovl533, native InitTAP/StartTAP input)",
@@ -75,7 +96,7 @@
         "macroblocks": 0,
         "samples_mixed": 516032,
         "voices_keyed": 1,
-        "frame_sha256": "4e220ebb0c6577d1f21b78c35e6e23449c0dee92f116f4206b4f0952795de9c1"
+        "frame_sha256": "41f6fca91f8bdabfcea7a6e77116f15ab6bd16a1036f182acc60f00261587d32"
       }
     },
     {
@@ -93,8 +114,47 @@
         "macroblocks": 0,
         "samples_mixed": 1179584,
         "voices_keyed": 16,
-        "frame_sha256": "61c1c3fbdb34b9c200bda2fd8aa24679db5717570b7299c32cd13b7ca733a6ab",
-        "sound_sha256": "e05bc42099b21f2dd6193ae07cf1277a08ba3b29e4449164493d9d8bce7dd1fd"
+        "frame_sha256": "2d0ee583596cf4c3ee3bd6ecf56eeb282caa3947785bf5f919d268734c56f733",
+        "sound_sha256": "2bf66950543d05bd86061ed0895d94840b805f391365eaa88cc74ced229adc31"
+      }
+    },
+    {
+      "name": "ez00-practice-2460",
+      "target": "ez00",
+      "description": "EZ00.EXE Practice in Hong Kong after a stage change from the pause menu (Godhand, ovl531), during a shot",
+      "frames": 2460,
+      "input": "runs/ez00-practice.txt",
+      "sound": true,
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 1392898421,
+        "sectors_read": 2901,
+        "xa_played": 151,
+        "macroblocks": 0,
+        "samples_mixed": 1813664,
+        "voices_keyed": 34,
+        "frame_sha256": "6a9533895ddae85059e60b83de60100b060a015d24b2f079b68bb4f8031f8209",
+        "sound_sha256": "df8a9c9b1057773bbb05d8859e68a75ca8e627b93f2eeb766a8d22bbfd6b72b5"
+      }
+    },
+    {
+      "name": "ez00-versus-1900",
+      "target": "ez00",
+      "description": "EZ00.EXE two-player VS mode on the Airship (Lee Shuwen vs. DASHER Inoba with handicaps, ovl534 and ovl532)",
+      "frames": 1900,
+      "input": "runs/ez00-versus-p1.txt",
+      "input2": "runs/ez00-versus-p2.txt",
+      "sound": true,
+      "expected": {
+        "stop": "budget used up",
+        "cycles": 1075804581,
+        "sectors_read": 3762,
+        "xa_played": 264,
+        "macroblocks": 0,
+        "samples_mixed": 1400768,
+        "voices_keyed": 26,
+        "frame_sha256": "1bb0fef6b8fb12f379f3b293f1f1d24eb9c7d96d796f317ef2283378d57dfdce",
+        "sound_sha256": "cb1b34a867f28c42e5f5eb9a5c6f925c1e6b6d3abe8709739ab38e31a9eff660"
       }
     },
     {
@@ -113,7 +173,7 @@
         "samples_mixed": 1843136,
         "voices_keyed": 0,
         "frame_sha256": "1191b1344348e1407451cc1df1391f60f63fa8232bd7280d2acbf3cfd64d473a",
-        "sound_sha256": "caa6ae9627d1d1301600c967543c6b54bddbb6a0d613889070c8d6dcac7cf574"
+        "sound_sha256": "d85bc36f89058dfdc6bdb4b3643c13257fce7521437aebb91875af71b063d301"
       }
     },
     {
@@ -125,12 +185,12 @@
       "expected": {
         "stop": "budget used up",
         "cycles": 622813381,
-        "sectors_read": 2665,
+        "sectors_read": 2664,
         "xa_played": 262,
         "macroblocks": 0,
         "samples_mixed": 810944,
-        "voices_keyed": 5,
-        "frame_sha256": "bc3de642678b4d56e38699454c02a72e4483f90bba51d8ffadf503162bfc0a4a"
+        "voices_keyed": 4,
+        "frame_sha256": "3a0e67be6926fb228ddf2c874488c523f9bf97f9e72f44789f6e7184b76c461d"
       }
     },
     {
@@ -142,12 +202,12 @@
       "expected": {
         "stop": "budget used up",
         "cycles": 622813381,
-        "sectors_read": 2090,
+        "sectors_read": 2091,
         "xa_played": 200,
         "macroblocks": 0,
         "samples_mixed": 810944,
-        "voices_keyed": 3,
-        "frame_sha256": "ea22dbf367289e859a643a15c4d506c232e03c59b79a6b1e6ca382d16ee27929"
+        "voices_keyed": 5,
+        "frame_sha256": "1130303cbe3ab7d7bed944ddc4d29523ba82d03b58805189e9b88a004506879c"
       }
     }
   ]

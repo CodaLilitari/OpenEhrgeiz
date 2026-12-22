@@ -8,7 +8,8 @@ Builds every headless target needed by the selected cases (tools/build_headless.
 then runs each case straight from the built binary into build/check-runs/<case>/. A case passes when
 the frame (and sound, where the case asks for it) hashes and report counters all match
 data/runs-us.json. The runs are deterministic across Linux and Windows; frames and sound stay under
-build/, only their hashes are committed.
+build/, only their hashes are committed. The fighter's cases start from the settings TOP00.EXE writes,
+as they do in the launchers (tools/launch.py).
 
 --update records the values just produced as the new references (after an intended behaviour
 change; say why in the commit) only when every selected case completes. --case NAME runs one
@@ -21,12 +22,14 @@ import json
 import platform
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "data" / "runs-us.json"
 sys.path.insert(0, str(ROOT / "tools"))
 import build_headless  # noqa: E402
+import launch  # noqa: E402
 
 psxruns = build_headless.runner_tools()
 parse_report = psxruns.parse_report
@@ -55,8 +58,9 @@ def main(argv: list[str] | None = None) -> int:
 
     needed_targets: list[str] = []
     for case in cases:
-        if case["target"] not in needed_targets:
-            needed_targets.append(case["target"])
+        for target in (["top00"] if case["target"] in launch.NEEDS_TITLE else []) + [case["target"]]:
+            if target not in needed_targets:
+                needed_targets.append(target)
 
     for target in needed_targets:
         exe_path = exes_dir / disc["executables"][target]["path"].lstrip("/")
@@ -69,20 +73,29 @@ def main(argv: list[str] | None = None) -> int:
             return build.returncode
 
     stack = "0x" + ((disc.get("system_cnf") or {}).get("STACK") or "801ffff0")
-    runs = []
-    for case in cases:
-        target = case["target"]
-        exe_path = exes_dir / disc["executables"][target]["path"].lstrip("/")
-        binary = ROOT / "build" / f"ehrgeiz-headless-{target}{suffix}"
-        command = [str(binary), str(exe_path), "--stack", stack, "--disc", args.disc]
-        if case.get("input"):
-            command += ["--input", str(ROOT / case["input"])]
-        disabled = args.disable_device if args.disable_device is not None else manifest.get("disable_devices")
-        if disabled:
-            command += ["--disable-device", ",".join(disabled) if isinstance(disabled, list) else disabled]
-        runs.append((case, command))
-    return psxruns.check_cases(MANIFEST, manifest, runs, ROOT / "build" / "check-runs",
-                               update=args.update, exec_targets={"boot-exec": r"cdrom:\TOP00.EXE;1"})
+    disabled = args.disable_device if args.disable_device is not None else manifest.get("disable_devices")
+    if isinstance(disabled, list):
+        disabled = ",".join(disabled)
+    with tempfile.TemporaryDirectory(prefix="ehrgeiz-title-") as tmp:
+        title = None
+        runs = []
+        for case in cases:
+            target = case["target"]
+            exe_path = exes_dir / disc["executables"][target]["path"].lstrip("/")
+            binary = ROOT / "build" / f"ehrgeiz-headless-{target}{suffix}"
+            command = [str(binary), str(exe_path), "--stack", stack, "--disc", args.disc]
+            for option in ("input", "input2"):
+                if case.get(option):
+                    command += ["--" + option, str(ROOT / case[option])]
+            if disabled:
+                command += ["--disable-device", disabled]
+            if target in launch.NEEDS_TITLE:
+                title = title or launch.title_state(binary.with_name(f"ehrgeiz-headless-top00{suffix}"), exes_dir,
+                                                    args.disc, Path(tmp) / "title.bin", disabled)
+                command += ["--vram-in", str(title)]
+            runs.append((case, command))
+        return psxruns.check_cases(MANIFEST, manifest, runs, ROOT / "build" / "check-runs",
+                                   update=args.update, exec_targets={"boot-exec": r"cdrom:\TOP00.EXE;1"})
 
 
 if __name__ == "__main__":
