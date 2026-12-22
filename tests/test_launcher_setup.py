@@ -218,7 +218,7 @@ class LinuxSetup(WindowsSetup):
     def test_the_programs_have_no_suffix(self):
         self.install()
         self.assertTrue({setup.player(target) for target in setup.TARGETS} <= {p.name for p in self.game.iterdir()})
-        self.assertFalse(list(self.game.glob("*.exe")) + list(self.game.glob("*.dll")))
+        self.assertFalse([p.name for p in self.game.iterdir() if p.suffix in (".exe", ".dll")])    # EZ00.EXE is the disc's
 
 
 if __name__ == "__main__":
