@@ -1,5 +1,47 @@
 # Handoff, December 2026
 
+## Pick up here (22 December 2026)
+
+Red reviewed v0.3.0 by playing it, fixed what stopped or went wrong, and moved all six programs to the current toolkit. **v0.3.0 is still the latest release and has none of this.**
+
+### Faults in v0.3.0, fixed here
+
+1. **Practice mode stopped the game** as the fight loaded (`call to 8001b218`). Only the Practice overlay (`ovl531`) uses that function, and the recompiler did not look there. It now [analyses overlays and main program together](https://github.com/CodaLilitari/psyq-recomp/blob/main/docs/architecture.md#4-what-exists). Pinned as `ez00-practice-2460`.
+2. **Shots stopped the game** in Hong Kong, the Colosseum, the Elevator and the Underground. The game's own code overflows an `add` there ([disc notes](disc-notes.md#the-six-executables)). [ehrgeiz_game.c](../src/ehrgeiz_game.c) lets it wrap.
+3. **Saves did not finish, and none were found to load.** The game looks for its file through the kernel's device table, which the toolkit did not have. Pinned as `top00-save-1500`, card image included.
+4. **The fighter had no settings when started on its own**, as online play, the source GUI and the MCP adapter do. Matches were single sets of 20 seconds. [launch.py](../tools/launch.py) and the launcher now run the title program unseen for five frames to get them (`title_state`).
+5. **Many sound effects in fights played at a bent pitch.** Our glue sent `SpuSetReverbVoice` to the pitch modulation register, so one voice changed the pitch of the next.
+6. **The renderer could stop** in the five larger programs. The code that blends poses keeps its return address in a register, and the recompiler had no answer for a return through that. Four functions it calls were listed as jump table targets instead ([disc notes](disc-notes.md#the-six-executables)). Found by reading the code. We never saw it happen in play.
+7. **One datagram could stop the relay server.** A packet from source port 0 raised an error in [lobby_server.py](../tools/lobby_server.py). It is now ignored ([test](../tests/test_check_online.py)).
+
+### On the current toolkit
+
+- **All eight device models are off.** The interrupt controller and the timers followed the other six. The glue in `src/<target>/psyq_glue.c` now names libetc's eleven functions, the five root counter functions and `CdRead`, `CdReadSync` and `SpuSetReverbVoice` at their right addresses. 94 library functions are native in each larger program, 100 in `EZ00.EXE` and 26 in the boot program.
+- **Two functions needed code of their own.** [sequencer.c](../src/sequencer.c) does what `SsInit` does last, which writes sound registers directly. `pad_vblank_pending` answers for a test inside the pad driver that reads the interrupt mask.
+- **The pin had to move for another reason.** The toolkit of v0.3.0 contained [library code translated from a game](https://github.com/CodaLilitari/psyq-recomp/blob/main/docs/handoff.md#library-code-taken-out). It is out of the toolkit's `main`, but still in the source bundled with the v0.3.0 download.
+- **Every library call was compared with the original**, in every program that has it. [probes/](../probes/README.md) has the scripts and the differences that remain.
+- **The references were recorded again**, after looking at each frame. The movie, the menu, the VS fight and the dungeon are the same picture as before. The others differ by a moment or by what the game draws at random, because native calls take different time.
+- **A release packages every file in `src/`.** The list used to be typed by hand and would have missed `sequencer.c` ([test](../tests/test_package_windows.py)).
+
+### Checked
+
+- **Recorded runs:** `python -B tools/check_runs.py`, all eleven, on Linux with gcc.
+- **Windows, under Wine.** [package_windows.py](../tools/package_windows.py) built the release ZIP with the compiler and Python it bundles, without the launcher window, which needs Microsoft's C# compiler. The ZIP's one-time setup built all six programs from the disc, and those Windows players gave all eleven runs exactly, cycle counts and saved card included. `--verify-reference` and every MCP preset passed.
+- **Online:** [direct and through the relay](online.md#end-to-end-verification-21-december-2026), 52 of 52 state comparisons each, no desyncs.
+- **Library calls:** compared with the originals, program by program, the movie functions also with 1,000 made-up movies each ([probes/](../probes/README.md)).
+- **Played by script, no stops:** random fights with all 17 fighters, in all eleven arenas; Arcade with Godhand to the end, after which Koji Masuda is open, as [the game's rules](disc-notes.md#the-six-executables) say; both minigames to their end; two random quests of about 19,000 frames; saving, saving over it, loading, and a cold start that carries changed settings into the fighter. The other five locked fighters were opened by setting the word that records Arcade wins, in a private build.
+- **With no button pressed:** the opening movie plays to its end and leads to the menu, and the title program and the fighter hand over to each other for one demo fight after another. We watched six changes of program.
+- **Rendering:** at 1x the player window's renderer draws all ten recorded scenes like the software renderer, within 0.7 of 255 levels on average. At 4x they are the same scenes with finer edges. This was a Vulkan driver without a graphics card.
+- **Not checked:** the launcher window, Direct3D 12, sound output and controllers on a real Windows PC; two PCs over the internet; the quest beyond its first floors.
+
+### Next, in order
+
+1. **A release.** The downloads still have the faults above. [Packaging](windows-launcher.md#building-and-distributing-a-release) needs Windows x64, and the result needs a run there.
+2. **One window for all six programs.** Every change of program, such as leaving the title for a fight, closes the window and opens another, and fullscreen is lost. Linking the programs into one player, or handing the window over, would fix that. `LoadAndExecute` and the VRAM handoff can stay as they are.
+3. **Higher resolution and widescreen.** All five larger programs draw 480 lines interlaced, which the toolkit's GPU renderer has not been tuned for.
+4. **The quest.** Random play only wanders the first floors. Deeper floors, the town and the quest's own save (`RPG00.EXE` has the same `BASLUS-00809`) are untested.
+5. **Real hardware.** Physical controllers, and a match between two PCs over the internet.
+
 ## Windows release v0.3.0
 
 See [the launcher guide](windows-launcher.md) for packaging, updates, troubleshooting and the offline MCP interface. The release bundles the toolkit at [v0.1.0-preview.2](https://github.com/CodaLilitari/psyq-recomp/releases/tag/v0.1.0-preview.2). Keep the [agent presets](../launcher/agent.json), [run manifest](../data/runs-us.json) and [packaged input scripts](../tools/package_windows.py) in sync.
@@ -32,10 +74,3 @@ OpenEhrgeiz is running as a full **device-free native PlayStation recompilation*
 - **Deterministic 2-player Online Multiplayer (`docs/online.md`) & FF7 roster verified:** Direct P2P UDP (`--host` / `--join`), NAT-friendly UDP Relay & Lobby Directory (`tools/lobby_server.py`, UDP `7847`), LAN discovery (`UDP 7846`), and integrated GUI Lobby Browser (`tools/gui.py`), verified live by `tools/check_online.py` across 1,560 frames of **Sephiroth vs. Cloud Strife** (52/52 bit-identical 30-frame fingerprints, 0 desyncs, byte-identical final frames over both Direct UDP and Relay with `PSX_NET_LAG=25:5`), alongside standalone Sephiroth, Cloud, and Tifa captures in `docs/screenshots/`.
 - **Windowed SDL3 front end:** `tools/build_play.py` builds `build/ehrgeiz-play-<target>` against SDL3 + `gpu_hw.c`, `png_io.c`, and `net.c`.
 - **Upstream `psyq-recomp` improvements landed along the way (`6e0c9f5`):** 480i interlaced framebuffer height & `dfe=0` rendering, exact per-overlay `overlay_roots` isolation + EOF delay-slot guards, explicit `"switches"` config support for register-held computed gotos, `BIOS A(51h) LoadAndExecute` (`PSX_STOP_EXEC` + `--vram-in`/`--vram-out`), `libcd_direct` `CdSyncCallback` + split `CdGetSector` cursor + `StCdInterrupt` STR ingestion, `libgpu_direct` warm `ResetGraph(3)` + guest `GPU_ENV` bounds init, Port 2 controller support across `libpad`/`bios`/`sio0`, and the clean-room `runtime/net.c` UDP/Relay netplay engine.
-
-## Next high-leverage threads
-
-1. **Higher internal resolution & widescreen in `gpu_hw.c`:** All five mode EXEs already run cleanly through `libgpu_direct` and `play.c` + `gpu_hw.c`; tune 480i interlaced deinterlacing / internal upscaling and optional 16:9 aspect projection for `EZ00` and `RPG00`.
-2. **Memory card save/load coverage:** Exercise the Memory Card tile in `TOP00.EXE` and dungeon save stations in `RPG00.EXE` (`BASLUS-00809`) with `--card` over native `libmcrd`.
-3. **Additional mode & character testing:** Exercise `ovl531` (Practice), `ovl532` (VS / Tournament), `ovl534` (Stage Select), `ovl535` (Ending / Credits), and Final Fantasy VII guest fighters (Cloud, Tifa, Sephiroth, Yuffie, Vincent, Zack) + deeper floors of the Forsaken Dungeon (`RPG00.EXE`), adding any newly encountered `libspu`/`libgpu` helpers if reached.
-4. **Unified single-binary dispatch (optional quality-of-life):** Bundle the six targets into one process if desired so mode switches skip spawning a child process while keeping the same 1 MB VRAM handoff semantics as `tools/launch.py`.

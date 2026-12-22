@@ -1,5 +1,7 @@
 # 2-Player Online Multiplayer (`OpenEhrgeiz`)
 
+> **v0.3.0 plays online matches with the wrong rules:** single sets of 20 seconds instead of the best of three over 60 seconds. The session starts directly in the fighter, which expects its settings from the title program. The source launchers now fetch them first. The next Windows release will too.
+
 ## Windows launcher v0.3.0
 
 1. Both players complete [one-time setup](windows-launcher.md#first-run) with their own US discs. Use the same release on both PCs.
@@ -10,7 +12,7 @@
 
 The preview shows the connection form. See the [Windows network settings](windows-launcher.md#online-play) for ports and input delay. The separate source GUI adds lobby discovery.
 
-OpenEhrgeiz supports deterministic 2-player online Versus over UDP using `psyq-recomp`'s clean-room netplay engine (`psyq-recomp/runtime/net.c`) and the zero-dependency Lobby Directory & NAT-Friendly UDP Relay server (`tools/lobby_server.py`). Both machines run the full device-free recompiled `EZ00.EXE` + 8 `ALLBIN.BIN` overlays (`--disable-device sio0,cdrom,gpu,mdec,spu,dma`), exchange only 6-byte PlayStation controller readings per frame, and verify parity every 30 frames with 64-bit full-machine state fingerprints (`2 MB RAM + CPU registers + COP0 + 1 MB VRAM + GPU state`).
+OpenEhrgeiz supports deterministic 2-player online Versus over UDP using `psyq-recomp`'s clean-room netplay engine (`psyq-recomp/runtime/net.c`) and the zero-dependency Lobby Directory & NAT-Friendly UDP Relay server (`tools/lobby_server.py`). Both machines run the full device-free recompiled `EZ00.EXE` + 8 `ALLBIN.BIN` overlays (`--disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers`), exchange only 6-byte PlayStation controller readings per frame, and verify parity every 30 frames with 64-bit full-machine state fingerprints (`2 MB RAM + CPU registers + COP0 + 1 MB VRAM + GPU state`).
 
 ## Lobby browser in the source GUI (`tools/gui.py`)
 
@@ -33,26 +35,28 @@ Both Lobby Directory (`PXLB`) and NAT-Friendly UDP Relay (`PXRL`/`PXNP`) run on 
 
 ## Command-line usage (Direct P2P and UDP Relay)
 
+Build the `top00` and `ez00` players first ([README](../README.md#play-in-an-sdl3-window-single-mode-or-chained-from-cold-boot)). [launch.py](../tools/launch.py) runs the title program unseen for five frames to get the game's settings, then starts the fighter. Both players start from the same settings, so options saved on a memory card do not apply online.
+
 ### Direct P2P (LAN or port-forwarded internet)
 
 Player 1 (Host):
 
 ```sh
-python3 -B tools/build_play.py --target ez00 \
-    --exe ../psx-work/ehrgeiz/extracted/EZ00.EXE \
+python3 -B tools/launch.py --play --start ez00 --no-chain \
+    --exes ../psx-work/ehrgeiz/extracted \
     --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin" \
-    --disable-device sio0,cdrom,gpu,mdec,spu,dma \
-    --host 7845 --input-delay 2 --run
+    --disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers \
+    --host 7845 --input-delay 2
 ```
 
 Player 2 (Guest):
 
 ```sh
-python3 -B tools/build_play.py --target ez00 \
-    --exe ../psx-work/ehrgeiz/extracted/EZ00.EXE \
+python3 -B tools/launch.py --play --start ez00 --no-chain \
+    --exes ../psx-work/ehrgeiz/extracted \
     --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin" \
-    --disable-device sio0,cdrom,gpu,mdec,spu,dma \
-    --join HOST_IP:7845 --run
+    --disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers \
+    --join HOST_IP:7845
 ```
 
 ### NAT-Friendly UDP Relay (no port forwarding required)
@@ -60,21 +64,21 @@ python3 -B tools/build_play.py --target ez00 \
 Player 1 (Host, Room `1999`):
 
 ```sh
-python3 -B tools/build_play.py --target ez00 \
-    --exe ../psx-work/ehrgeiz/extracted/EZ00.EXE \
+python3 -B tools/launch.py --play --start ez00 --no-chain \
+    --exes ../psx-work/ehrgeiz/extracted \
     --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin" \
-    --disable-device sio0,cdrom,gpu,mdec,spu,dma \
-    --relay SERVER_IP:7847 --room 1999 --relay-host --input-delay 3 --run
+    --disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers \
+    --relay SERVER_IP:7847 --room 1999 --relay-host --input-delay 3
 ```
 
 Player 2 (Guest, Room `1999`):
 
 ```sh
-python3 -B tools/build_play.py --target ez00 \
-    --exe ../psx-work/ehrgeiz/extracted/EZ00.EXE \
+python3 -B tools/launch.py --play --start ez00 --no-chain \
+    --exes ../psx-work/ehrgeiz/extracted \
     --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin" \
-    --disable-device sio0,cdrom,gpu,mdec,spu,dma \
-    --relay SERVER_IP:7847 --room 1999 --run
+    --disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers \
+    --relay SERVER_IP:7847 --room 1999
 ```
 
 - Both players must use the same US `SLUS-00809` disc and target build. Use the same toolkit revision on both ends. The [handshake](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.2/runtime/net.c) checks the entry point, function and overlay layout and widescreen projection. Verify your own disc separately.
@@ -86,22 +90,24 @@ python3 -B tools/build_play.py --target ez00 \
 
 [check_online.py](../tools/check_online.py) requires at least 30 frames. Each peer must reach its budget and produce the complete sequence of 30-frame fingerprints. The host must verify every checkpoint. Both final frames must be complete and identical. Relay runs also require forwarded packets and a clean worker shutdown.
 
-## Earlier end-to-end verification (toolkit `6e0c9f5`)
+## End-to-end verification (21 December 2026)
 
-Verified live between two independent `ehrgeiz-headless-ez00` processes over `127.0.0.1` UDP with `--disable-device sio0,cdrom,gpu,mdec,spu,dma` and simulated internet latency (`PSX_NET_LAG=25:5`, ~73–77 ms RTT, `--input-delay 4`), driving a full 1,560-frame 2-player Versus match (**Sephiroth** on Port 1 vs. **Cloud Strife** on Port 2, exchanging sword slashes and combos):
+Two independent `ehrgeiz-headless-ez00` processes over `127.0.0.1` UDP, with `--disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers`, simulated latency (`PSX_NET_LAG=25:5`) and `--input-delay 4`, play 1,560 frames of 2-player Versus, **Sephiroth** on port 1 against **Cloud Strife** on port 2:
 
 | Metric | Direct P2P UDP | NAT-Friendly UDP Relay (`tools/lobby_server.py`) |
 | --- | --- | --- |
 | Frames played | 1,560 | 1,560 |
-| Simulated latency (`PSX_NET_LAG`) | `25:5` (77 / 74 ms RTT) | `25:5` (74 / 73 ms RTT) |
-| Relay packets forwarded | N/A (direct) | 3,221 packets |
-| 30-frame state fingerprints matched | **52 / 52 bit-identical** | **52 / 52 bit-identical** |
-| Desyncs detected | **0** | **0** |
-| Final 2P Versus frame parity | **Byte-for-byte identical** (`e7ad8f79e02fef89...`) | **Byte-for-byte identical** (`e7ad8f79e02fef89...`) |
+| Round trip measured by host / guest | 97 / 95 ms | 102 / 104 ms |
+| Relay packets forwarded | none (direct) | 3,288 |
+| 30-frame state fingerprints matched | **52 / 52** | **52 / 52** |
+| Desyncs | **0** | **0** |
+| Final frame, both peers | `ab358a602124a507...` | `ab358a602124a507...` |
+
+The windowed players reach the same final frame through `tools/launch.py`. The v0.3.0 verification of 19 December ended on `e7ad8f79e02fef89...`, the same match without the title program's settings.
 
 ![Sephiroth vs. Cloud Strife Online Versus](screenshots/ez00-online-sephiroth-vs-cloud.png)
 
-After rebuilding the headless target, run the same scenario with the current checks.
+To repeat it, build the `top00` and `ez00` headless targets and keep `TOP00.EXE` next to `EZ00.EXE`:
 
 ```sh
 python3 -B tools/check_online.py \

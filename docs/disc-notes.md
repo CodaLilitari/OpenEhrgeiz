@@ -27,12 +27,12 @@ Every executable loads at `0x80010000` with `gp0 = 0` and header stack `0x801FFF
 
 | Target | File | Bytes | Text end | `pc0` | Lib start | Display | Native overrides |
 | --- | --- | ---: | --- | --- | --- | --- | ---: |
-| `boot` | `SLUS_008.09` | 28,672 | `0x80016800` | `0x800105A8` | `0x80010664` | 256×240 (stub) | 20 |
-| `top00` | `TOP00.EXE` | 411,648 | `0x80074000` | `0x80012540` | `0x80035688` | 512×480i / 320×240 FMV | 82 |
-| `ez00` | `EZ00.EXE` | 940,032 | `0x800F5000` | `0x8001CCD8` | `0x800A621C` | 368×480i | 88 |
-| `rpg00` | `RPG00.EXE` | 651,264 | `0x800AE800` | `0x80012874` | `0x8006B9E8` | 512×480i | 82 |
-| `batflg00` | `BATFLG00.EXE` | 454,656 | `0x8007E800` | `0x8001202C` | `0x8003FF10` | 368×480i | 82 |
-| `batpnl00` | `BATPNL00.EXE` | 471,040 | `0x80082800` | `0x80012148` | `0x80044A80` | 512×480i | 82 |
+| `boot` | `SLUS_008.09` | 28,672 | `0x80016800` | `0x800105A8` | `0x80010664` | 256×240 (stub) | 26 |
+| `top00` | `TOP00.EXE` | 411,648 | `0x80074000` | `0x80012540` | `0x80035688` | 512×480i / 320×240 FMV | 94 |
+| `ez00` | `EZ00.EXE` | 940,032 | `0x800F5000` | `0x8001CCD8` | `0x800A621C` | 368×480i | 100 |
+| `rpg00` | `RPG00.EXE` | 651,264 | `0x800AE800` | `0x80012874` | `0x8006B9E8` | 512×480i | 94 |
+| `batflg00` | `BATFLG00.EXE` | 454,656 | `0x8007E800` | `0x8001202C` | `0x8003FF10` | 368×480i | 94 |
+| `batpnl00` | `BATPNL00.EXE` | 471,040 | `0x80082800` | `0x80012148` | `0x80044A80` | 512×480i | 94 |
 
 Per-executable library range and boundary tables sit in `data/libraries-<target>-us.tsv` and `data/library-boundary-<target>-us.tsv`.
 
@@ -44,13 +44,28 @@ Per-executable library range and boundary tables sit in `data/libraries-<target>
   - `Library Programs (c) 1993-1997 Sony Computer Entertainment Inc., All Rights Reserved.`
 - **480i interlaced single-buffer rendering.** All five mode executables render gameplay in PlayStation 480i interlaced mode (`368×480i` in `EZ00`/`BATFLG00`; `512×480i` in `TOP00`/`RPG00`/`BATPNL00`), drawing into the active 480-line framebuffer with `dfe=0`.
 - **Inter-EXE VRAM state handoff.** DreamFactory persists mode-selection and option state across `LoadAndExecute` in off-screen VRAM at `(x=960, y=448, w=64, h=64)` (`TOP00.EXE 0x80035200`, via `LoadImage`/`StoreImage`). `SLUS_008.09` clears `(0,0,1024,512)` on cold boot to zero that region. `tools/launch.py` preserves the full 1 MB VRAM buffer across transitions via `--vram-in` / `--vram-out`.
+- **What the state block holds, and who fills it.** 7,936 bytes: rankings and options first, eight chunks in all.
+  - The word at byte 7816 is `0x12340ABC` once the block is filled. A program that finds anything else there writes the default rankings and options: `TOP00.EXE 0x80034DFC`, and the same function in `RPG00.EXE` (`0x8006B15C`), `BATFLG00.EXE` (`0x8003F684`) and `BATPNL00.EXE` (`0x800441F4`).
+  - **`EZ00.EXE` has no such function.** It reads the options at byte 768 as they are. Started with a cleared block, it plays 20-second single sets, and Arcade mode repeats its first opponent forever. With the defaults it plays 60 seconds, best of three. `TOP00.EXE` writes them within its first five frames, which is how our launchers start the fighter on its own ([tools/launch.py](../tools/launch.py), `title_state`).
+  - The word at byte 7808 counts `TOP00.EXE`'s frames, and `EZ00.EXE` takes its random seed from it.
+- **Which fighters are open.** `EZ00.EXE 0x8001C9F8` lists them for the select screens from one word, at byte 7352 of the state block (`0x801F19FC` while the fighter runs). Bit N is set once fighter N has finished Arcade mode: after a run with Godhand, fighter 2, the word is 4 and Koji Masuda can be picked. Eleven fighters are always open: Han Daehan (1), Godhand (2), Lee Shuwen (3), Inoba (4), Sasuke (6), Doza (7), Yoko (8), Jo (9), Cloud (10), Tifa (11) and Sephiroth (13). The other six:
+
+  | Fighter | Opens when these have finished Arcade mode |
+  | --- | --- |
+  | Koji Masuda (14) | any of 1–4, 6 and 7 |
+  | Clair Andrews (15) | 8 or 9 |
+  | Yuffie Kisaragi (16) | 10 |
+  | Vincent Valentine (17) | 11 |
+  | Zack (19) | 10, 11, 13, 16 and 17 |
+  | Django (12) | 1–4 and 6–9; some modes leave him out |
 - **Controller driver difference (`libtap` in `EZ00.EXE`).** While `TOP00`, `RPG00`, `BATFLG00`, and `BATPNL00` take the BIOS `InitPAD`/`StartPAD` branch, `EZ00.EXE` sets `*(gp+2664)=1` and uses `InitTAP`/`StartTAP`/`SendTAP` (34-byte pad buffers), which maps cleanly onto `psx_libpad_init_direct` / `psx_libpad_start_com`.
 - **Shared DreamFactory engine jump tables.** All five mode executables share:
   1. A hand-written MIPS texture decompressor using register-held computed gotos (`jr s5` × 4, `jr s6` × 2: `TOP00 0x80025668`, `EZ00 0x8006DF00`, `RPG00 0x8002599C`, `BATFLG00 0x80025154`, `BATPNL00 0x80025270`).
   2. A 17-target signed-offset 3D scene-graph walker (`TOP00 0x80016D60`, `EZ00 0x800231A4`, `RPG00 0x80017094`, `BATFLG00 0x8001684C`, `BATPNL00 0x80016968`).
-  3. A 5-mode sparse 3D GTE primitive renderer jump table with 57 and 82 targets (`TOP00 0x8004FF40/74`, `EZ00 0x800C1654/88`, `RPG00 0x80085E64/98`, `BATFLG00 0x8005ABE8/C1C`, `BATPNL00 0x8005EC38/6C`).
+  3. A 5-mode sparse 3D GTE primitive renderer jump table with 57 and 78 targets (`TOP00 0x8004FF40/74`, `EZ00 0x800C1654/88`, `RPG00 0x80085E64/98`, `BATFLG00 0x8005ABE8/C1C`, `BATPNL00 0x8005EC38/6C`). Four more addresses that look like targets of the second one are functions: the pose-blending code beside it calls them and returns through `s2`.
   4. A hand-written GPU packet loop whose `default:` trap puts a branch target directly in a load-delay slot (`TOP00 0x80012DF4..0x80012E00`).
-- **Save ID string.** `TOP00.EXE` and `RPG00.EXE` carry `BASLUS-00809`.
+- **Saves.** `TOP00.EXE` and `RPG00.EXE` carry `BASLUS-00809`. The Memory Card screen of `TOP00.EXE` uses the BIOS's `bu00:` files, not libmcrd. It creates `BASLUS-00809_TMPFILE`, writes a title and an icon, renames it to `BASLUS-00809EHRGEIZ` and writes the state block above (1F00h bytes) at offset 100h. Saving again only rewrites that block. Between the steps it looks for the file with libapi's `firstfile`, which needs the kernel's device table. A trace of `top00-save-1500` shows the calls.
+- **The shot effect overflows.** `EZ00.EXE 0x80085770` draws a shot's trail from 20-byte faces, but the loop at `0x80085AB0` steps 8 bytes, so it reads texture coordinates as vertex numbers. For some shots the vector it passes to `VectorNormalS` (`0x800B17F8`) is too long to square and the `add` at `0x800B1890` overflows. We saw it with Godhand in Hong Kong, the Colosseum, the Elevator and the Underground. A console's BIOS has no answer to that exception. [src/ehrgeiz_game.c](../src/ehrgeiz_game.c) lets the sum wrap, which only affects a lighting normal.
 
 ## `EZ00.EXE` overlays in `ALLBIN.BIN`
 

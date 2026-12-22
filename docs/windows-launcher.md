@@ -4,6 +4,16 @@
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8. The launcher is unsigned. Use your own unmodified US disc (`SLUS-00809`), supplied as a raw disc image or its CUE sheet. Extract any compressed disc backup first. The ZIP includes the tools for a one-time offline build. Local play needs no internet connection, separate Python installation or PlayStation BIOS.
 
+## Known problems in v0.3.0
+
+These are fixed in the source and will be in the next Windows release ([details](handoff.md#pick-up-here-22-december-2026)).
+
+- **Practice mode stops the game** as the fight loads.
+- **Shots can stop the game** in Hong Kong, the Colosseum, the Elevator and the Underground, for example Godhand's.
+- **Saving does not finish**, and the game finds no saves to load.
+- **Online matches use the wrong rules**: single 20-second sets instead of the best of three over 60 seconds.
+- **Many sound effects in fights play at a bent pitch.** Where the game asks for an echo, v0.3.0 lets one sound change the pitch of the next.
+
 ## First run
 
 Choose the Windows ZIP for one-time setup. If you previously used the v0.2.0 source release, download v0.3.0 and select your original disc image once. The source GUI and the Windows launcher use separate work folders. Back up any existing memory cards before changing installations.
@@ -144,7 +154,7 @@ Use a single hold or a sequence such as `{"sequence":[{"frames":4,"p1":["start"]
 | `beach` | `batflg00` Battle Beach | 1,100 |
 | `panel` | `batpnl00` Battle Panel | 1,100 |
 
-MCP runs one executable at a time. A transition that requests another executable ends the session. Start the next mode by preset. It starts fresh, without the previous mode’s video memory.
+MCP runs one executable at a time. A transition that requests another executable ends the session. Start the next mode by preset. It starts fresh, without the previous mode’s video memory. The fighter starts with the game’s default settings, as if the title program had just run.
 
 MCP has no game window, audio output, physical controller input, online play or access to the player’s memory cards. It cannot drive an existing game window or select arbitrary disc paths. The server uses local stdio. Its client receives any requested screenshots and may forward them to a model, so choose a client you trust.
 

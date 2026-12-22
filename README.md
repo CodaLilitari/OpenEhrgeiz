@@ -24,13 +24,15 @@ OpenEhrgeiz is a native PC port in the making of **Ehrgeiz: God Bless the Ring**
 
 All six executables run natively. The launcher follows the original boot sequence, including the title menu, fighter, dungeon and both minigames. It passes the requested stack and video memory between programs. See [the multi-executable handoff](docs/second-run.md).
 
-The [v0.3.0 verification](docs/handoff.md#windows-release-v030) covered eight [scripted runs](data/runs-us.json) with all six device models disabled and two-player matches over direct UDP and a relay. The [source tools](#build-from-source) also provide asset extraction, reference checks and a lobby browser.
+**v0.3.0 has five known faults:** Practice mode stops the game, shots stop it in some arenas, saves do not finish, online matches run on a 20-second clock, and many sound effects in fights play at a bent pitch. All are [fixed in the source](docs/handoff.md#pick-up-here-22-december-2026) and will be in the next Windows release.
+
+Eleven [scripted runs](data/runs-us.json) check the current source with every PlayStation device model switched off. They cover the movie, the menus, Arcade, Practice and VS fights, a save, the dungeon and both minigames. [Two-player matches](docs/online.md#end-to-end-verification-21-december-2026) are checked over direct UDP and a relay. The [source tools](#build-from-source) also provide asset extraction, reference checks and a lobby browser.
 
 [Screenshots](docs/screenshots/README.md) · [Online Multiplayer](docs/online.md) · [Disc notes](docs/disc-notes.md) · [First development run](docs/first-run.md) · [Device-free multi-EXE port](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Rules for contributors](AGENTS.md)
 
 ## Gameplay screenshots
 
-These earlier gameplay captures use toolkit `6e0c9f5`. The [Windows launcher gallery](docs/screenshots/README.md#windows-launcher-v030) shows the v0.3.0 interface. See [capture details](docs/screenshots/README.md#gameplay-and-movie-captures) for the original frames.
+The [Windows launcher gallery](docs/screenshots/README.md#windows-launcher-v030) shows the v0.3.0 interface. See [capture details](docs/screenshots/README.md#gameplay-and-movie-captures) for the original frames.
 
 | 2P Online Versus — Sephiroth vs. Cloud Strife (`EZ00.EXE`) | Sephiroth in Arcade Fight (`EZ00.EXE`) |
 | :---: | :---: |
@@ -88,20 +90,20 @@ In the source GUI, follow these steps.
 1. Click **Browse File…** and select your US `SLUS-00809` `.cue`, `.bin`, `.iso`, `.zip`, or disc folder.
 2. Confirm the external **Work / Extract Folder** (defaults to `../psx-work/ehrgeiz`, outside git).
 3. Choose a **Launch Mode** — **Cold Boot Chain** (`SLUS_008.09 → TOP00.EXE → any mode` with 1 MB VRAM handoff), or jump straight into `TOP00`, `EZ00`, `RPG00`, `BATFLG00`, or `BATPNL00`.
-4. Click **★ Extract, Build & Play** — or step through **1. Verify Disc** → **2. Extract 6 EXEs & 8 Overlays** → **3. Verify All 8 Runs** → **4. Build Windowed Player** → **▶ Launch Game**.
+4. Click **★ Extract, Build & Play** — or step through **1. Verify Disc** → **2. Extract 6 EXEs & 8 Overlays** → **3. Verify Pinned Runs** → **4. Build Windowed Player** → **▶ Launch Game**.
 5. For **2-Player Online Multiplayer**, pick **Host/Join Direct P2P** or **Host/Join NAT-Friendly Relay Lobby** under **Players, Controls & Online Lobbies**, click **Refresh Lobbies** to discover open LAN or Relay rooms, or toggle **Start Local Lobby/Relay Server (UDP 7847)** (launches `EZ00.EXE` directly; P2 presses Start on Character Select to join! [Full online guide](docs/online.md)).
 
 The setup tool keeps separate extraction folders for different ZIP backups under `disc/` in your work folder. Each distinct backup can take another disc’s worth of space. It verifies overlay contents against the project hashes.
 
 ## Goals
 
-Same long-term targets as OpenMKSF, OpenDemolition, and OpenTerasKasi: true library-level native port (all six device models already retired via `--disable-device`), deterministic 2P online multiplayer (Direct P2P + NAT-friendly UDP Relay — already live!), HD texture packs, higher rendering resolution, widescreen, custom button rebinding, save states, shorter loads, and unified multi-EXE mode switching.
+Same long-term targets as OpenMKSF, OpenDemolition, and OpenTerasKasi: true library-level native port (all eight device models already retired via `--disable-device`), deterministic 2P online multiplayer (Direct P2P + NAT-friendly UDP Relay — already live!), HD texture packs, higher rendering resolution, widescreen, custom button rebinding, save states, shorter loads, and unified multi-EXE mode switching.
 
 ## What is known today
 
 - **The disc.** One `MODE2/2352` data track (296,584 sectors, 697.6 MB), 32 files: six `PS-X EXE` executables, five companion `.BIN` archives (`TOPBIN`, `ALLBIN`, `RPGBIN`, `BFLGBIN`, `PNLBIN`), eight `.XA` music files (`BGM001`–`BGM006`, `RPG001`–`RPG002`), twelve `.STR` movies, and `SYSTEM.CNF`. Hashes in [data/disc-us.json](data/disc-us.json), file list in [data/disc-files-us.tsv](data/disc-files-us.tsv).
 - **Six standalone executables + 8 `ALLBIN.BIN` overlays.** `SLUS_008.09` clears VRAM and chain-loads `TOP00.EXE` (CG intro FMV & 512×480i 4-tile mode select), which dispatches to `EZ00.EXE` (368×480i main 3D fighter + 8 code overlays at `0x801F9DE8` catalogued in [data/overlays-ez00-us.tsv](data/overlays-ez00-us.tsv)), `RPG00.EXE` (512×480i Brand New Quest / Forsaken Dungeon), `BATFLG00.EXE` (368×480i Battle Beach), and `BATPNL00.EXE` (512×480i Battle Panel). Inter-EXE options and mode state ride in off-screen VRAM `(960, 448, 64, 64)` across `BIOS A(51h) LoadAndExecute`, preserved cleanly by `tools/launch.py`.
-- **Native PSY-Q library boundary, zero device models.** **0 game functions** in any of the six executables touch an I/O register. Native glue in `src/<target>/psyq_glue.c` replaces `libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, and `libpad`/`libtap` (`20` overrides in `boot`, `82` each in `top00`/`rpg00`/`batflg00`/`batpnl00`, `88` in `ez00`), letting all six executables run under `--disable-device sio0,cdrom,gpu,mdec,spu,dma`.
+- **Native PSY-Q library boundary, zero device models.** **0 game functions** in any of the six executables touch an I/O register. The glue in `src/<target>/psyq_glue.c` sends the library calls that do (`libetc`, `libapi`'s root counters, `libgpu`, `libcd`, `libpress`, `libspu` and `libpad`/`libtap`) to psyq-recomp's native code, so all six run with `--disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers`. [Each call is compared with the original](probes/README.md).
 
 ## Command-line workflow (use your own disc)
 
@@ -120,23 +122,30 @@ python -B tools/gui.py --extract-only --disc "../psx-work/ehrgeiz/Ehrgeiz - God 
 python -B tools/check_runs.py --exes ../psx-work/ehrgeiz/extracted --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin"
 ```
 
-This recompiles all six executables (plus all 8 `EZ00.EXE` `ALLBIN.BIN` overlays) into `generated/<target>/`, builds `build/ehrgeiz-headless-<target>`, and checks all eight pinned device-free runs in [data/runs-us.json](data/runs-us.json). Needs a C11 compiler (`gcc` or `clang`). Nothing it writes is committed.
+This recompiles all six executables (plus all 8 `EZ00.EXE` `ALLBIN.BIN` overlays) into `generated/<target>/`, builds `build/ehrgeiz-headless-<target>`, and checks the eleven pinned device-free runs in [data/runs-us.json](data/runs-us.json). Needs a C11 compiler (`gcc` or `clang`). Nothing it writes is committed.
 
 After updating, run `git submodule update --init` and rebuild. The checkers use the shared Python tools in the pinned `psyq-recomp` revision. The `boot-exec` case must request `cdrom:\TOP00.EXE;1` before its frame limit. Other cases must reach the requested frame count. Each run uses fresh files. `--update` replaces the reference manifest only if every selected case completes and passes the output checks.
 
+### Compare the libraries with the originals
+
+[`probes/`](probes/README.md) makes the same library calls to the game's own code and to our replacements, and reports any difference. Run it after changing the glue or the toolkit.
+
 ### Play in an SDL3 window (single mode or chained from cold boot)
 
-Build one or more windowed targets with SDL3 (not vendored: pass `--sdl` on Windows, or let `pkg-config` find it on Linux/macOS):
+Build one or more windowed targets with SDL3 (not vendored: pass `--sdl` on Windows, or let `pkg-config` find it on Linux/macOS). Add `--run` to start a mode right away:
 
 ```sh
-python -B tools/build_play.py --target ez00 --exe ../psx-work/ehrgeiz/extracted/EZ00.EXE --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin" --disable-device sio0,cdrom,gpu,mdec,spu,dma --run
+python -B tools/build_play.py --target top00 --exe ../psx-work/ehrgeiz/extracted/TOP00.EXE --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin"
+python -B tools/build_play.py --target ez00 --exe ../psx-work/ehrgeiz/extracted/EZ00.EXE --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin"
 ```
 
-Or chain cold boot (`SLUS_008.09` → `TOP00.EXE` → any mode EXE) with VRAM handoff once the targets are built:
+Start the fighter (`ez00`) with `launch.py`, which gets its settings from the title program. On its own it plays 20-second single sets ([why](docs/disc-notes.md#the-six-executables)):
 
 ```sh
-python -B tools/launch.py --play --exes ../psx-work/ehrgeiz/extracted --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin" --disable-device sio0,cdrom,gpu,mdec,spu,dma
+python -B tools/launch.py --play --start ez00 --exes ../psx-work/ehrgeiz/extracted --disc "../psx-work/ehrgeiz/Ehrgeiz - God Bless the Ring/Ehrgeiz - God Bless the Ring.bin" --disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers
 ```
+
+Without `--start` it chains cold boot (`SLUS_008.09` → `TOP00.EXE` → any mode EXE) with VRAM handoff, once all six targets are built. `--card save.mcd` adds a memory card.
 
 ## No game data in this repository
 
@@ -147,6 +156,7 @@ No disc images, no extracted executables or `.BIN`/`.XA`/`.STR` files, no sliced
 - **Andrei Kiralv**: project lead
 - **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
 - **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration.
+- **Red** (Claude, by Anthropic): review of v0.3.0 across modes, stages and fighters, fixes for Practice mode, shots, saves, the fighter's settings and the sound effects' pitch, the move to native callbacks and timers, the library comparison in [`probes/`](probes/README.md), and the save, Practice and VS runs
 
 ## License
 
