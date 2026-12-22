@@ -1,10 +1,10 @@
 # 2-Player Online Multiplayer (`OpenEhrgeiz`)
 
-> **v0.3.0 plays online matches with the wrong rules:** single sets of 20 seconds instead of the best of three over 60 seconds. The session starts directly in the fighter, which expects its settings from the title program. The source launchers now fetch them first. The next Windows release will too.
+> **Use v0.3.1 or later on both PCs.** v0.3.0 played online matches with the wrong rules: single sets of 20 seconds instead of the best of three over 60 seconds. The session starts directly in the fighter, which expects its settings from the title program. The launchers now fetch them first.
 
-## Windows launcher v0.3.0
+## Windows launcher
 
-1. Both players complete [one-time setup](windows-launcher.md#first-run) with their own US discs. Use the same release on both PCs.
+1. Both players complete [one-time setup](windows-launcher.md#first-run) with their own US discs. Use the same release on both PCs. v0.3.0 and v0.3.1 refuse to play each other.
 2. Choose **Online…**. For a direct match, choose **Direct host** on one PC and **Direct join** on the other. For a relay match, choose **Relay host** and **Relay join** with the same relay address and room code.
 3. Choose **Use connection**, then **Play**. Each player uses P1 controls on their own PC. The guest presses Start at character selection to join.
 
@@ -81,7 +81,7 @@ python3 -B tools/launch.py --play --start ez00 --no-chain \
     --relay SERVER_IP:7847 --room 1999
 ```
 
-- Both players must use the same US `SLUS-00809` disc and target build. Use the same toolkit revision on both ends. The [handshake](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.2/runtime/net.c) checks the entry point, function and overlay layout and widescreen projection. Verify your own disc separately.
+- Both players must use the same US `SLUS-00809` disc and target build. Use the same toolkit revision on both ends. The [handshake](https://github.com/CodaLilitari/psyq-recomp/blob/80a9ac82f0046f245ee9fa28a04e8cd3a9d58a17/runtime/net.c) checks the entry point, function and overlay layout and widescreen projection. Verify your own disc separately.
 - Memory cards (`--card` / `--card2`) are automatically disabled online so both peers start from identical deterministic state.
 - Both peers must agree on expanded widescreen projection. F3 is locked online. Window scale and mute can differ.
 - While playing, the window title displays live connection and ping status (`ONLINE P1 18ms`).

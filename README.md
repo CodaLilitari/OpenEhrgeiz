@@ -4,7 +4,7 @@ OpenEhrgeiz is a native PC port in the making of **Ehrgeiz: God Bless the Ring**
 
 ## Play on Windows x64
 
-**[Download OpenEhrgeiz-US-win64.zip](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/OpenEhrgeiz-US-win64.zip)** · [v0.3.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.3.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/SHA256SUMS.txt) · [Illustrated guide](docs/windows-launcher.md)
+**[Download OpenEhrgeiz-US-win64.zip](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.1/OpenEhrgeiz-US-win64.zip)** · [v0.3.1 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.3.1) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.1/SHA256SUMS.txt) · [Illustrated guide](docs/windows-launcher.md)
 
 1. Extract the entire ZIP and open **`OpenEhrgeiz.exe`**. Keep the `app` folder beside it. Use Windows 10 or 11 x64 with .NET Framework 4.8.
 2. Drop your US **CUE or raw BIN** (`SLUS-00809`) onto the window, or choose **Browse…**. The single raw track includes [all eight XA music files](docs/disc-notes.md). A 2,048-byte-sector ISO loses that audio.
@@ -16,7 +16,7 @@ OpenEhrgeiz is a native PC port in the making of **Ehrgeiz: God Bless the Ring**
 | --- | --- |
 | [![OpenEhrgeiz one-time disc setup](docs/screenshots/windows-setup.png)](docs/screenshots/windows-setup.png) | [![OpenEhrgeiz ready to play after setup](docs/screenshots/windows-ready.png)](docs/screenshots/windows-ready.png) |
 
-[Controls and gamepads](#keyboard-and-gamepads) · [Online play](docs/windows-launcher.md#online-play) · [Saves](docs/windows-launcher.md#saves-and-recovery) · [All launcher screens](docs/screenshots/README.md#windows-launcher-v030)
+[Controls and gamepads](#keyboard-and-gamepads) · [Online play](docs/windows-launcher.md#online-play) · [Saves](docs/windows-launcher.md#saves-and-recovery) · [All launcher screens](docs/screenshots/README.md#windows-launcher)
 
 [Daily update checks](docs/windows-launcher.md#optional-updates) and the [local MCP tools](docs/windows-launcher.md#local-mcp-control) are off by default. Each update requires approval before download.
 
@@ -24,7 +24,7 @@ OpenEhrgeiz is a native PC port in the making of **Ehrgeiz: God Bless the Ring**
 
 All six executables run natively. The launcher follows the original boot sequence, including the title menu, fighter, dungeon and both minigames. It passes the requested stack and video memory between programs. See [the multi-executable handoff](docs/second-run.md).
 
-**v0.3.0 has five known faults:** Practice mode stops the game, shots stop it in some arenas, saves do not finish, online matches run on a 20-second clock, and many sound effects in fights play at a bent pitch. All are [fixed in the source](docs/handoff.md#pick-up-here-22-december-2026) and will be in the next Windows release.
+**Still on v0.3.0? Please update.** There, Practice mode stops the game, shots stop it in some arenas, saves do not finish, online matches run on a 20-second clock, and many sound effects in fights play at a bent pitch. v0.3.1 fixes all five, and [updating](docs/windows-launcher.md#coming-from-v030) keeps your disc copy and saves.
 
 Eleven [scripted runs](data/runs-us.json) check the current source with every PlayStation device model switched off. They cover the movie, the menus, Arcade, Practice and VS fights, a save, the dungeon and both minigames. [Two-player matches](docs/online.md#end-to-end-verification-21-december-2026) are checked over direct UDP and a relay. The [source tools](#build-from-source) also provide asset extraction, reference checks and a lobby browser.
 
@@ -32,7 +32,7 @@ Eleven [scripted runs](data/runs-us.json) check the current source with every Pl
 
 ## Gameplay screenshots
 
-The [Windows launcher gallery](docs/screenshots/README.md#windows-launcher-v030) shows the v0.3.0 interface. See [capture details](docs/screenshots/README.md#gameplay-and-movie-captures) for the original frames.
+The [Windows launcher gallery](docs/screenshots/README.md#windows-launcher) shows the interface. See [capture details](docs/screenshots/README.md#gameplay-and-movie-captures) for the original frames.
 
 | 2P Online Versus — Sephiroth vs. Cloud Strife (`EZ00.EXE`) | Sephiroth in Arcade Fight (`EZ00.EXE`) |
 | :---: | :---: |
@@ -78,7 +78,7 @@ For `tools/build_play.py --run` and `tools/launch.py --play`, add `--p2` for two
 
 ## Build from source
 
-The [Windows ZIP](#play-on-windows-x64) handles compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.3.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/OpenEhrgeiz-v0.3.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
+The [Windows ZIP](#play-on-windows-x64) handles compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.3.1 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.1/OpenEhrgeiz-v0.3.1-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
 
 The source GUI uses Python 3.10+ with Tk or a local browser. Building the windowed player from source also requires a C11 compiler and SDL3 development files. In the source GUI, choose a mode under **Players, Controls & Online Lobbies**. Rebuild after updating the toolkit.
 

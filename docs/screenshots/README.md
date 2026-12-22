@@ -1,8 +1,8 @@
 # OpenEhrgeiz Screenshots
 
-## Windows launcher v0.3.0
+## Windows launcher
 
-[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.0/OpenEhrgeiz-US-win64.zip) · [Setup guide](../windows-launcher.md) · [Release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.3.0)
+[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.1/OpenEhrgeiz-US-win64.zip) · [Setup guide](../windows-launcher.md) · [Release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.3.1)
 
 Open `OpenEhrgeiz.exe` after extracting the ZIP. Select the original US CUE or raw BIN. Choose **Set up and play** once. The next time you open the launcher, choose **Play**. Select any image to view it at full size.
 
@@ -24,7 +24,7 @@ The launcher verifies your disc and builds the player locally. **View log** show
 
 ### How these previews were made
 
-The [v0.3.0 launcher](https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.3.0/launcher/Launcher.cs) rendered all five 848 × 594 previews offscreen. Preview mode supplies example installation, progress and connection states. It loads no disc or personal settings and makes no network connection.
+The [v0.3.0 launcher](https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.3.0/launcher/Launcher.cs) rendered all five 848 × 594 previews offscreen. v0.3.1 has the same launcher window. Preview mode supplies example installation, progress and connection states. It loads no disc or personal settings and makes no network connection.
 
 To reproduce them in PowerShell, open the extracted release folder and run the following loop.
 
@@ -36,7 +36,7 @@ foreach ($state in 'setup', 'working', 'ready', 'controls', 'online') {
 
 ## Gameplay and movie captures
 
-The older images below retain their original build information. The [v0.3.0 verification results](../handoff.md#windows-release-v030) cover the current release.
+The older images below retain their original build information. The [v0.3.1 checks](../handoff.md#windows-release-v031) cover the current release.
 
 Every gameplay and movie screenshot in this directory was captured directly from our native, device-free `OpenEhrgeiz` build running over Andrei's US `SLUS-00809` disc, via `tools/check_runs.py` against [data/runs-us.json](../../data/runs-us.json), `tools/check_online.py` for 2-player online Versus, and `ehrgeiz-headless-ez00` for the *Final Fantasy VII* roster captures, then scaled to PlayStation 4:3 CRT display aspect (`640×480`). Those marked **21 December** come from the current toolkit with all eight device models off. The others are from 17 December (`psyq-recomp` `6e0c9f5`, six models off).
 
