@@ -1,4 +1,4 @@
-OpenEhrgeiz   /   US   /   Windows x64   /   v0.3.1
+OpenEhrgeiz   /   US   /   Windows x64   /   v0.3.0
 
 Extract this entire ZIP into a writable folder. Open OpenEhrgeiz.exe.
 Select your original US Ehrgeiz disc (SLUS-00809). Use its CUE, or the
@@ -29,5 +29,5 @@ Add the printed entry only to a trusted client. It can receive game frames.
 No MCP service or client registration is enabled by default.
 
 Guide and source
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.3.1/docs/windows-launcher.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.3.0/docs/windows-launcher.md
 Credits and licenses are under app\notices.
