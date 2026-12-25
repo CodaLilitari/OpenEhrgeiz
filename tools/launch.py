@@ -137,6 +137,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--play", action="store_true", help="use windowed SDL3 build/ehrgeiz-play-* binaries")
     parser.add_argument("--disable-device", help="comma-separated device models to switch off")
     parser.add_argument("--instant-cd", action="store_true", help="skip drive latency on direct-disc CD reads")
+    parser.add_argument("--texture-pack", help="with --play: directory of HD PNG texture replacements")
+    parser.add_argument("--dump-textures", help="with --play: dump hashed VRAM textures into this directory")
+    parser.add_argument("--audio-pack", help="directory of Arcade C352 WAV replacements")
+    parser.add_argument("--dump-audio", help="dump SPU/XA audio keys into this directory")
+    parser.add_argument("--vram-2mb", action="store_true", help="enable System 12 1024x1024 2 MB VRAM")
+    parser.add_argument("--ram-4mb", action="store_true", help="enable System 12 4 MB main RAM")
+    parser.add_argument("--res-scale", type=int, help="with --play: hardware renderer internal resolution scale (1..8)")
+    parser.add_argument("--aspect", choices=("4:3", "16:9", "16:9-wide", "widescreen", "native"),
+                        help="with --play: display aspect ratio mode")
+    parser.add_argument("--widescreen", action="store_true", help="with --play: enable true 16:9 widescreen projection")
+    parser.add_argument("--option", action="append", default=[], metavar="NAME=VALUE",
+                        help="pass game-specific option (e.g. arcade_assets=DIR)")
     parser.add_argument("--card", help="memory card image for slot 1")
     parser.add_argument("--card2", help="memory card image for slot 2")
     parser.add_argument("--scale", type=int, default=3, help="with --play: window scale")
@@ -211,6 +223,16 @@ def main(argv: list[str] | None = None) -> int:
                 cmd += ["--disable-device", args.disable_device]
             if args.instant_cd:
                 cmd += ["--instant-cd"]
+            if args.vram_2mb:
+                cmd += ["--vram-2mb"]
+            if args.ram_4mb:
+                cmd += ["--ram-4mb"]
+            if args.audio_pack:
+                cmd += ["--audio-pack", args.audio_pack]
+            if args.dump_audio:
+                cmd += ["--dump-audio", args.dump_audio]
+            for opt in args.option:
+                cmd += ["--option", opt]
             if args.card:
                 cmd += ["--card", args.card]
             if args.card2:
@@ -239,6 +261,16 @@ def main(argv: list[str] | None = None) -> int:
                     cmd.append("--stick-dpad")
                 if args.mute:
                     cmd += ["--mute"]
+                if args.texture_pack:
+                    cmd += ["--texture-pack", args.texture_pack]
+                if args.dump_textures:
+                    cmd += ["--dump-textures", args.dump_textures]
+                if args.res_scale is not None:
+                    cmd += ["--res-scale", str(args.res_scale)]
+                if args.aspect:
+                    cmd += ["--aspect", args.aspect]
+                if args.widescreen:
+                    cmd += ["--widescreen"]
             else:
                 cmd += ["--report", str(Path(tmpdir) / f"report-{hop}-{target}.txt")]
             if target in inputs:
@@ -263,7 +295,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.no_chain:
                 print(f"[launch] {target} asked for {next_target}: ending here", flush=True)
                 return 0
-            if not vram_out.is_file() or vram_out.stat().st_size != VRAM_BYTES:
+            allow_2mb_vram = args.vram_2mb or any(opt.startswith("arcade_assets=") for opt in args.option)
+            expected_vram_sizes = (VRAM_BYTES, VRAM_BYTES * 2) if allow_2mb_vram else (VRAM_BYTES,)
+            if not vram_out.is_file() or vram_out.stat().st_size not in expected_vram_sizes:
                 raise SystemExit(f"target '{target}' did not write a complete VRAM snapshot")
             vram_in = vram_out
             # The boot stub requests 801ffff0 for TOP00, distinct from SYSTEM.CNF (docs/first-run.md).

@@ -32,8 +32,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = ("boot", "top00", "ez00", "rpg00", "batflg00", "batpnl00")
 RUNTIME_SOURCES = ["cpu.c", "memory.c", "bios.c", "gte.c", "time.c", "irq.c", "timers.c", "gpu.c", "dma.c",
-                   "cdrom.c", "spu.c", "sio0.c", "mdec.c", "fiber.c", "card.c", "libapi.c", "libetc.c", "libcd_direct.c",
-                   "libgpu_direct.c", "libpad.c", "libmcrd.c", "libpress.c", "libspu.c",
+                   "cdrom.c", "spu.c", "audio_pack.c", "sio0.c", "mdec.c", "fiber.c", "card.c", "libapi.c", "libetc.c",
+                   "libcd_direct.c", "libgpu_direct.c", "libpad.c", "libmcrd.c", "libpress.c", "libspu.c",
                    "net.c", "headless.c"]
 
 
@@ -172,6 +172,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--card2", help="with --run: memory card image for slot 2")
     parser.add_argument("--disable-device", help="with --run: comma-separated device models to switch off")
     parser.add_argument("--instant-cd", action="store_true", help="with --run: skip drive latency on non-streaming direct-disc CD reads")
+    parser.add_argument("--vram-2mb", action="store_true", help="with --run: enable System 12 1024x1024 2 MB VRAM")
+    parser.add_argument("--ram-4mb", action="store_true", help="with --run: enable System 12 4 MB main RAM")
+    parser.add_argument("--audio-pack", help="with --run: directory of Arcade C352 WAV replacements")
+    parser.add_argument("--dump-audio", help="with --run: dump SPU/XA audio keys into this directory")
+    parser.add_argument("--option", action="append", default=[], metavar="NAME=VALUE",
+                        help="with --run: pass game-specific option (e.g. arcade_assets=DIR)")
     parser.add_argument("--force", action="store_true", help="build even if the executable's hash is not the known one")
     args = parser.parse_args(argv)
 
@@ -209,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
              for name in RUNTIME_SOURCES]
     jobs += [(source, objects_dir / f"src_{source.parent.name}_{source.stem}.o", flags + ["-O2", "-Wall"])
              for source in target_sources(target)]
-    headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h")]
+    headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h"), *(ROOT / "src").glob("*.h")]
     newest_header = max(h.stat().st_mtime for h in headers)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         messages = [m for m in pool.map(lambda j: compile_one(cc, j[2], j[0], j[1], newest_header), jobs) if m]
@@ -253,6 +259,16 @@ def main(argv: list[str] | None = None) -> int:
         command += ["--disable-device", args.disable_device]
     if args.instant_cd:
         command += ["--instant-cd"]
+    if args.vram_2mb:
+        command += ["--vram-2mb"]
+    if args.ram_4mb:
+        command += ["--ram-4mb"]
+    if args.audio_pack:
+        command += ["--audio-pack", args.audio_pack]
+    if args.dump_audio:
+        command += ["--dump-audio", args.dump_audio]
+    for opt in args.option:
+        command += ["--option", opt]
     if args.disc:
         command += ["--disc", args.disc]
     if args.input:

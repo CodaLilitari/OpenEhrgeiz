@@ -7,6 +7,185 @@
 #include "runtime.h"
 #include "devices.h"
 #include "cdda.h"
+#include "../arcade_assets.h"
+
+/* DreamFactory VRAM Y<512 upload hooks: strictly no-op when --option arcade_assets is unset
+ * (preserving 100% bit-identical stock PlayStation cycles and hashes). When active, handles
+ * 2nd-MB (512 <= Y < 1024) uploads before the original guest Y<512 guard skips them. */
+void ez_ez00_guard_load_image_hook(psx_cpu *c) {
+    if (!ez_arcade_assets_active()) return;
+    int16_t y = 0;
+    psx_guest_read(c->r[4] + 2u, &y, sizeof y);
+    if (y >= 512 && y < 1024) {
+        uint32_t a0 = c->r[4], a1 = c->r[5];
+        ez_arcade_assets_note_2mb_upload();
+        psx_libgpu_direct_load_image(c, 0x8001b7d8u);
+        c->r[4] = a0;
+        c->r[5] = a1;
+    }
+}
+
+void ez_ez00_guard_move_image_hook(psx_cpu *c) {
+    if (!ez_arcade_assets_active()) return;
+    int16_t y = 0;
+    psx_guest_read(c->r[4] + 2u, &y, sizeof y);
+    int32_t dst_y = (int32_t)c->r[6];
+    if (y < 1024 && dst_y < 1024 && (y >= 512 || dst_y >= 512)) {
+        uint32_t a0 = c->r[4], a1 = c->r[5], a2 = c->r[6];
+        ez_arcade_assets_note_2mb_upload();
+        psx_libgpu_direct_move_image(c, 0x8001b814u);
+        c->r[4] = a0;
+        c->r[5] = a1;
+        c->r[6] = a2;
+    }
+}
+
+/* Relocate Arcade 2nd-MB fighter polygons (tpage bit 11 set, CLUT Y=992..996) without
+ * disturbing 1st-MB PSX-exclusive fighters (Sephiroth, Yuffie, Vincent, Zack, Clair, Koji).
+ * No-op when --option arcade_assets is unset (0 cycle drift on stock PSX). */
+void ez_ez00_relocate_tpage_hook(psx_cpu *c) {
+    if (!ez_arcade_assets_active()) return;
+    uint8_t enabled = 0u;
+    psx_guest_read(0x800f40ccu, &enabled, 1u);
+    if (!enabled) return;
+
+    uint32_t clut_w = 0u, tpage_w = 0u, add_clut = 0u, add_tpage = 0u;
+    psx_guest_read(c->r[4], &clut_w, 4u);
+    psx_guest_read(c->r[5], &tpage_w, 4u);
+    psx_guest_read(0x800f63a8u, &add_clut, 4u);
+    psx_guest_read(0x800f63c4u, &add_tpage, 4u);
+
+    if ((tpage_w & 0x08000000u) == 0u) return;
+
+    if (add_tpage == 0x000b0000u && add_clut == 0x78000000u) {
+        /* P1 Arcade 2nd-MB: keep native X=768..895, Y=768..991, CLUT=(768, 992..996). */
+        clut_w -= 0x78000000u;
+        tpage_w -= 0x000b0000u;
+        psx_guest_write(c->r[4], &clut_w, 4u);
+        psx_guest_write(c->r[5], &tpage_w, 4u);
+    } else if (add_tpage == 0x000c0000u && add_clut == 0x78000000u) {
+        /* P2 Arcade 2nd-MB: place at X=896..1023 (+2 pages), CLUT=(768, 1008..1012) (+16 rows). */
+        clut_w -= 0x74000000u;
+        tpage_w -= 0x000a0000u;
+        psx_guest_write(c->r[4], &clut_w, 4u);
+        psx_guest_write(c->r[5], &tpage_w, 4u);
+    }
+}
+
+/* DreamFactory's streaming ROBTEX/strip uploader hook (0x8005efcc): no-op for stock PSX and
+ * 1st-MB strips. For strips reaching Y>=512 under arcade_assets, undoes PSX's 1st-MB slot
+ * offsets (+704/+768 X, +128/+480 CLUT, 128-color clamping/shifting), places Arcade P1 at
+ * X=768..895 / CLUT Y=992..996 and Arcade P2 at X=896..1023 / CLUT Y=1008..1012 in 2 MB VRAM,
+ * and sets a3 (height) = 0 so the original guest loop exits cleanly. */
+void ez_ez00_upload_robtex_strip_hook(psx_cpu *c) {
+    if (!ez_arcade_assets_active()) return;
+    uint16_t x = (uint16_t)(c->r[4] & 0xFFFFu);
+    uint16_t cur_y = (uint16_t)(c->r[5] & 0xFFFFu);
+    uint16_t w = (uint16_t)(c->r[6] & 0xFFFFu);
+    uint16_t rem = (uint16_t)(c->r[7] & 0xFFFFu);
+    if (rem == 0u || (int32_t)(int16_t)cur_y + (int32_t)rem <= 512) return;
+
+    uint32_t is_clut = 0u, rob_flags = 0u;
+    psx_guest_read(c->r[29] + 0x10u, &is_clut, sizeof is_clut);
+    psx_guest_read(0x800f4464u, &rob_flags, sizeof rob_flags);
+
+    int arcade_2mb_fighter = 0;
+    if (!is_clut && x >= 1472u && cur_y >= 768u) {
+        arcade_2mb_fighter = 1;
+        if (rob_flags == 3u) {
+            /* P2: undo PSX +768 X offset, apply Arcade P2 +128 X (896..1023). */
+            x = (uint16_t)(x - 768u + 128u);
+        } else {
+            /* P1 / mode 2: undo PSX +704 X offset (768..895). */
+            x = (uint16_t)(x - 704u);
+        }
+    } else if (is_clut && cur_y >= 1472u) {
+        arcade_2mb_fighter = 1;
+        if (rob_flags == 3u) {
+            /* P2 CLUT: undo PSX (+128, +480), apply Arcade P2 (0, +16) -> (768, 1008..1012). */
+            x = (uint16_t)(x - 128u);
+            cur_y = (uint16_t)(cur_y - 480u + 16u);
+        } else {
+            /* P1 CLUT: undo PSX (0, +480) -> (768, 992..996). */
+            cur_y = (uint16_t)(cur_y - 480u);
+        }
+    }
+
+    uint32_t saved_r4 = c->r[4], saved_r5 = c->r[5], saved_r6 = c->r[6];
+    uint32_t sp_orig = c->r[29];
+    c->r[29] = sp_orig - 32u;
+    uint32_t rect_addr = c->r[29] + 16u;
+
+    c->r[4] = 1024u;
+    psx_call(c, 0x80093888u, 0x8005f00cu);
+    uint32_t buf = c->r[2];
+
+    uint32_t max_rows = (w != 0u) ? (512u / (uint32_t)w) : 0u;
+    if (rem > 512u) {
+        c->r[4] = 0x80012c00u;
+        c->r[5] = rem;
+        psx_call(c, 0x8001dbc8u, 0x8005f064u);
+    }
+
+    int16_t y_limit = (int16_t)ez_arcade_assets_vram_y_limit();
+    uint32_t strip_idx = 0u;
+    while (rem != 0u) {
+        uint16_t rows = (max_rows < (uint32_t)rem) ? (uint16_t)max_rows : rem;
+        if (rows == 0u) break;
+        int16_t rect[4] = { (int16_t)x, (int16_t)cur_y, (int16_t)w, (int16_t)rows };
+        psx_guest_write(rect_addr, rect, sizeof rect);
+
+        c->r[4] = buf;
+        c->r[5] = (uint32_t)w * (uint32_t)rows * 2u;
+        psx_call(c, 0x800639ccu, 0x8005f09cu);
+
+        if (x != 0u || cur_y != 0u) {
+            psx_call(c, 0x800bebb0u, 0x8005f0b8u);
+            int16_t ry = 0;
+            psx_guest_read(rect_addr + 2u, &ry, sizeof ry);
+            if (ry < y_limit) {
+                int16_t skip_odd = 0;
+                psx_guest_read(c->r[28] + 0x4c6u, &skip_odd, sizeof skip_odd);
+                if (skip_odd == 0 || (strip_idx & 1u) == 0u) {
+                    if (!arcade_2mb_fighter) {
+                        c->r[4] = rect_addr;
+                        c->r[5] = buf;
+                        c->r[6] = is_clut;
+                        psx_call(c, 0x8005ef24u, 0x8005f0f4u);
+                    }
+
+                    uint32_t one = 1u;
+                    psx_guest_write(0x800f406cu, &one, sizeof one);
+                    uint32_t flag = 0u;
+                    psx_guest_read(0x800f4070u, &flag, sizeof flag);
+                    if (flag != 0u) {
+                        c->r[4] = 2u;
+                        psx_call(c, 0x8001dc7cu, 0x8005f11cu);
+                    }
+                    if (ry >= 512) ez_arcade_assets_note_2mb_upload();
+                    c->r[4] = rect_addr;
+                    c->r[5] = buf;
+                    psx_libgpu_direct_load_image(c, 0x8005f128u);
+                    c->r[4] = 0u;
+                    psx_libgpu_direct_draw_sync(c, 0x8005f130u);
+                    uint32_t zero = 0u;
+                    psx_guest_write(0x800f406cu, &zero, sizeof zero);
+                    cur_y = (uint16_t)(cur_y + rows);
+                }
+                strip_idx++;
+            }
+        }
+        rem = (uint16_t)(rem - rows);
+    }
+
+    psx_call(c, 0x80093980u, 0x8005f158u);
+    c->r[29] = sp_orig;
+    /* Restore a0..a2 (w must stay non-zero for 512/w div) and set a3=0 so original body skips loop. */
+    c->r[4] = saved_r4;
+    c->r[5] = saved_r5;
+    c->r[6] = saved_r6;
+    c->r[7] = 0u;
+}
 
 /* libetc: every function of its callbacks, masks and VSync. The library's own interrupt handler never runs. */
 void ez_ez00_libetc_vsync(psx_cpu *c) { psx_libetc_vsync(c, 0x800ac3ccu); }

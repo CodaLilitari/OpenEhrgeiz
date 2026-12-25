@@ -374,6 +374,32 @@ def build_patched_allbin(
     out_bin.write_bytes(bytes(patched))
     patched_sha = hashlib.sha256(patched).hexdigest()
 
+    # Write compact little-endian binary TOC (`arcade-allbin.toc`) for C runtime loading:
+    # Header (24 B): magic "EZAT", version (1), allbin_lba (1212), original_sectors (9848),
+    #                total_sectors, override_count.
+    # Entries (16 B each): id, sector, byte_size, type_flag.
+    toc_buf = bytearray()
+    toc_buf += struct.pack(
+        "<4sIIIII",
+        b"EZAT",
+        1,
+        ref["psx_us_reference"]["allbin_lba"],
+        orig_sectors,
+        next_sector,
+        len(overrides),
+    )
+    for ov in overrides:
+        toc_buf += struct.pack(
+            "<IIII",
+            ov["entry_id"],
+            ov["new_sector"],
+            ov["new_size"],
+            ov["type_flag"],
+        )
+    out_toc = out_dir / "arcade-allbin.toc"
+    out_toc.write_bytes(toc_buf)
+    toc_sha = hashlib.sha256(toc_buf).hexdigest()
+
     manifest = {
         "schema": "openehrgeiz-arcade-allbin-v1",
         "arcade_variant": roms.variant,
@@ -385,6 +411,9 @@ def build_patched_allbin(
         "patched_sectors": next_sector,
         "patched_bytes": len(patched),
         "patched_sha256": patched_sha,
+        "toc_binary": out_toc.name,
+        "toc_binary_bytes": len(toc_buf),
+        "toc_binary_sha256": toc_sha,
         "ez00_toc_ram_addr": ref["psx_us_reference"]["ez00_toc_ram_addr"],
         "ez00_vram_2mb_guards": ref["psx_us_reference"]["ez00_vram_2mb_guards"],
         "requires_runtime_flags": ["--vram-2mb", "--ram-4mb"],
@@ -399,25 +428,49 @@ def build_patched_allbin(
     out_manifest.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     # Built-in strict read-back verification
-    verify_patched_allbin(out_bin, out_manifest, orig_allbin, toc, ref)
+    verify_patched_allbin(out_bin, out_toc, out_manifest, orig_allbin, toc, ref)
     return manifest
 
 
 def verify_patched_allbin(
     patched_bin_path: Path,
+    toc_bin_path: Path,
     manifest_path: Path,
     orig_allbin: bytes,
     orig_toc: list[tuple[int, int, int, int]],
     ref: dict,
 ) -> None:
-    """Independently read back `arcade-allbin.bin` and verify every byte and mesh."""
+    """Independently read back `arcade-allbin.bin` + `arcade-allbin.toc` and verify every byte and mesh."""
     data = patched_bin_path.read_bytes()
+    toc_bytes = toc_bin_path.read_bytes()
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     if len(data) != manifest["patched_bytes"]:
         raise AssertionError("patched_bytes mismatch")
     if hashlib.sha256(data).hexdigest() != manifest["patched_sha256"]:
         raise AssertionError("patched_sha256 mismatch")
+
+    # 0. Verify binary TOC header and every fixed 16-byte override record
+    if len(toc_bytes) != manifest["toc_binary_bytes"]:
+        raise AssertionError("toc_binary_bytes mismatch")
+    if hashlib.sha256(toc_bytes).hexdigest() != manifest["toc_binary_sha256"]:
+        raise AssertionError("toc_binary_sha256 mismatch")
+    magic, ver, allbin_lba, orig_sec, tot_sec, ov_cnt = struct.unpack_from("<4sIIIII", toc_bytes, 0)
+    if (magic, ver, allbin_lba, orig_sec, tot_sec, ov_cnt) != (
+        b"EZAT",
+        1,
+        manifest["allbin_lba"],
+        manifest["original_sectors"],
+        manifest["patched_sectors"],
+        len(manifest["toc_overrides"]),
+    ):
+        raise AssertionError("arcade-allbin.toc header mismatch")
+    if len(toc_bytes) != 24 + 16 * ov_cnt:
+        raise AssertionError("arcade-allbin.toc length mismatch")
+    for idx, ov in enumerate(manifest["toc_overrides"]):
+        eid, sec, bsz, flag = struct.unpack_from("<IIII", toc_bytes, 24 + 16 * idx)
+        if (eid, sec, bsz, flag) != (ov["entry_id"], ov["new_sector"], ov["new_size"], ov["type_flag"]):
+            raise AssertionError(f"arcade-allbin.toc entry {idx} mismatch")
 
     # 1. Original 9,848 sectors (0..9847) MUST be bit-identical
     if data[: len(orig_allbin)] != orig_allbin:

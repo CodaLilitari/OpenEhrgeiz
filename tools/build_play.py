@@ -89,6 +89,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--card2", help="with --run: memory card image for slot 2")
     parser.add_argument("--disable-device", help="with --run: comma-separated device models to switch off")
     parser.add_argument("--instant-cd", action="store_true", help="with --run: skip drive latency on non-streaming direct-disc CD reads")
+    parser.add_argument("--texture-pack", help="with --run: directory of HD PNG texture replacements")
+    parser.add_argument("--dump-textures", help="with --run: dump hashed VRAM textures into this directory")
+    parser.add_argument("--audio-pack", help="with --run: directory of Arcade C352 WAV replacements")
+    parser.add_argument("--dump-audio", help="with --run: dump SPU/XA audio keys into this directory")
+    parser.add_argument("--vram-2mb", action="store_true", help="with --run: enable System 12 1024x1024 2 MB VRAM")
+    parser.add_argument("--ram-4mb", action="store_true", help="with --run: enable System 12 4 MB main RAM")
+    parser.add_argument("--res-scale", type=int, help="with --run: hardware renderer internal resolution scale (1..8)")
+    parser.add_argument("--aspect", choices=("4:3", "16:9", "16:9-wide", "widescreen", "native"),
+                        help="with --run: display aspect ratio mode")
+    parser.add_argument("--widescreen", action="store_true", help="with --run: enable true 16:9 widescreen projection")
+    parser.add_argument("--renderer", choices=("auto", "gpu", "cpu"), help="with --run: renderer backend")
+    parser.add_argument("--option", action="append", default=[], metavar="NAME=VALUE",
+                        help="with --run: pass game-specific option (e.g. arcade_assets=DIR)")
     parser.add_argument("--force", action="store_true", help="build even if the executable's hash is not the known one")
     args = parser.parse_args(argv)
     online = any(value is not None for value in (args.host, args.join, args.relay))
@@ -133,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
              for name in RUNTIME_SOURCES]
     jobs += [(source, objects_dir / f"src_{source.parent.name}_{source.stem}.o", flags + ["-O2", "-Wall"])
              for source in headless.target_sources(target)]
-    headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h")]
+    headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h"), *(ROOT / "src").glob("*.h")]
     newest_header = max(h.stat().st_mtime for h in headers)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         messages = [m for m in pool.map(lambda j: headless.compile_one(cc, j[2], j[0], j[1], newest_header), jobs) if m]
@@ -207,6 +220,28 @@ def main(argv: list[str] | None = None) -> int:
         command += ["--disable-device", args.disable_device]
     if args.instant_cd:
         command += ["--instant-cd"]
+    if args.texture_pack:
+        command += ["--texture-pack", args.texture_pack]
+    if args.dump_textures:
+        command += ["--dump-textures", args.dump_textures]
+    if args.audio_pack:
+        command += ["--audio-pack", args.audio_pack]
+    if args.dump_audio:
+        command += ["--dump-audio", args.dump_audio]
+    if args.vram_2mb:
+        command += ["--vram-2mb"]
+    if args.ram_4mb:
+        command += ["--ram-4mb"]
+    if args.res_scale is not None:
+        command += ["--res-scale", str(args.res_scale)]
+    if args.aspect:
+        command += ["--aspect", args.aspect]
+    if args.widescreen:
+        command += ["--widescreen"]
+    if args.renderer:
+        command += ["--renderer", args.renderer]
+    for opt in args.option:
+        command += ["--option", opt]
     report = Path(args.report) if args.report else None
     return headless.runner_tools().run_guest(command, report, windowed=True, allow_exec=True)
 
