@@ -80,8 +80,30 @@ MODES = [
     ("rpg00", "Brand New Quest / Forsaken Dungeon (RPG00.EXE)"),
     ("batflg00", "Battle Beach Minigame (BATFLG00.EXE)"),
     ("batpnl00", "Battle Panel Minigame (BATPNL00.EXE)"),
+    ("arcade", "Native Arcade (System 12, 512x480i — ehrgeiz.zip)"),
 ]
 MODE_IDS = {m[0] for m in MODES}
+
+RENDERERS = [
+    ("auto", "Auto (GPU when available)"),
+    ("gpu", "SDL3 GPU (Hardware HD)"),
+    ("cpu", "CPU Software (1x exact)"),
+]
+RENDERER_IDS = {r[0] for r in RENDERERS}
+
+ASPECTS = [
+    ("4:3", "4:3 (Original)"),
+    ("16:9", "16:9 (Stretched)"),
+    ("16:9-wide", "16:9 Widescreen"),
+    ("native", "Native Pixel Aspect"),
+]
+ASPECT_IDS = {a[0] for a in ASPECTS} | {"widescreen"}
+
+KB_LAYOUTS = [
+    ("classic", "Classic (Arrows + Z/X/A/S)"),
+    ("wasd", "WASD"),
+]
+KB_LAYOUT_IDS = {k[0] for k in KB_LAYOUTS}
 
 
 def default_config() -> dict:
@@ -95,6 +117,12 @@ def default_config() -> dict:
         "instant_cd": False,
         "mute": False,
         "scale": 3,
+        "renderer": "auto",
+        "res_scale": 1,
+        "aspect": "4:3",
+        "widescreen": False,
+        "kb_layout": "classic",
+        "stick_dpad": True,
         "online_mode": "offline",
         "net_port": 7845,
         "net_host": "127.0.0.1:7845",
@@ -102,6 +130,11 @@ def default_config() -> dict:
         "room_code": 1999,
         "room_name": "OpenEhrgeiz Ring",
         "input_delay": 2,
+        "arcade_zip": "",
+        "arcade_clone_zip": "",
+        "arcade_hd_textures": False,
+        "arcade_c352_audio": False,
+        "arcade_geometry_2mb": False,
     }
 
 
@@ -118,6 +151,16 @@ def load_config() -> dict:
         cfg["mode"] = "chain"
     if cfg.get("online_mode") not in ONLINE_MODE_IDS:
         cfg["online_mode"] = "offline"
+    if cfg.get("renderer") not in RENDERER_IDS:
+        cfg["renderer"] = "auto"
+    if cfg.get("aspect") not in ASPECT_IDS:
+        cfg["aspect"] = "4:3"
+    if cfg.get("kb_layout") not in KB_LAYOUT_IDS:
+        cfg["kb_layout"] = "classic"
+    try:
+        cfg["res_scale"] = max(1, min(8, int(cfg.get("res_scale") or 1)))
+    except (TypeError, ValueError):
+        cfg["res_scale"] = 1
     return cfg
 
 
@@ -126,6 +169,90 @@ def local_pad_flags(cfg: dict) -> list[str]:
     if mode == "local_pad2":
         return ["--p2", "--gamepad-port", "2"]
     return ["--p2"] if mode == "local_2p" else []
+
+
+def build_display_flags(cfg: dict, include_renderer: bool = True) -> list[str]:
+    """Translate non-default display settings into play front-end CLI flags."""
+    flags: list[str] = []
+    renderer = str(cfg.get("renderer") or "auto").strip().lower()
+    if include_renderer and renderer in ("gpu", "cpu"):
+        flags += ["--renderer", renderer]
+    try:
+        res_scale = int(cfg.get("res_scale") or 1)
+    except (TypeError, ValueError):
+        res_scale = 1
+    if res_scale > 1:
+        flags += ["--res-scale", str(max(1, min(8, res_scale)))]
+    aspect = str(cfg.get("aspect") or "4:3").strip()
+    if aspect in ASPECT_IDS and aspect != "4:3":
+        flags += ["--aspect", aspect]
+    if cfg.get("widescreen"):
+        flags.append("--widescreen")
+    return flags
+
+
+def build_controller_flags(cfg: dict, online: bool = False) -> list[str]:
+    """Translate local controller settings for direct play front-end invocation."""
+    flags: list[str] = []
+    if not online:
+        flags += local_pad_flags(cfg)
+    kb = str(cfg.get("kb_layout") or "classic").strip().lower()
+    if kb in KB_LAYOUT_IDS:
+        flags += ["--kb-layout", kb]
+    if cfg.get("stick_dpad", True):
+        flags.append("--stick-dpad")
+    return flags
+
+
+def arcade_target_paths(work_dir: Path) -> tuple[Path, Path, Path]:
+    """Return (arcade_target_dir, play_binary_path, arcade_main_exe_path) under <work_dir>/arcade-target."""
+    target_dir = work_dir.expanduser().resolve() / "arcade-target"
+    suffix = ".exe" if platform.system() == "Windows" else ""
+    return target_dir, target_dir / "build" / f"ehrgeiz-arcade-play{suffix}", target_dir / "arcade_main.exe"
+
+
+def build_arcade_target_command(cfg: dict, work_dir: Path) -> list[str]:
+    """Build the command that recompiles and links the Native System 12 Arcade player."""
+    arcade_zip = str(cfg.get("arcade_zip") or "").strip()
+    if not arcade_zip:
+        raise ValueError("Select your Ehrgeiz Arcade ROM archive (ehrgeiz.zip) first.")
+    target_dir, _, _ = arcade_target_paths(work_dir)
+    cmd = [
+        sys.executable, "-B", str(ROOT / "tools" / "build_arcade_target.py"),
+        "--arcade-zip", str(Path(arcade_zip).expanduser().resolve()),
+        "--work-dir", str(target_dir),
+        "--target", "play",
+    ]
+    clone_zip = str(cfg.get("arcade_clone_zip") or "").strip()
+    if clone_zip:
+        cmd += ["--clone-zip", str(Path(clone_zip).expanduser().resolve())]
+    if cfg.get("sdl_dir", "").strip():
+        cmd += ["--sdl", cfg["sdl_dir"].strip()]
+    return cmd
+
+
+def build_arcade_launch_command(cfg: dict, work_dir: Path) -> list[str]:
+    """Build the direct launch command for <work_dir>/arcade-target/build/ehrgeiz-arcade-play."""
+    _, binary, exe = arcade_target_paths(work_dir)
+    online_flags = build_online_flags(cfg)
+    cmd = [str(binary), str(exe), "--scale", str(cfg.get("scale", 3))]
+    if cfg.get("mute"):
+        cmd.append("--mute")
+    cmd += build_display_flags(cfg, include_renderer=True)
+    cmd += build_controller_flags(cfg, online=bool(online_flags))
+    cmd += online_flags
+    return cmd
+
+
+def build_arcade_play_commands(cfg: dict, work_dir: Path, run: bool, force_build: bool = False) -> list[list[str]]:
+    """Return build (if missing or forced) + launch command(s) for Native System 12 Arcade mode."""
+    _, binary, exe = arcade_target_paths(work_dir)
+    cmds: list[list[str]] = []
+    if force_build or not run or not (binary.is_file() and exe.is_file()):
+        cmds.append(build_arcade_target_command(cfg, work_dir))
+    if run:
+        cmds.append(build_arcade_launch_command(cfg, work_dir))
+    return cmds
 
 
 def build_online_flags(cfg: dict) -> list[str]:
@@ -147,6 +274,19 @@ def build_online_flags(cfg: dict) -> list[str]:
         room = int(cfg.get("room_code") or 1999)
         return ["--relay", srv, "--room", str(room)]
     return []
+
+
+def build_arcade_flags(cfg: dict, work_dir: Path, online: bool = False) -> list[str]:
+    """Translate opt-in Arcade enhancement checkboxes into runtime CLI flags (default: empty)."""
+    arcade_root = work_dir.expanduser().resolve() / "arcade"
+    flags: list[str] = []
+    if cfg.get("arcade_hd_textures"):
+        flags += ["--texture-pack", str(arcade_root / "texpack")]
+    if cfg.get("arcade_c352_audio"):
+        flags += ["--audio-pack", str(arcade_root / "audio-pack")]
+    if cfg.get("arcade_geometry_2mb") and not online:
+        flags += ["--vram-2mb", "--ram-4mb", "--option", f"arcade_assets={arcade_root / 'allbin'}"]
+    return flags
 
 
 def discover_lobbies(relay_server: str) -> list[dict]:
@@ -369,6 +509,35 @@ def inspect_status(cfg: dict) -> dict:
     suffix = ".exe" if platform.system() == "Windows" else ""
     built_play = [t for t in headless.TARGETS if (ROOT / "build" / f"ehrgeiz-play-{t}{suffix}").exists()]
 
+    arcade_dir = work / "arcade"
+    arcade_tex_ok = (arcade_dir / "texpack" / "texpack-manifest.json").is_file()
+    arcade_audio_ok = (arcade_dir / "audio-pack" / "audio-pack-manifest.json").is_file()
+    arcade_allbin_ok = (
+        (arcade_dir / "allbin" / "arcade-allbin.bin").is_file()
+        and (arcade_dir / "allbin" / "arcade-allbin.toc").is_file()
+    )
+    arcade_ready = sum((arcade_tex_ok, arcade_audio_ok, arcade_allbin_ok))
+    arcade_ok = arcade_ready == 3
+    if arcade_ok:
+        arcade_detail = "3/3 packs ready (HD tex, C352 audio, 2MB ALLBIN)"
+    elif arcade_ready > 0:
+        arcade_detail = f"{arcade_ready}/3 packs built"
+    elif cfg.get("arcade_zip", "").strip():
+        az = Path(cfg["arcade_zip"].strip()).expanduser()
+        arcade_detail = f"{az.name} selected (not built)" if az.is_file() else "ROM ZIP not found"
+    else:
+        arcade_detail = "Optional (select ehrgeiz.zip)"
+
+    _, arcade_bin, arcade_exe = arcade_target_paths(work)
+    arcade_target_ok = arcade_bin.is_file() and arcade_exe.is_file()
+    if arcade_target_ok:
+        arcade_target_detail = f"Ready ({arcade_bin.name}, 512x480i)"
+    elif cfg.get("arcade_zip", "").strip():
+        az = Path(cfg["arcade_zip"].strip()).expanduser()
+        arcade_target_detail = f"{az.name} selected (not built)" if az.is_file() else "ROM ZIP not found"
+    else:
+        arcade_target_detail = "Optional (select ehrgeiz.zip)"
+
     return {
         "game": "OpenEhrgeiz",
         "serial": "SLUS-00809",
@@ -382,6 +551,14 @@ def inspect_status(cfg: dict) -> dict:
         "cc_detail": cc or "No C11 compiler (gcc/clang) found",
         "sdl_ok": sdl_ok,
         "sdl_detail": sdl_detail,
+        "arcade_ok": arcade_ok,
+        "arcade_texpack_ok": arcade_tex_ok,
+        "arcade_audio_ok": arcade_audio_ok,
+        "arcade_allbin_ok": arcade_allbin_ok,
+        "arcade_detail": arcade_detail,
+        "arcade_target_ok": arcade_target_ok,
+        "arcade_target_detail": arcade_target_detail,
+        "arcade_target_binary": str(arcade_bin),
         "built_play": built_play,
         "work_dir": str(work),
     }
@@ -444,17 +621,29 @@ def extract_assets(
     return disc_ref, disc_bin, extracted_dir
 
 
-def build_play_commands(cfg: dict, disc_bin: Path, exes_dir: Path, run: bool) -> list[list[str]]:
+def build_play_commands(
+    cfg: dict,
+    disc_bin: Path | None = None,
+    exes_dir: Path | None = None,
+    run: bool = True,
+) -> list[list[str]]:
     """Build the subprocess command(s) needed to build (and optionally run) the selected mode.
 
-    launch.py runs the cold boot chain, and the fighter on its own, which needs settings from the title program.
-    The other modes run straight from build_play.py.
+    Native Arcade mode (`mode == "arcade"`) builds and launches `<work_dir>/arcade-target/build/ehrgeiz-arcade-play`
+    directly without needing a PlayStation disc image. For PSX modes, `launch.py` runs the cold boot chain and the
+    fighter on its own (which needs settings from the title program), while other modes run from `build_play.py`.
     """
-    disc_meta = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
-    online_flags = build_online_flags(cfg) if run else []
+    work_dir = Path(cfg.get("work_dir") or DEFAULT_WORK).expanduser()
     mode = cfg.get("mode", "chain")
     if mode not in MODE_IDS:
         mode = "chain"
+    if mode == "arcade":
+        return build_arcade_play_commands(cfg, work_dir, run=run, force_build=(not run))
+
+    assert disc_bin is not None and exes_dir is not None
+    disc_meta = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
+    online_flags = build_online_flags(cfg) if run else []
+    arcade_flags = build_arcade_flags(cfg, work_dir, online=bool(online_flags)) if run else []
     # Online multiplayer defaults Cold Boot Chain straight into EZ00 (3D Fighter / 2P VS Mode).
     if online_flags and mode in ("chain", "top00"):
         mode = "ez00"
@@ -476,7 +665,8 @@ def build_play_commands(cfg: dict, disc_bin: Path, exes_dir: Path, run: bool) ->
         if cfg.get("mute"):
             cmd.append("--mute")
         if run and not launcher:
-            cmd += local_pad_flags(cfg) + online_flags
+            cmd += build_display_flags(cfg, include_renderer=True)
+            cmd += local_pad_flags(cfg) + online_flags + arcade_flags
             cmd.append("--run")
         cmds.append(cmd)
 
@@ -492,7 +682,8 @@ def build_play_commands(cfg: dict, disc_bin: Path, exes_dir: Path, run: bool) ->
             lcmd.append("--instant-cd")
         if cfg.get("mute"):
             lcmd.append("--mute")
-        lcmd += local_pad_flags(cfg) + online_flags
+        lcmd += build_display_flags(cfg, include_renderer=False)
+        lcmd += local_pad_flags(cfg) + online_flags + arcade_flags
         cmds.append(lcmd)
     return cmds
 
@@ -581,33 +772,18 @@ class TaskManager:
         rc = 0
         try:
             work_dir = validate_work_dir(Path(cfg.get("work_dir") or DEFAULT_WORK))
-            disc_ref, disc_bin = resolve_disc_source(cfg.get("disc_path", ""), work_dir, self.log)
-            exes_dir = work_dir / "extracted"
-            all_exes_ready = all((exes_dir / p).exists() for p in
-                                 ("SLUS_008.09", "TOP00.EXE", "EZ00.EXE", "RPG00.EXE", "BATFLG00.EXE", "BATPNL00.EXE"))
+            is_arcade_mode = cfg.get("mode") == "arcade"
 
             if self._cancel:
                 rc = 130
-            elif action == "verify_disc":
-                rc = self._run_subprocess([sys.executable, "-B", str(ROOT / "tools" / "ehrgeiz_disc.py"), "check", str(disc_ref)])
-            elif action == "extract":
-                disc_ref, disc_bin, exes_dir = extract_assets(str(disc_ref), str(work_dir), bool(cfg.get("extract_all")), self.log)
-                rc = 0
-            elif action == "verify_runs":
-                if not all_exes_ready:
-                    disc_ref, disc_bin, exes_dir = extract_assets(str(disc_ref), str(work_dir), bool(cfg.get("extract_all")), self.log)
-                if not self._cancel:
-                    cmd = [sys.executable, "-B", str(ROOT / "tools" / "check_runs.py"),
-                           "--exes", str(exes_dir), "--disc", str(disc_bin)]
-                    if not cfg.get("disable_devices", True):
-                        cmd += ["--disable-device", ""]
-                    rc = self._run_subprocess(cmd)
-            elif action in ("build_play", "play"):
-                if not all_exes_ready:
-                    disc_ref, disc_bin, exes_dir = extract_assets(str(disc_ref), str(work_dir), bool(cfg.get("extract_all")), self.log)
-                announcer = self._start_announcer(cfg) if action == "play" and not self._cancel else None
+            elif action == "build_arcade_target":
+                rc = self._run_subprocess(build_arcade_target_command(cfg, work_dir))
+            elif is_arcade_mode and action in ("build_play", "play", "setup_and_play"):
+                run_after = action in ("play", "setup_and_play")
+                cmds = build_arcade_play_commands(cfg, work_dir, run=run_after, force_build=(action == "build_play"))
+                announcer = self._start_announcer(cfg) if run_after and not self._cancel else None
                 try:
-                    for cmd in build_play_commands(cfg, disc_bin, exes_dir, run=(action == "play")):
+                    for cmd in cmds:
                         if self._cancel:
                             break
                         rc = self._run_subprocess(cmd)
@@ -616,14 +792,48 @@ class TaskManager:
                 finally:
                     if announcer:
                         announcer.stop()
-            elif action == "setup_and_play":
-                rc = self._run_subprocess([sys.executable, "-B", str(ROOT / "tools" / "ehrgeiz_disc.py"), "check", str(disc_ref)])
-                if rc == 0 and not self._cancel:
+            else:
+                disc_ref, disc_bin = resolve_disc_source(cfg.get("disc_path", ""), work_dir, self.log)
+                exes_dir = work_dir / "extracted"
+                all_exes_ready = all((exes_dir / p).exists() for p in
+                                     ("SLUS_008.09", "TOP00.EXE", "EZ00.EXE", "RPG00.EXE", "BATFLG00.EXE", "BATPNL00.EXE"))
+
+                if self._cancel:
+                    rc = 130
+                elif action == "verify_disc":
+                    rc = self._run_subprocess([sys.executable, "-B", str(ROOT / "tools" / "ehrgeiz_disc.py"), "check", str(disc_ref)])
+                elif action == "extract":
                     disc_ref, disc_bin, exes_dir = extract_assets(str(disc_ref), str(work_dir), bool(cfg.get("extract_all")), self.log)
-                if rc == 0 and not self._cancel:
-                    announcer = self._start_announcer(cfg)
+                    rc = 0
+                elif action == "build_arcade_packs":
+                    arcade_zip = str(cfg.get("arcade_zip") or "").strip()
+                    if not arcade_zip:
+                        raise ValueError("Select your Ehrgeiz Arcade ROM archive (ehrgeiz.zip) first.")
+                    cmd = [
+                        sys.executable, "-B", str(ROOT / "tools" / "setup_arcade.py"),
+                        "--arcade-zip", str(Path(arcade_zip).expanduser().resolve()),
+                        "--bin", str(disc_bin),
+                        "--out", str(work_dir / "arcade"),
+                    ]
+                    clone_zip = str(cfg.get("arcade_clone_zip") or "").strip()
+                    if clone_zip:
+                        cmd += ["--clone-zip", str(Path(clone_zip).expanduser().resolve())]
+                    rc = self._run_subprocess(cmd)
+                elif action == "verify_runs":
+                    if not all_exes_ready:
+                        disc_ref, disc_bin, exes_dir = extract_assets(str(disc_ref), str(work_dir), bool(cfg.get("extract_all")), self.log)
+                    if not self._cancel:
+                        cmd = [sys.executable, "-B", str(ROOT / "tools" / "check_runs.py"),
+                               "--exes", str(exes_dir), "--disc", str(disc_bin)]
+                        if not cfg.get("disable_devices", True):
+                            cmd += ["--disable-device", ""]
+                        rc = self._run_subprocess(cmd)
+                elif action in ("build_play", "play"):
+                    if not all_exes_ready:
+                        disc_ref, disc_bin, exes_dir = extract_assets(str(disc_ref), str(work_dir), bool(cfg.get("extract_all")), self.log)
+                    announcer = self._start_announcer(cfg) if action == "play" and not self._cancel else None
                     try:
-                        for cmd in build_play_commands(cfg, disc_bin, exes_dir, run=True):
+                        for cmd in build_play_commands(cfg, disc_bin, exes_dir, run=(action == "play")):
                             if self._cancel:
                                 break
                             rc = self._run_subprocess(cmd)
@@ -632,8 +842,24 @@ class TaskManager:
                     finally:
                         if announcer:
                             announcer.stop()
-            else:
-                raise ValueError(f"Unknown action: {action}")
+                elif action == "setup_and_play":
+                    rc = self._run_subprocess([sys.executable, "-B", str(ROOT / "tools" / "ehrgeiz_disc.py"), "check", str(disc_ref)])
+                    if rc == 0 and not self._cancel:
+                        disc_ref, disc_bin, exes_dir = extract_assets(str(disc_ref), str(work_dir), bool(cfg.get("extract_all")), self.log)
+                    if rc == 0 and not self._cancel:
+                        announcer = self._start_announcer(cfg)
+                        try:
+                            for cmd in build_play_commands(cfg, disc_bin, exes_dir, run=True):
+                                if self._cancel:
+                                    break
+                                rc = self._run_subprocess(cmd)
+                                if rc != 0:
+                                    break
+                        finally:
+                            if announcer:
+                                announcer.stop()
+                else:
+                    raise ValueError(f"Unknown action: {action}")
             if self._cancel:
                 rc = 130
                 self.log(f"\n=== Cancelled '{action}' ===")
@@ -703,6 +929,12 @@ def list_directory_entries(path_str: str, mode: str = "file") -> dict:
 MODE_OPTIONS_HTML = "\n".join(f'<option value="{mid}">{label}</option>' for mid, label in MODES)
 
 PLAYER_OPTIONS_HTML = "\n".join(f'<option value="{mid}">{label}</option>' for mid, label in ONLINE_MODES)
+
+RENDERER_OPTIONS_HTML = "\n".join(f'<option value="{rid}">{label}</option>' for rid, label in RENDERERS)
+
+ASPECT_OPTIONS_HTML = "\n".join(f'<option value="{aid}">{label}</option>' for aid, label in ASPECTS)
+
+KB_OPTIONS_HTML = "\n".join(f'<option value="{kid}">{label}</option>' for kid, label in KB_LAYOUTS)
 
 WEB_HTML = f"""<!doctype html>
 <html lang="en">
@@ -778,10 +1010,18 @@ WEB_HTML = f"""<!doctype html>
       <label class="fld">Launch Mode</label>
       <select id="mode">{MODE_OPTIONS_HTML}</select>
     </div>
+    <div class="online-grid" style="margin-top:6px">
+      <label>Renderer<select id="renderer">{RENDERER_OPTIONS_HTML}</select></label>
+      <label>Internal Scale (1–8)<input id="res_scale" type="number" min="1" max="8" value="1"></label>
+      <label>Aspect Ratio<select id="aspect">{ASPECT_OPTIONS_HTML}</select></label>
+      <label>Keyboard Layout<select id="kb_layout">{KB_OPTIONS_HTML}</select></label>
+    </div>
     <div class="checks">
       <label><input id="disable_devices" type="checkbox" checked> Disable all 8 hardware device models (native port)</label>
       <label><input id="extract_all" type="checkbox"> Also extract all 32 disc files (.BIN / .XA / .STR)</label>
       <label><input id="instant_cd" type="checkbox"> Instant CD loads</label>
+      <label><input id="widescreen" type="checkbox"> Widescreen projection</label>
+      <label><input id="stick_dpad" type="checkbox" checked> Left stick as D-pad</label>
       <label><input id="mute" type="checkbox"> Mute audio</label>
     </div>
     <div class="actions">
@@ -792,6 +1032,33 @@ WEB_HTML = f"""<!doctype html>
       <button data-act="build_play" onclick="runAct('build_play')">4. Build Windowed Player</button>
       <button data-act="play" onclick="runAct('play')">▶ Launch Game</button>
       <button class="danger" id="btnCancel" onclick="cancelAct()" disabled>Cancel</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <strong style="color:var(--accent)">Arcade Enhancements &amp; Native System 12 Mode (ehrgeiz.zip — Opt-In)</strong>
+      <span id="arcadeBadge" class="pill" style="margin-left:auto">Optional</span>
+    </div>
+    <div class="row">
+      <label class="fld">Arcade ROM (ehrgeiz.zip)</label>
+      <input id="arcade_zip" type="text" placeholder="Optional MAME ehrgeiz.zip (EG2/VER.A, read-only)">
+      <button onclick="openBrowser('arcade_zip','file')">Browse…</button>
+    </div>
+    <div class="row">
+      <label class="fld">Clone ROM (optional)</label>
+      <input id="arcade_clone_zip" type="text" placeholder="Optional MAME ehrgeizua.zip (EG3/VER.A, read-only)">
+      <button onclick="openBrowser('arcade_clone_zip','file')">Browse…</button>
+    </div>
+    <div class="checks">
+      <label><input id="arcade_hd_textures" type="checkbox"> HD Textures (<code>--texture-pack</code>)</label>
+      <label><input id="arcade_c352_audio" type="checkbox"> C352 Arcade Audio (<code>--audio-pack</code>, press <code>F7</code> to toggle BGM)</label>
+      <label><input id="arcade_geometry_2mb" type="checkbox"> Arcade Geometry + 2 MB VRAM (<code>--vram-2mb --ram-4mb --option arcade_assets</code>, offline)</label>
+    </div>
+    <div class="actions">
+      <button data-act="build_arcade_packs" onclick="runAct('build_arcade_packs')">⚙ Build Arcade Asset Packs</button>
+      <button data-act="build_arcade_target" onclick="runAct('build_arcade_target')">🕹 Build Native Arcade (512×480i)</button>
+      <span style="color:var(--muted);font-size:.82rem;margin-left:6px">Native Arcade mode only needs <code>ehrgeiz.zip</code> (no PSX disc required); PSX defaults stay 100% stock.</span>
     </div>
   </div>
 
@@ -851,6 +1118,12 @@ function getCfg() {{
     work_dir: document.getElementById('work_dir').value,
     sdl_dir: document.getElementById('sdl_dir').value,
     mode: document.getElementById('mode').value,
+    renderer: document.getElementById('renderer').value,
+    res_scale: parseInt(document.getElementById('res_scale').value || '1', 10),
+    aspect: document.getElementById('aspect').value,
+    widescreen: document.getElementById('widescreen').checked,
+    kb_layout: document.getElementById('kb_layout').value,
+    stick_dpad: document.getElementById('stick_dpad').checked,
     disable_devices: document.getElementById('disable_devices').checked,
     extract_all: document.getElementById('extract_all').checked,
     instant_cd: document.getElementById('instant_cd').checked,
@@ -862,6 +1135,11 @@ function getCfg() {{
     room_code: parseInt(document.getElementById('room_code').value || '1999', 10),
     room_name: document.getElementById('room_name').value,
     input_delay: parseInt(document.getElementById('input_delay').value || '2', 10),
+    arcade_zip: document.getElementById('arcade_zip').value,
+    arcade_clone_zip: document.getElementById('arcade_clone_zip').value,
+    arcade_hd_textures: document.getElementById('arcade_hd_textures').checked,
+    arcade_c352_audio: document.getElementById('arcade_c352_audio').checked,
+    arcade_geometry_2mb: document.getElementById('arcade_geometry_2mb').checked,
   }};
 }}
 async function refreshStatus() {{
@@ -873,17 +1151,20 @@ async function refreshStatus() {{
     ['ALLBIN Overlays', s.overlays_ok, s.overlays_detail],
     ['C11 Compiler', s.cc_ok, s.cc_detail],
     ['SDL3 Front End', s.sdl_ok, s.sdl_detail],
+    ['Arcade Packs', s.arcade_ok, s.arcade_detail],
+    ['Native Arcade', s.arcade_target_ok, s.arcade_target_detail],
   ];
   document.getElementById('badges').innerHTML = items.map(([k,ok,v]) =>
     `<div class="badge ${{ok?'ok':'warn'}}"><div class="k">${{k}}</div><div class="v">${{v}}</div></div>`
   ).join('');
+  document.getElementById('arcadeBadge').textContent = s.arcade_target_ok ? ('Native 512×480i Ready · ' + (s.arcade_detail || 'Optional')) : (s.arcade_detail || 'Optional');
 }}
 async function init() {{
   const cfg = await (await fetch('/api/config')).json();
-  for (const k of ['disc_path','work_dir','sdl_dir','mode','online_mode','net_port','net_host','relay_server','room_code','room_name','input_delay']) {{
+  for (const k of ['disc_path','work_dir','sdl_dir','mode','renderer','res_scale','aspect','kb_layout','online_mode','net_port','net_host','relay_server','room_code','room_name','input_delay','arcade_zip','arcade_clone_zip']) {{
     if (cfg[k] !== undefined) document.getElementById(k).value = cfg[k];
   }}
-  for (const k of ['disable_devices','extract_all','instant_cd','mute']) document.getElementById(k).checked = !!cfg[k];
+  for (const k of ['disable_devices','extract_all','instant_cd','widescreen','stick_dpad','mute','arcade_hd_textures','arcade_c352_audio','arcade_geometry_2mb']) document.getElementById(k).checked = !!cfg[k];
   await refreshStatus();
   await refreshLobbies();
   setInterval(pollLogs, 400);
@@ -979,7 +1260,7 @@ function pickFile(p) {{
   document.getElementById(browseTarget).value = p;
   closeBrowser(); refreshStatus();
 }}
-for (const id of ['disc_path','work_dir','sdl_dir','mode','online_mode','net_port','net_host','relay_server','room_code','room_name','input_delay']) document.getElementById(id).addEventListener('change', refreshStatus);
+for (const id of ['disc_path','work_dir','sdl_dir','mode','renderer','res_scale','aspect','widescreen','kb_layout','stick_dpad','online_mode','net_port','net_host','relay_server','room_code','room_name','input_delay','arcade_zip','arcade_clone_zip','arcade_hd_textures','arcade_c352_audio','arcade_geometry_2mb']) document.getElementById(id).addEventListener('change', refreshStatus);
 init();
 </script>
 </body>
@@ -1104,10 +1385,10 @@ def run_tk_gui() -> int:
 
     status_frame = ttk.LabelFrame(main, text="Status", padding=8)
     status_frame.pack(fill=tk.X, pady=(0, 8))
-    status_vars = {k: tk.StringVar(value="…") for k in ("disc", "exe", "ovl", "cc", "sdl")}
-    for col, (k, title) in enumerate([("disc", "Disc"), ("exe", "6 EXEs"), ("ovl", "Overlays"), ("cc", "Compiler"), ("sdl", "SDL3")]):
+    status_vars = {k: tk.StringVar(value="…") for k in ("disc", "exe", "ovl", "cc", "sdl", "arcade", "arcade_target")}
+    for col, (k, title) in enumerate([("disc", "Disc"), ("exe", "6 EXEs"), ("ovl", "Overlays"), ("cc", "Compiler"), ("sdl", "SDL3"), ("arcade", "Arcade Packs"), ("arcade_target", "Native Arcade")]):
         cell = ttk.Frame(status_frame)
-        cell.grid(row=0, column=col, sticky=tk.W, padx=(0, 14))
+        cell.grid(row=0, column=col, sticky=tk.W, padx=(0, 12))
         ttk.Label(cell, text=title, font=("TkDefaultFont", 8, "bold")).pack(anchor=tk.W)
         ttk.Label(cell, textvariable=status_vars[k]).pack(anchor=tk.W)
 
@@ -1121,6 +1402,12 @@ def run_tk_gui() -> int:
     label_to_id = {label: mid for mid, label in MODES}
     id_to_label = {mid: label for mid, label in MODES}
     mode_var = tk.StringVar(value=id_to_label.get(cfg["mode"], mode_labels[0]))
+    renderer_var = tk.StringVar(value=cfg["renderer"])
+    res_scale_var = tk.StringVar(value=str(cfg["res_scale"]))
+    aspect_var = tk.StringVar(value=cfg["aspect"])
+    widescreen_var = tk.BooleanVar(value=bool(cfg["widescreen"]))
+    kb_layout_var = tk.StringVar(value=cfg["kb_layout"])
+    stick_dpad_var = tk.BooleanVar(value=bool(cfg["stick_dpad"]))
     dis_var = tk.BooleanVar(value=bool(cfg["disable_devices"]))
     all_var = tk.BooleanVar(value=bool(cfg["extract_all"]))
     icd_var = tk.BooleanVar(value=bool(cfg["instant_cd"]))
@@ -1135,6 +1422,11 @@ def run_tk_gui() -> int:
     room_code_var = tk.StringVar(value=str(cfg["room_code"]))
     room_name_var = tk.StringVar(value=str(cfg["room_name"]))
     delay_var = tk.StringVar(value=str(cfg["input_delay"]))
+    arcade_zip_var = tk.StringVar(value=str(cfg["arcade_zip"]))
+    arcade_clone_var = tk.StringVar(value=str(cfg["arcade_clone_zip"]))
+    arcade_tex_var = tk.BooleanVar(value=bool(cfg["arcade_hd_textures"]))
+    arcade_aud_var = tk.BooleanVar(value=bool(cfg["arcade_c352_audio"]))
+    arcade_geo_var = tk.BooleanVar(value=bool(cfg["arcade_geometry_2mb"]))
 
     def current_cfg() -> dict:
         def _int(v: str, default: int) -> int:
@@ -1147,6 +1439,12 @@ def run_tk_gui() -> int:
             "work_dir": work_var.get(),
             "sdl_dir": sdl_var.get(),
             "mode": label_to_id.get(mode_var.get(), "chain"),
+            "renderer": renderer_var.get(),
+            "res_scale": max(1, min(8, _int(res_scale_var.get(), 1))),
+            "aspect": aspect_var.get(),
+            "widescreen": widescreen_var.get(),
+            "kb_layout": kb_layout_var.get(),
+            "stick_dpad": stick_dpad_var.get(),
             "disable_devices": dis_var.get(),
             "extract_all": all_var.get(),
             "instant_cd": icd_var.get(),
@@ -1159,6 +1457,11 @@ def run_tk_gui() -> int:
             "room_code": _int(room_code_var.get(), 1999),
             "room_name": room_name_var.get(),
             "input_delay": _int(delay_var.get(), 2),
+            "arcade_zip": arcade_zip_var.get(),
+            "arcade_clone_zip": arcade_clone_var.get(),
+            "arcade_hd_textures": arcade_tex_var.get(),
+            "arcade_c352_audio": arcade_aud_var.get(),
+            "arcade_geometry_2mb": arcade_geo_var.get(),
         }
 
     def refresh_status() -> None:
@@ -1168,6 +1471,8 @@ def run_tk_gui() -> int:
         status_vars["ovl"].set(("OK: " if st["overlays_ok"] else "-- ") + st["overlays_detail"])
         status_vars["cc"].set(("OK: " if st["cc_ok"] else "-- ") + Path(st["cc_detail"]).name)
         status_vars["sdl"].set(("OK: " if st["sdl_ok"] else "-- ") + st["sdl_detail"])
+        status_vars["arcade"].set(("OK: " if st["arcade_ok"] else "-- ") + st["arcade_detail"])
+        status_vars["arcade_target"].set(("OK: " if st["arcade_target_ok"] else "-- ") + st["arcade_target_detail"])
 
     def browse_disc_file() -> None:
         p = filedialog.askopenfilename(
@@ -1200,12 +1505,56 @@ def run_tk_gui() -> int:
     mode_combo.grid(row=3, column=1, columnspan=2, sticky=tk.EW, padx=(6, 0), pady=3)
     form.columnconfigure(1, weight=1)
 
+    disp_bar = ttk.Frame(form)
+    disp_bar.grid(row=4, column=0, columnspan=3, sticky=tk.W, pady=(6, 0))
+    ttk.Label(disp_bar, text="Renderer:").pack(side=tk.LEFT, padx=(0, 4))
+    ttk.Combobox(disp_bar, textvariable=renderer_var, values=[r[0] for r in RENDERERS], width=7, state="readonly").pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Label(disp_bar, text="Scale:").pack(side=tk.LEFT, padx=(0, 4))
+    ttk.Combobox(disp_bar, textvariable=res_scale_var, values=[str(i) for i in range(1, 9)], width=4, state="readonly").pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Label(disp_bar, text="Aspect:").pack(side=tk.LEFT, padx=(0, 4))
+    ttk.Combobox(disp_bar, textvariable=aspect_var, values=[a[0] for a in ASPECTS], width=10, state="readonly").pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Label(disp_bar, text="KB:").pack(side=tk.LEFT, padx=(0, 4))
+    ttk.Combobox(disp_bar, textvariable=kb_layout_var, values=[k[0] for k in KB_LAYOUTS], width=8, state="readonly").pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Checkbutton(disp_bar, text="Widescreen", variable=widescreen_var).pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Checkbutton(disp_bar, text="Stick D-pad", variable=stick_dpad_var).pack(side=tk.LEFT)
+
     opts = ttk.Frame(form)
-    opts.grid(row=4, column=0, columnspan=3, sticky=tk.W, pady=(6, 0))
+    opts.grid(row=5, column=0, columnspan=3, sticky=tk.W, pady=(6, 0))
     ttk.Checkbutton(opts, text="Disable all 8 hardware devices (native port)", variable=dis_var).pack(side=tk.LEFT, padx=(0, 14))
     ttk.Checkbutton(opts, text="Also extract all 32 disc files", variable=all_var).pack(side=tk.LEFT, padx=(0, 14))
     ttk.Checkbutton(opts, text="Instant CD loads", variable=icd_var).pack(side=tk.LEFT, padx=(0, 14))
     ttk.Checkbutton(opts, text="Mute", variable=mute_var).pack(side=tk.LEFT)
+
+    arcade_frame = ttk.LabelFrame(main, text="Arcade Enhancements & Native System 12 Mode (ehrgeiz.zip — Opt-In)", padding=8)
+    arcade_frame.pack(fill=tk.X, pady=(0, 8))
+
+    def browse_arcade_zip(var: tk.StringVar, title: str) -> None:
+        p = filedialog.askopenfilename(title=title, filetypes=[("MAME ROM ZIP", "*.zip"), ("All files", "*.*")])
+        if p:
+            var.set(p)
+            save_config(current_cfg())
+            refresh_status()
+
+    for ar_idx, (alabel, avar, atitle) in enumerate([
+        ("Arcade ROM (ehrgeiz.zip):", arcade_zip_var, "Select ehrgeiz.zip (EG2/VER.A)"),
+        ("Clone ROM (optional):", arcade_clone_var, "Select optional ehrgeizua.zip (EG3/VER.A)"),
+    ]):
+        ttk.Label(arcade_frame, text=alabel).grid(row=ar_idx, column=0, sticky=tk.W, pady=2)
+        ttk.Entry(arcade_frame, textvariable=avar, width=64).grid(row=ar_idx, column=1, sticky=tk.EW, padx=6, pady=2)
+        ttk.Button(arcade_frame, text="Browse…", command=lambda v=avar, t=atitle: browse_arcade_zip(v, t)).grid(row=ar_idx, column=2, pady=2)
+    arcade_frame.columnconfigure(1, weight=1)
+
+    arcade_opts = ttk.Frame(arcade_frame)
+    arcade_opts.grid(row=2, column=0, columnspan=3, sticky=tk.EW, pady=(4, 0))
+    ttk.Checkbutton(arcade_opts, text="HD Textures (--texture-pack)", variable=arcade_tex_var).pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Checkbutton(arcade_opts, text="C352 Audio (--audio-pack, F7)", variable=arcade_aud_var).pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Checkbutton(arcade_opts, text="Arcade Geometry + 2 MB VRAM (offline)", variable=arcade_geo_var).pack(side=tk.LEFT, padx=(0, 10))
+    build_arcade_target_btn = ttk.Button(arcade_opts, text="Build Native Arcade (512x480i)",
+                                         command=lambda: run_action("build_arcade_target"))
+    build_arcade_target_btn.pack(side=tk.RIGHT)
+    build_arcade_btn = ttk.Button(arcade_opts, text="Build Arcade Asset Packs",
+                                  command=lambda: run_action("build_arcade_packs"))
+    build_arcade_btn.pack(side=tk.RIGHT, padx=(0, 6))
 
     online_frame = ttk.LabelFrame(main, text="Players, Controls & Online Lobbies", padding=8)
     online_frame.pack(fill=tk.X, pady=(0, 8))
@@ -1291,7 +1640,7 @@ def run_tk_gui() -> int:
 
     btns = ttk.Frame(main)
     btns.pack(fill=tk.X, pady=(0, 8))
-    action_buttons: list[ttk.Button] = []
+    action_buttons: list[ttk.Button] = [build_arcade_btn, build_arcade_target_btn]
     log_box = scrolledtext.ScrolledText(main, wrap=tk.WORD, font=("Courier", 9), height=18)
     log_box.pack(fill=tk.BOTH, expand=True)
     log_box.insert(tk.END, "Ready. Pick your US SLUS-00809 disc image, choose a launch mode (or Cold Boot Chain), then click 'Extract, Build & Play'.\n")

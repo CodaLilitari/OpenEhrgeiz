@@ -34,7 +34,7 @@ All six executables run natively. The launcher follows the original boot sequenc
 
 Eleven [scripted runs](data/runs-us.json) check the current source with every PlayStation device model switched off. They cover the movie, the menus, Arcade, Practice and VS fights, a save, the dungeon and both minigames. [Two-player matches](docs/online.md#end-to-end-verification-21-december-2026) are checked over direct UDP and a relay. The [source tools](#build-from-source) also provide asset extraction, reference checks and a lobby browser.
 
-[Screenshots](docs/screenshots/README.md) · [Online Multiplayer](docs/online.md) · [Disc notes](docs/disc-notes.md) · [First development run](docs/first-run.md) · [Device-free multi-EXE port](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Rules for contributors](AGENTS.md)
+[Screenshots](docs/screenshots/README.md) · [Arcade enhancements & System 12 mode](docs/arcade-assets.md) · [Online Multiplayer](docs/online.md) · [Disc notes](docs/disc-notes.md) · [First development run](docs/first-run.md) · [Device-free multi-EXE port](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Rules for contributors](AGENTS.md)
 
 ## Gameplay screenshots
 
@@ -101,6 +101,15 @@ In the source GUI, follow these steps.
 
 The setup tool keeps separate extraction folders for different ZIP backups under `disc/` in your work folder. Each distinct backup can take another disc’s worth of space. It verifies overlay contents against the project hashes.
 
+## Arcade enhancements & Native System 12 mode
+
+With your own read-only Namco System 12 **`ehrgeiz.zip`** (`EG2/VER.A`, plus optional US clone **`ehrgeizua.zip`** `EG3/VER.A`), OpenEhrgeiz also supports four opt-in clean-room arcade paths while keeping stock PlayStation behavior **100% bit-identical by default**:
+
+- **PSX + Arcade Enhancements (`tools/setup_arcade.py`):** builds external packs for **HD Textures** (`--texture-pack`, `224/230` = `97.4%` fighter tiles + PSX-only fallback, **`F6`** live toggle), **C352/Quattro Audio** (`--audio-pack`, 40 `44.1 kHz` stereo Arcade BGM tracks + 131 uncompressed SFX/voice WAVs, **`F7`** live Arcade/PSX BGM toggle), and **Restored Arcade Geometry + 2 MB VRAM** (`--option arcade_assets=DIR`, +42 submeshes across 11 restored stages and +27.9% `Ch01..Ch12` fighter polygons with full 256-color 2nd-MB VRAM textures). All PSX-exclusive fighters (Sephiroth, Yuffie, Vincent, Zack, Koji, Clair), 3rd costumes, and Brand New Quest (`RPG00.EXE`) stay untouched.
+- **Native System 12 Arcade Mode (`tools/build_arcade_target.py`):** clean-room static recompilation of the arcade ROM itself (`EG2/VER.A` or `EG3/VER.A`, no PSX disc needed) with native **`512×480i`** 60 fps combat, live `44.1 kHz` stereo C352/Quattro audio (`src/arcade/c352_quattro.c`), 2x/4x+ SDL3 GPU HD rendering, and deterministic 2P online netplay (`--host` / `--join` / `--relay`).
+
+Both PSX Arcade Enhancements and Native Arcade mode are also available directly inside `tools/gui.py` (desktop Tk and `--web`). See [docs/arcade-assets.md](docs/arcade-assets.md) for commands, controls, and preservation details.
+
 ## Goals
 
 Same long-term targets as OpenMKSF, OpenDemolition, and OpenTerasKasi: true library-level native port (all eight device models already retired via `--disable-device`), deterministic 2P online multiplayer (Direct P2P + NAT-friendly UDP Relay — already live!), HD texture packs, higher rendering resolution, widescreen, custom button rebinding, save states, shorter loads, and unified multi-EXE mode switching.
@@ -160,7 +169,7 @@ No disc images, no extracted executables or `.BIN`/`.XA`/`.STR` files, no sliced
 ## Credits
 
 - **Andrei Kiralv**: project lead
-- **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
+- **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), Namco System 12 `psyq-recomp` runtime extensions (2 MB VRAM CPU/GPU HW, 4 MB RAM, `--audio-pack` + `F7` toggle, virtual disc & external-bus hooks) and clean-room Arcade enhancement + Native System 12 integration (`docs/arcade-assets.md`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
 - **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration.
 - **Red** (Claude, by Anthropic): review of v0.3.0 across modes, stages and fighters, fixes for Practice mode, shots, saves, the fighter's settings and the sound effects' pitch, the move to native callbacks and timers, the library comparison in [`probes/`](probes/README.md), the save, Practice and VS runs, and the [Linux package](docs/linux-launcher.md)
 

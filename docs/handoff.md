@@ -1,5 +1,34 @@
 # Handoff, December 2026
 
+## Pick up here (25 December 2026) — Namco System 12 Arcade Integration
+
+Vespera (Antigravity, Google DeepMind) landed opt-in clean-room Namco System 12 *Ehrgeiz* arcade integration across both `psyq-recomp` and `OpenEhrgeiz`, covering all four paths documented in [arcade-assets.md](arcade-assets.md) while keeping stock PlayStation behavior **100% bit-identical by default**.
+
+### Toolkit pin & System 12 runtime extensions (`psyq-recomp` at `ef93d35`)
+
+- **`--vram-2mb` (CXD8654Q `1024×1024` 2 MB VRAM):** `psx_gpu_set_vram_2mb`, `psx_gpu_vram_2mb`, `psx_gpu_vram_bytes` across `gpu.c`, `libgpu_direct.c`, `gpu_hw.c`, and rebuilt SPIR-V + DXIL shaders (`prim.vert`, `prim.frag`, `present.frag`, `gpu_hw_shaders.h`). Honors `tpage` bit 11 (`+512`) and 10-bit CLUT Y (`(clut>>6)&1023`, keeping bit 15 in `gpu_hw.c` HD texpack hashing). `gpu_hw.c` supports thread-safe late `512 → 1024` upgrades when `psx_game_init()` enables 2 MB VRAM after `psx_gpu_hw_create()` (preserving both Frame-0 `--vram-in` uploads and mid-run 1st-MB VRAM).
+- **`--ram-4mb` (4 MB EDO DRAM):** `psx_ram[PSX_RAM_MAX_SIZE]` + `psx_ram_mask` (`0x1FFFFF` default / `0x3FFFFF` enabled) + `psx_memory_set_ram_4mb` across `psx.h`, `memory.c`, `cpu.c`, `dma.c`, `gpu.c`, `net.c`, `runner.h`, `agent.h`, `headless.c`, `play.c`.
+- **`--audio-pack DIR`, `--dump-audio DIR`, `F7` BGM toggle:** zero-dependency clean-room RIFF PCM 16-bit WAV loader & streaming hooks in `runtime/audio_pack.{h,c}` wired into `spu.c`/`libspu.c` (`vag_<16-hex>[_r<psx_rate>].wav` canonical 64-bit FNV-1a + `SpuWrite` fallback) and `libcd_direct.c` (`xa_<start_lba>_f<file>_c<chan>.wav` → `xa_<file_lba>_...` → `xa_f<file>_c<chan>.wav` with seamless live `F7` toggle). Build scripts (`build_headless.py`, `build_play.py`, `build_arcade_target.py`, `tests/test_emit.py`) now include `audio_pack.c`.
+- **Generic hooks:** `psx_disc_set_sector_hook` (`devices.h`/`cdrom.c`) for virtual Mode 2 disc sectors, and `psx_ext_bus_read` / `psx_ext_bus_write` (`devices.h`/`memory.c`) for non-retail board MMIO and ROM windows (`0x1F000000..0x1FFFFFFF`) without shadowing `0xFFFE0130` cache control.
+- **Toolkit tests:** `268 / 268` passing (including `test_clean_room.py`, `test_gpu_hw.py`, and `tests/test_system12_extensions.py`).
+
+### OpenEhrgeiz Stage 1–3 additions
+
+- **Clean-room ROM manifest & unpacker:** [data/arcade-eg2.json](../data/arcade-eg2.json) + [tools/arcade_rom.py](../tools/arcade_rom.py) (stdlib-only verification/unpack of user-supplied `ehrgeiz.zip` World `EG2/VER.A` and optional `ehrgeizua.zip` US `EG3/VER.A`).
+- **Paths (a)+(b)+(c) PSX Enhancement Builders & Runtime Bridge:**
+  - [tools/build_arcade_texpack.py](../tools/build_arcade_texpack.py): `224/230` (`97.4%`) fighter V1 tiles + 4 4bpp→8bpp TIMs (`227` PNGs; `222/230` PSX-only fallback).
+  - [src/arcade/c352_quattro.h](../src/arcade/c352_quattro.h) / [src/arcade/c352_quattro.c](../src/arcade/c352_quattro.c) + [tools/build_arcade_audio.py](../tools/build_arcade_audio.py): clean-room 32-voice C352 + `120 Hz` Quattro Ver 2.05 synth (`-Wall -Wextra -Wpedantic -Werror` clean under both `gcc` and `clang`), producing 40 `44.1 kHz` stereo Arcade BGM WAVs and 131 uncompressed `16.5/22.8 kHz` SFX/voice WAVs.
+  - [tools/build_arcade_allbin.py](../tools/build_arcade_allbin.py), [src/arcade_assets.h](../src/arcade_assets.h) / [src/arcade_assets.c](../src/arcade_assets.c), and 4 zero-drift `EZ00` hooks (`0x8001b7bc`, `0x8001b7f0`, `0x8001e328`, `0x8005efcc` in [config/ez00.json](../config/ez00.json) / [src/ez00/psyq_glue.c](../src/ez00/psyq_glue.c)): non-destructive `arcade-allbin.bin` + `"EZAT"` `arcade-allbin.toc` (`35` overrides: 11 restored stages `+42` submeshes / `+2,027` polys, 24 `Ch01..Ch12` fighter packs `+27.9%` body polys + 2nd-MB 256-color atlases), with `0x80012ca8` stage mesh buffer expansion and strict US `EZ00.EXE` TOC signature guard.
+  - [tools/setup_arcade.py](../tools/setup_arcade.py), [tools/launch.py](../tools/launch.py) (accepting 1 MB or 2 MB `vram_out` under `--vram-2mb` or `--option arcade_assets=...`), and [tools/gui.py](../tools/gui.py) (desktop Tk + `--web` UI for both PSX Arcade Enhancements and Native Arcade mode, with online-safe flag suppression for PSX netplay).
+- **Path (d) Native System 12 `arcade` Target:** [config/arcade.json](../config/arcade.json), [src/arcade/s12_glue.c](../src/arcade/s12_glue.c), [tools/build_arcade_target.py](../tools/build_arcade_target.py), and `runs/arcade-*.txt`. Recompiles `mainrom` (`2,634` funcs, `36` PSY-Q overrides, `12` switches) to native `512×480i` 60 fps with live per-vblank `44.1 kHz` C352/Quattro audio, deterministic H8/3002 SRAM/RTC/JAMMA/coin model, Vulkan/D3D12 HD scaling, and 2P online netplay (`EG2/VER.A` and `EG3/VER.A`). Packaged cleanly in `tools/package_windows.py` (`"arcade"` source list).
+
+### Stage 1–3 Verification State
+
+- **Stock PSX regressions:** `tools/check_runs.py` passes **11 / 11** US `SLUS-00809` runs **100% bit-identically**.
+- **PSX + Full Arcade packs:** verified live on CPU & SDL3 Vulkan (`2x` / `4x`, even without `--vram-2mb`): Godhand vs. Inoba (`+21.5%`–`+24.3%` polys, `13,026`–`83,288` HD triangle hits, C352 BGM + announcer/SFX), simultaneous P1+P2 2nd-MB ROBTEX (Lee Shuwen vs. Inoba), **Sephiroth (untouched 1st-MB) vs. upgraded 2nd-MB Arcade Cloud** on restored Stage 3 (`+10.2%` polys), and **Brand New Quest (`RPG00.EXE`)** bit-identical against `data/runs-us.json` (`0` pack hits).
+- **Native System 12 `arcade` target:** verified `EG2/VER.A` and `EG3/VER.A` (`476,699` / `476,693` polys in 2,580-frame 1P fight), SDL3 Vulkan `2x` (`1024×960`, zero extra CLI flags), live `43.13s` C352/Quattro gameplay WAV, and 2-process UDP lockstep online netplay (`2,750` frames, `91 / 91` state checks, `desync none`, byte-identical `512×480` frames).
+- **Clean-room status:** zero retail bytes, ROMs, generated C, or binaries tracked in either repository.
+
 ## Pick up here (22 December 2026)
 
 Red reviewed v0.3.0 by playing it, fixed what stopped or went wrong, moved all six programs to the current toolkit and made a Linux package. **v0.3.1 is the release with all of it,** and the first that [GitHub builds](releasing.md).
