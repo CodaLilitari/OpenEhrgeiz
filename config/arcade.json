@@ -1,0 +1,111 @@
+{
+  "_comment": "Clean-room psyq-recomp configuration for Namco System 12 Ehrgeiz arcade main executable (EG2/VER.A and EG3/VER.A).",
+  "roots": [
+    "0x8001c1c8",
+    "0x80015468"
+  ],
+  "overrides": {
+    "0x800cb170": "s12_libapi_set_rcnt",
+    "0x800cb20c": "s12_libapi_get_rcnt",
+    "0x800cb244": "s12_libapi_start_rcnt",
+    "0x800cb274": "s12_libapi_stop_rcnt",
+    "0x800cb2a8": "s12_libapi_reset_rcnt",
+
+    "0x800cee64": "s12_libetc_vsync",
+    "0x800cef60": "s12_libetc_reset_callback",
+    "0x800cef90": "s12_libetc_interrupt_callback",
+    "0x800cefc0": "s12_libetc_dma_callback",
+    "0x800ceff0": "s12_libetc_vsync_callback",
+    "0x800cf024": "s12_libetc_vsync_callbacks",
+    "0x800cf054": "s12_libetc_stop_callback",
+    "0x800cf084": "s12_libetc_restart_callback",
+    "0x800cf0b4": "s12_libetc_check_callback",
+    "0x800cf0c4": "s12_libetc_get_intr_mask",
+    "0x800cf0dc": "s12_libetc_set_intr_mask",
+
+    "0x800cbc68": "s12_gpu_reset_graph",
+    "0x800cbf00": "s12_gpu_set_debug",
+    "0x800cc030": "s12_gpu_draw_sync_cb",
+    "0x800cc08c": "s12_gpu_set_disp_mask",
+    "0x800cc128": "s12_gpu_draw_sync",
+    "0x800cc2bc": "s12_gpu_clear_image",
+    "0x800cc350": "s12_gpu_clear_image2",
+    "0x800cc3ec": "s12_gpu_load_image",
+    "0x800cc450": "s12_gpu_store_image",
+    "0x800cc4b4": "s12_gpu_move_image",
+    "0x800cc578": "s12_gpu_clear_otag",
+    "0x800cc630": "s12_gpu_clear_otag_r",
+    "0x800cc6c8": "s12_gpu_draw_prim",
+    "0x800cc728": "s12_gpu_draw_otag",
+    "0x800cc79c": "s12_gpu_put_draw_env",
+    "0x800cc8a0": "s12_gpu_draw_otag_env",
+    "0x800cc9bc": "s12_gpu_get_draw_env",
+    "0x800cc9f4": "s12_gpu_put_disp_env",
+    "0x800cce9c": "s12_gpu_get_disp_env",
+    "0x800cced4": "s12_gpu_get_ode"
+  },
+  "switches": {
+    "0x8007c3a4": [
+      "0x8007c3e8", "0x8007c3f4", "0x8007c42c", "0x8007c438", "0x8007c47c", "0x8007c488"
+    ],
+    "0x8007c3bc": [
+      "0x8007c3e8", "0x8007c3f4", "0x8007c42c", "0x8007c438", "0x8007c47c", "0x8007c488"
+    ],
+    "0x8007c3d0": [
+      "0x8007c3e8", "0x8007c3f4", "0x8007c42c", "0x8007c438", "0x8007c47c", "0x8007c488"
+    ],
+    "0x8007c3e0": [
+      "0x8007c3e8", "0x8007c3f4", "0x8007c42c", "0x8007c438", "0x8007c47c", "0x8007c488"
+    ],
+    "0x8007c504": [
+      "0x8007c514", "0x8007c54c", "0x8007c5a0", "0x8007c5e8"
+    ],
+    "0x8007c50c": [
+      "0x8007c514", "0x8007c54c", "0x8007c5a0", "0x8007c5e8"
+    ],
+    "0x8007c688": [
+      "0x8007c514", "0x8007c54c", "0x8007c5a0", "0x8007c5e8"
+    ],
+    "0x8009a3c4": [
+      "0x8009a3cc", "0x8009a3e4", "0x8009a434", "0x8009a450", "0x8009a4a0", "0x8009a500"
+    ],
+    "0x800d6ed8": [
+      "0x800d633c", "0x800d63ec", "0x800d6514", "0x800d6674", "0x800d67b8", "0x800d6904",
+      "0x800d6a84", "0x800d6bc4", "0x800d6cf8", "0x800d70dc", "0x800d7114", "0x800d7184",
+      "0x800d718c", "0x800d7198", "0x800d71a4", "0x800d71ac", "0x800d71cc", "0x800d71e0",
+      "0x800d71ec", "0x800d721c", "0x800d7224", "0x800d7238", "0x800d7250", "0x800d7284",
+      "0x800d72a0", "0x800d72ec", "0x800d7358", "0x800d7548", "0x800d768c", "0x800d786c",
+      "0x800d79d8", "0x800d7bb0", "0x800d7d64", "0x800d8248", "0x800d8454", "0x800d85f8",
+      "0x800d8804", "0x800d89d4", "0x800d8b7c", "0x800d8d64", "0x800d8f30", "0x800d90bc",
+      "0x800d9278", "0x800d9408", "0x800d95e8", "0x800d9780", "0x800d9858", "0x800d98d8",
+      "0x800d9a60", "0x800d9a7c", "0x800d9b04", "0x800d9bd4", "0x800d9da4", "0x800d9f5c",
+      "0x800da090", "0x800da1f0", "0x800da2b4", "0x800da398", "0x800da478", "0x800da538",
+      "0x800da654", "0x800da754", "0x800da890", "0x800da9a8", "0x800daaf0", "0x800dac54",
+      "0x800dadd0", "0x800daf2c", "0x800db0bc", "0x800db20c", "0x800db3b0", "0x800db51c",
+      "0x800db698", "0x800db83c", "0x800dba10", "0x800dbb94", "0x800dbd50", "0x800dbec8",
+      "0x800dc084", "0x800dc1bc", "0x800dc2d8", "0x800dc3a8"
+    ],
+    "0x800d6f0c": [
+      "0x800d633c", "0x800d63ec", "0x800d6514", "0x800d6674", "0x800d67b8", "0x800d6904",
+      "0x800d6a84", "0x800d6bc4", "0x800d6cf8", "0x800d70dc", "0x800d7114", "0x800d7184",
+      "0x800d718c", "0x800d7198", "0x800d71a4", "0x800d71ac", "0x800d71cc", "0x800d71e0",
+      "0x800d71ec", "0x800d721c", "0x800d7224", "0x800d7238", "0x800d7250", "0x800d7284",
+      "0x800d72a0", "0x800d72ec", "0x800d7358", "0x800d7548", "0x800d768c", "0x800d786c",
+      "0x800d79d8", "0x800d7bb0", "0x800d7d64", "0x800d8248", "0x800d8454", "0x800d85f8",
+      "0x800d8804", "0x800d89d4", "0x800d8b7c", "0x800d8d64", "0x800d8f30", "0x800d90bc",
+      "0x800d9278", "0x800d9408", "0x800d95e8", "0x800d9780", "0x800d9858", "0x800d98d8",
+      "0x800d9a60", "0x800d9a7c", "0x800d9b04", "0x800d9bd4", "0x800d9da4", "0x800d9f5c",
+      "0x800da090", "0x800da1f0", "0x800da2b4", "0x800da398", "0x800da478", "0x800da538",
+      "0x800da654", "0x800da754", "0x800da890", "0x800da9a8", "0x800daaf0", "0x800dac54",
+      "0x800dadd0", "0x800daf2c", "0x800db0bc", "0x800db20c", "0x800db3b0", "0x800db51c",
+      "0x800db698", "0x800db83c", "0x800dba10", "0x800dbb94", "0x800dbd50", "0x800dbec8",
+      "0x800dc084", "0x800dc1bc", "0x800dc2d8", "0x800dc3a8"
+    ],
+    "0x800df6dc": [
+      "0x800df7a0", "0x800df8c4", "0x800df9c4", "0x800dfac0", "0x800dfba8"
+    ],
+    "0x800df704": [
+      "0x800df70c", "0x800df754", "0x800df760", "0x800df76c"
+    ]
+  }
+}

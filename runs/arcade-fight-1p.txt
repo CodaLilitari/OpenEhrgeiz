@@ -1,0 +1,18 @@
+# Ehrgeiz System 12 Arcade: Title -> Insert Coin -> Start -> Character Select -> Live 512x480i 1P Fight.
+# Character Select settled at frame ~1450; live combat active by frame ~2520.
+1200 select 4
+1215 select 4
+1240 start 4
+1320 right 6
+1360 cross 6
+1440 cross 6
+1520 cross 6
+1600 cross 6
+2410 right 30
+2445 cross 8
+2465 triangle 8
+2485 square 8
+2505 right 20
+2525 cross 8
+2545 triangle 8
+2565 square 8

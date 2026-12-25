@@ -1,0 +1,19 @@
+# Ehrgeiz System 12 Arcade 2P Netplay (Player 1 / Host):
+# Drops P1 coin, enters Character Select, picks fighter + stage, and fights P2 live at 512x480i.
+1200 select 4
+1215 select 4
+1240 start 4
+1340 right 6
+1430 cross 6
+1510 cross 6
+1590 cross 6
+1700 cross 6
+1780 cross 6
+2560 right 30
+2595 cross 8
+2615 triangle 8
+2635 square 8
+2660 right 24
+2685 cross 8
+2705 triangle 8
+2725 square 8

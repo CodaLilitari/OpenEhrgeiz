@@ -13,8 +13,10 @@ EXTRAS = ["data/overlays-ez00-us.tsv", "tools/launch.py", "runs/ez00-arcade.txt"
 
 def sources():
     """The same files the source build compiles, so a new one cannot be left out of a release."""
-    return {t: [p.relative_to(ROOT / "src").as_posix() for p in build_play.headless.target_sources(t)]
-            for t in build_play.headless.TARGETS}
+    table = {t: [p.relative_to(ROOT / "src").as_posix() for p in build_play.headless.target_sources(t)]
+             for t in build_play.headless.TARGETS}
+    table["arcade"] = ["arcade/s12_glue.c", "arcade/c352_quattro.c"]
+    return table
 
 
 if __name__ == "__main__":

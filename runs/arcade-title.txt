@@ -1,0 +1,3 @@
+# Ehrgeiz System 12 Arcade: boot through Namco/Squaresoft logos to 512x480i Title Screen.
+# Run with: ehrgeiz-arcade-headless arcade_main.exe --ram-4mb --vram-2mb --frames 1550
+# (No button input required; captures the settled 512x480i EHRGEIZ title logo.)
