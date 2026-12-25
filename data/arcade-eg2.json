@@ -1,0 +1,355 @@
+{
+  "title": "Ehrgeiz",
+  "system": "Namco System 12",
+  "board": "Sony COH-700 GP-15 / SYSTEM12 MOTHER(B) / SYSTEM 12 M4F6",
+  "keycus": "KC021",
+  "hardware": {
+    "main_cpu": "Sony CXD8661R (MIPS R3000A + GTE + MDEC)",
+    "main_cpu_hz": 50000000,
+    "main_ram_bytes": 4194304,
+    "gpu": "Sony CXD8654Q",
+    "gpu_clock_hz": 53693175,
+    "vram_bytes": 2097152,
+    "vram_width_halfwords": 1024,
+    "vram_height_lines": 1024,
+    "combat_display": "512x480i",
+    "sound_cpu": "Hitachi H8/3002",
+    "sound_cpu_hz": 16934400,
+    "sound_chip": "Namco C352",
+    "c352_clock_hz": 25401600,
+    "c352_divider": 288,
+    "c352_base_rate_hz": 88200
+  },
+  "sets": {
+    "ehrgeiz": {
+      "version": "EG2/VER.A",
+      "region": "World",
+      "rom_count": 12,
+      "total_bytes": 42467328,
+      "roms": {
+        "eg2vera.2e": {
+          "size": 2097152,
+          "crc32": "9174ec90",
+          "sha1": "273bb9c9f0a7eb48470601a0eadf450908ac4d92",
+          "sha256": "93be1e81bb618a6485626f2a0c8740b1d061442ff193c7f5cf5e130907efcb3d",
+          "region": "maincpu:rom",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x000000"
+        },
+        "eg2vera.2j": {
+          "size": 2097152,
+          "crc32": "a8388248",
+          "sha1": "89eeb6095cc8c7ad6cdc8480cff6f688f07f64d7",
+          "sha256": "0b832c3bee29f1d0250bd7237b2b9fedb8507a6c969edff133876c9a46357798",
+          "region": "maincpu:rom",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x000001"
+        },
+        "eg1rom0l.12": {
+          "size": 8388608,
+          "crc32": "fe11a48e",
+          "sha1": "bdb2af5949bb4a324dab01489e9488aa5b9bd129",
+          "sha256": "cb2d5fbf734184d763b494437c1900b7275595501d10eeacbbf76a50c1da6bee",
+          "region": "bankedroms",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x0000000"
+        },
+        "eg1rom0u.11": {
+          "size": 8388608,
+          "crc32": "7cb90c25",
+          "sha1": "0ff6f7bf8b7eb2e0706bd235fcb9a95ea639fae6",
+          "sha256": "7a37a36012045360fb56d2482f43f1d8f34259b4a236e155b94004eee1c831cb",
+          "region": "bankedroms",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x0000001"
+        },
+        "eg1fl1l.9": {
+          "size": 2097152,
+          "crc32": "dd4cac2b",
+          "sha1": "f49d0055303b3d8639e94f93bce6bf160cc99913",
+          "sha256": "498c9472d0eb99eda37ec66353f23c9af9846259ec5697da3be2a3194b302c94",
+          "region": "bankedroms",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x1000000"
+        },
+        "eg1fl1u.10": {
+          "size": 2097152,
+          "crc32": "e3348407",
+          "sha1": "829bf1be0f74fd385e325d774f1449e28aba1e4d",
+          "sha256": "084376fa1cc3e8983379dd90d410281bb9d9ea3ea6232cc2a2b76f96797875c6",
+          "region": "bankedroms",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x1000001"
+        },
+        "eg1fl2l.7": {
+          "size": 2097152,
+          "crc32": "34493262",
+          "sha1": "9dd5b1b25e7232460bf5ee5b339d9f536ec26979",
+          "sha256": "1a0e2c582f911b6749814602ae2249c08cb1904639d857dd80eda4a834533482",
+          "region": "bankedroms",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x1400000"
+        },
+        "eg1fl2u.8": {
+          "size": 2097152,
+          "crc32": "4fb84f1d",
+          "sha1": "714e0ef56871d7b4568bc6dda08bbb1c01dbba37",
+          "sha256": "25087a6b64ce1c4ba2c0daafe9748185c9690a7cf0929c205dced832ba0762ad",
+          "region": "bankedroms",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x1400001"
+        },
+        "eg1fl3l.5": {
+          "size": 2097152,
+          "crc32": "f9441f87",
+          "sha1": "70944160620ba2fc80b4fc3a7b61c33622298a8b",
+          "sha256": "fa5095ae45b768d5f3c7bc6efa15a3fad9895c84cf8f63b4d855feb2506d01ee",
+          "region": "bankedroms",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x1800000"
+        },
+        "eg1fl3u.6": {
+          "size": 2097152,
+          "crc32": "cea397de",
+          "sha1": "3791dbadb5699c805c27930e59c61af4d62f77f7",
+          "sha256": "b8cbbc8d54fa4675323ac6f22a2669b8a19866668da6989ebdd8c8d02ba0e4d",
+          "region": "bankedroms",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x1800001"
+        },
+        "eg1vera.11s": {
+          "size": 524288,
+          "crc32": "9e44645e",
+          "sha1": "374eb4a4c09d6b5b7af5ff0efec16b4d2aacbe2b",
+          "sha256": "caa2b6e8d85241990e7185d39641bd631bc3060d8947bc8ff551404298868061",
+          "region": "sub",
+          "load_op": "ROM_LOAD16_WORD_SWAP",
+          "offset": "0x000000"
+        },
+        "eg1wave0.2": {
+          "size": 8388608,
+          "crc32": "961fe69f",
+          "sha1": "0189a061959a8d94b9d2db627911264faf9f28fd",
+          "sha256": "761439388545d56059d5630b279cea1b5559e8de91f15eb92c449f09dc53aff3",
+          "region": "c352",
+          "load_op": "ROM_LOAD",
+          "offset": "0x000000"
+        }
+      }
+    },
+    "ehrgeizua": {
+      "version": "EG3/VER.A",
+      "region": "USA",
+      "parent": "ehrgeiz",
+      "rom_count": 2,
+      "total_bytes": 4194304,
+      "diff_vs_eg2_bytes": 9,
+      "diff_spans": ["0x020042..0x02004c", "0x0201fc..0x0201ff"],
+      "roms": {
+        "eg3vera.2l": {
+          "size": 2097152,
+          "crc32": "64c00ff0",
+          "sha1": "fc7980bc8d98c810aed2eb6b3265d150784dfc15",
+          "sha256": "aeb3dd664c78bd1630cb3c1f9489b958c37cf1cc5d83bc6e00b25ec68b434192",
+          "region": "maincpu:rom",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x000000"
+        },
+        "eg3vera.2p": {
+          "size": 2097152,
+          "crc32": "e722c030",
+          "sha1": "4669a7861c14d97048728989708a0fa3733f83a8",
+          "sha256": "b3691021b16e0eeaa6baa41dccd75b2725ddaa72fb79f6a3f9cfa86adf777ec9",
+          "region": "maincpu:rom",
+          "load_op": "ROM_LOAD16_BYTE",
+          "offset": "0x000001"
+        }
+      }
+    }
+  },
+  "archives": {
+    "ALLBIN": {
+      "mainrom_table_off": "0x14078c",
+      "ram_table_addr": "0x8012878c",
+      "count": 403,
+      "base_id": 0,
+      "region": "bankedroms_logical",
+      "region_base_off": "0x0000000"
+    },
+    "ALLBIN2": {
+      "mainrom_table_off": "0x141424",
+      "ram_table_addr": "0x80129424",
+      "count": 279,
+      "base_id": 10001,
+      "region": "bankedroms_logical",
+      "region_base_off": "0x1000000"
+    },
+    "ALLBINP": {
+      "mainrom_table_off": "0x141cdc",
+      "ram_table_addr": "0x80129cdc",
+      "count": 18,
+      "base_id": 20001,
+      "region": "mainrom",
+      "region_base_off": "0x01a0000"
+    }
+  },
+  "psx_us_reference": {
+    "serial": "SLUS-00809",
+    "allbin_lba": 1212,
+    "allbin_sectors": 9848,
+    "allbin_bytes": 20168704,
+    "allbin_sha256": "9ce305ab267febe1c2062a1504c336e1c7fc273440e4297e6a372c98fdbd32e4",
+    "ez00_toc_file_off": "0xd6398",
+    "ez00_toc_ram_addr": "0x800e5b98",
+    "ez00_toc_count": 583,
+    "ez00_rob_table_file_off": "0xd7750",
+    "ez00_rob_table_ram_addr": "0x800e6f50",
+    "arcade_rob_table_rom_off": "0x142740",
+    "arcade_rob_table_ram_addr": "0x8012a740",
+    "ez00_vram_2mb_guards": {
+      "load_image_y_clamp": "0x8001b7bc",
+      "move_image_y_clamp": "0x8001b7f0",
+      "tpage_bit11_branch": "0x8001e384",
+      "graph_type_gp_off": "0x2384",
+      "default_variant_gp_off": "0x0047",
+      "default_variant_ram_addr": "0x800f3fef"
+    }
+  },
+  "shared_fighters": [
+    {
+      "char_id": 1,
+      "name": "Han Daehan",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10007, "v1": 10008, "v2": 10009}, "psx": {"v0": 125, "v1": 126, "v2": 127}},
+        "c1": {"arcade": {"v0": 10010, "v1": 10011, "v2": 10012}, "psx": {"v0": 128, "v1": 129, "v2": 130}}
+      }
+    },
+    {
+      "char_id": 2,
+      "name": "Godhand (Ken Mishima)",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10013, "v1": 10014, "v2": 10015}, "psx": {"v0": 131, "v1": 132, "v2": 133}},
+        "c1": {"arcade": {"v0": 10016, "v1": 10017, "v2": 10018}, "psx": {"v0": 134, "v1": 135, "v2": 136}}
+      }
+    },
+    {
+      "char_id": 3,
+      "name": "Lee Shuwen",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10019, "v1": 10020, "v2": 10021}, "psx": {"v0": 137, "v1": 138, "v2": 139}},
+        "c1": {"arcade": {"v0": 10022, "v1": 10023, "v2": 10024}, "psx": {"v0": 140, "v1": 141, "v2": 142}}
+      }
+    },
+    {
+      "char_id": 4,
+      "name": "Inoba",
+      "note": "Arcade 0x8012a740 maps C0 to 10028..10030 and C1 to 10025..10027",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10028, "v1": 10029, "v2": 10030}, "psx": {"v0": 143, "v1": 144, "v2": 145}},
+        "c1": {"arcade": {"v0": 10025, "v1": 10026, "v2": 10027}, "psx": {"v0": 146, "v1": 147, "v2": 148}}
+      }
+    },
+    {
+      "char_id": 5,
+      "name": "Ch05 (Non-selectable skull/beast slot)",
+      "note": "PSX_152/153 already retain raw 2nd-MB VRAM Arcade ROBTEX coordinates",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10031, "v1": 10032, "v2": 10033}, "psx": {"v0": 149, "v1": 150, "v2": 151}},
+        "c1": {"arcade": {"v0": 10034, "v1": 10035, "v2": 10036}, "psx": {"v0": 152, "v1": 153, "v2": 154}}
+      }
+    },
+    {
+      "char_id": 6,
+      "name": "Sasuke",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10037, "v1": 10038, "v2": 10039}, "psx": {"v0": 155, "v1": 156, "v2": 157}},
+        "c1": {"arcade": {"v0": 10040, "v1": 10041, "v2": 10042}, "psx": {"v0": 158, "v1": 159, "v2": 160}}
+      }
+    },
+    {
+      "char_id": 7,
+      "name": "Prince Doza",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10043, "v1": 10044, "v2": 10045}, "psx": {"v0": 161, "v1": 162, "v2": 163}},
+        "c1": {"arcade": {"v0": 10046, "v1": 10047, "v2": 10048}, "psx": {"v0": 164, "v1": 165, "v2": 166}}
+      }
+    },
+    {
+      "char_id": 8,
+      "name": "Yoko Kishibojin",
+      "note": "Arcade 0x8012a740 maps C0 to 10052..10054 and C1 to 10049..10051",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10052, "v1": 10053, "v2": 10054}, "psx": {"v0": 167, "v1": 168, "v2": 169}},
+        "c1": {"arcade": {"v0": 10049, "v1": 10050, "v2": 10051}, "psx": {"v0": 170, "v1": 171, "v2": 172}}
+      }
+    },
+    {
+      "char_id": 9,
+      "name": "Jo (Wolf Girl)",
+      "note": "PSX V1 (1516p/1558p) exceeds Arcade V1 (1263p/1292p); Arcade V2 (1641p/1658p) exceeds both",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10055, "v1": 10056, "v2": 10057}, "psx": {"v0": 173, "v1": 174, "v2": 175}},
+        "c1": {"arcade": {"v0": 10058, "v1": 10059, "v2": 10060}, "psx": {"v0": 176, "v1": 177, "v2": 178}}
+      }
+    },
+    {
+      "char_id": 10,
+      "name": "Cloud Strife",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10061, "v1": 10062, "v2": 10063}, "psx": {"v0": 179, "v1": 180, "v2": 181}},
+        "c1": {"arcade": {"v0": 10064, "v1": 10065, "v2": 10066}, "psx": {"v0": 182, "v1": 183, "v2": 184}}
+      }
+    },
+    {
+      "char_id": 11,
+      "name": "Tifa Lockhart",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10067, "v1": 10068, "v2": 10069}, "psx": {"v0": 185, "v1": 186, "v2": 187}},
+        "c1": {"arcade": {"v0": 10070, "v1": 10071, "v2": 10072}, "psx": {"v0": 188, "v1": 189, "v2": 190}}
+      }
+    },
+    {
+      "char_id": 12,
+      "name": "Django",
+      "costumes": {
+        "c0": {"arcade": {"v0": 10073, "v1": 10074, "v2": 10075}, "psx": {"v0": 191, "v1": 192, "v2": 193}},
+        "c1": {"arcade": {"v0": 10076, "v1": 10077, "v2": 10078}, "psx": {"v0": 194, "v1": 195, "v2": 196}}
+      }
+    }
+  ],
+  "psx_exclusive_fighters_preserved": [
+    {"char_id": 13, "name": "Sephiroth", "psx_ids": [197, 198, 199, 200, 201, 202], "preserve_untouched": true},
+    {"char_id": 14, "name": "Koji Masuda", "psx_ids": [203, 204, 205, 206, 207, 208], "preserve_untouched": true},
+    {"char_id": 15, "name": "Clair Andrews", "psx_ids": [209, 210, 211, 212, 213, 214], "preserve_untouched": true},
+    {"char_id": 16, "name": "Yuffie Kisaragi", "psx_ids": [215, 216, 217, 218, 219, 220], "preserve_untouched": true},
+    {"char_id": 17, "name": "Vincent Valentine", "psx_ids": [221, 222, 223, 224, 225, 226], "preserve_untouched": true},
+    {"char_id": 18, "name": "Yoko (PSX 3rd Costume)", "psx_ids": [227, 228, 229, 230, 231, 232], "preserve_untouched": true},
+    {"char_id": 19, "name": "Zack Fair", "psx_ids": [233, 234, 235, 236, 237, 238], "preserve_untouched": true},
+    {"char_id": 20, "name": "Tifa (PSX 3rd Costume)", "psx_ids": [239, 240, 241, 242, 243, 244], "preserve_untouched": true},
+    {"char_id": 21, "name": "Cloud (PSX 3rd Costume)", "psx_ids": [245, 246, 247, 248, 249, 250], "preserve_untouched": true},
+    {"char_id": 22, "name": "Han (PSX 3rd Costume)", "psx_ids": [251, 252, 253, 254, 255, 256], "preserve_untouched": true},
+    {"char_id": 23, "name": "Godhand/Koji (PSX 3rd Costume)", "psx_ids": [257, 258, 259, 260, 261, 262], "preserve_untouched": true},
+    {"char_id": 24, "name": "Jo (PSX 3rd Costume)", "psx_ids": [263, 264, 265, 266, 267, 268], "preserve_untouched": true}
+  ],
+  "shared_stages": {
+    "arcade_range": [10124, 10158],
+    "psx_range": [334, 368],
+    "psx_exclusive_ids": [369],
+    "splicable_stages": [
+      {"index": 1,  "psx_id": 335, "arcade_id": 10125, "splice_subfiles": [11, 12], "added_polys": 216, "psx_polys": 671, "patched_polys": 887},
+      {"index": 2,  "psx_id": 336, "arcade_id": 10126, "splice_subfiles": [4, 5, 7, 8, 9, 10, 11], "added_polys": 145, "psx_polys": 285, "patched_polys": 430},
+      {"index": 6,  "psx_id": 340, "arcade_id": 10130, "splice_subfiles": [4, 5, 6, 7], "added_polys": 460, "psx_polys": 205, "patched_polys": 665},
+      {"index": 8,  "psx_id": 342, "arcade_id": 10132, "splice_subfiles": [5], "added_polys": 26, "psx_polys": 241, "patched_polys": 267},
+      {"index": 14, "psx_id": 348, "arcade_id": 10138, "splice_subfiles": [1, 12], "added_polys": 141, "psx_polys": 275, "patched_polys": 416},
+      {"index": 18, "psx_id": 352, "arcade_id": 10142, "splice_subfiles": [4, 5, 6, 7, 8, 9, 10, 11], "added_polys": 366, "psx_polys": 384, "patched_polys": 750},
+      {"index": 22, "psx_id": 356, "arcade_id": 10146, "splice_subfiles": [4, 5, 7, 8, 9, 10, 11], "added_polys": 133, "psx_polys": 365, "patched_polys": 498},
+      {"index": 27, "psx_id": 361, "arcade_id": 10151, "splice_subfiles": [5], "added_polys": 26, "psx_polys": 317, "patched_polys": 343},
+      {"index": 30, "psx_id": 364, "arcade_id": 10154, "splice_subfiles": [1], "added_polys": 53, "psx_polys": 326, "patched_polys": 379},
+      {"index": 31, "psx_id": 365, "arcade_id": 10155, "splice_subfiles": [1], "added_polys": 95, "psx_polys": 371, "patched_polys": 466},
+      {"index": 33, "psx_id": 367, "arcade_id": 10157, "splice_subfiles": [4, 5, 6, 7, 8, 9, 10, 11], "added_polys": 366, "psx_polys": 349, "patched_polys": 715}
+    ],
+    "total_splicable_packs": 11,
+    "total_spliced_submeshes": 42,
+    "total_added_polys": 2027
+  }
+}
