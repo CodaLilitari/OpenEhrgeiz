@@ -74,6 +74,8 @@ Run `ehrgeiz-fighter --versus --roster` to print the list without opening a disc
 
 Run `ehrgeiz-fighter --versus --disc US.bin --check` for all 1,936 ordered outfit pairs, including mirrors. The [test](../src/versus/main.c) cycles through the real selector and runs seeded CPU matches with pause, score and rematch. For each outfit it also checks both previews through tick 360, runs to opposite ropes and charges a jump on each side. It checks the projected fighter vertices against the screen edges and HUD during those exercises and every 96 ticks in the CPU matches. Rebuild with `--test-controls` to run [keyboard, virtual controller and sound tests](../tests/native_controls.c). They exercise disconnect and reconnect without a physical controller.
 
+For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then pauses and returns to setup. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
+
 For an offline run, add `--headless` to the build command. The resulting `ehrgeiz-fighter-cli` needs no SDL. For example, put these held inputs into `input.txt` outside the checkout.
 
 ~~~text
@@ -125,6 +127,13 @@ Send the three printed `tools/call` parameter objects in order to `openehrgeiz-n
 | ---: | ---: | --- | ---: | ---: | ---: | ---: |
 | 2516 | 1113 | `0x51d6` | 3072 | −224 | 301 | −448 |
 | 2533 | 1130 | `0x6b85` | 809 | −20 | 34 | 0 |
+
+Two more cases isolate the turns at the ropes. Use the same command above with the following arguments. Compare the first player's `look_z`, `look_y` and `twist` in the `step` response, in units of 1/4096 of a turn.
+
+| Replay arguments | Native tick | Look Z | Look Y | Torso twist |
+| --- | ---: | ---: | ---: | ---: |
+| `--case run --mcp-at 1617` | 196 | 704 | 198 | 512 |
+| `--case guard --mcp-at 2289` | 868 | 768 | 131 | 133 |
 
 For direct testing without Python, run `--versus --disc US.bin --agent` in a scratch directory. Read one JSON state on startup. Each subsequent line can be `STATE`, `STEP ticks mask1 mask2`, `POSE`, `SHOT` or `STOP`. Use the decimal masks above. `SHOT` requires a fresh `agent.ppm`. The [test](../tests/test_native_fighter.py) compares the scripted match, [stdio controls](../src/versus/agent.c) and MCP session on the same input.
 

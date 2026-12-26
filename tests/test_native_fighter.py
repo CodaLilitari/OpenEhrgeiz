@@ -224,6 +224,21 @@ class NativeFighter(unittest.TestCase):
         self.assertTrue(base64.b64decode(replies[9]["content"][1]["data"]).startswith(b"\x89PNG\r\n"))
         self.assertFalse(data(12)["running"])
 
+        # Independent US EZ00 checkpoints. At the ropes the old tracking
+        # camera got the head angle wrong in run and the twist sign wrong in guard.
+        for case, tick, frame, angles in (("run", 1617, 196, (704, 198, 512)),
+                                          ("guard", 2289, 868, (768, 131, 133))):
+            with self.subTest(case=case, tick=tick):
+                replay = check_versus.mcp_replay(case, tick)
+                replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in replay] +
+                                 [("stop", {})])
+                self.assertFalse(any(r["isError"] for r in replies))
+                self.assertEqual(data(1)["frame"], frame)
+                self.assertEqual(data(2)["ticks"], frame)
+                koji = data(1)["players"][0]
+                self.assertEqual(koji["record"], 204)
+                self.assertEqual((koji["look_z"], koji["look_y"], koji["twist"]), angles)
+
         # A specific half-turn that used to twist the upper body the wrong way.
         # US EZ00 observer ticks 2516 and 2533, including the turn into the kick.
         replay = check_versus.mcp_replay("django-guard", 2516)

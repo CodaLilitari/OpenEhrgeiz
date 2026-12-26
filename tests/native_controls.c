@@ -1,4 +1,5 @@
-/* Input regression test. No game data, display or physical pads needed.
+/* Input regression test. No display or physical pads needed. The optional
+ * EHR_FIGHTER_DISC exercise also drives the real selector into a fight.
  * Copyright 2026 Andrei Kiralv. See NOTICE. */
 #include "versus/controls.h"
 #include "versus/sound.h"
@@ -44,6 +45,69 @@ static void check(unsigned a, unsigned b) {
     control_sample(&c,&g,m);
     if (m[0]!=a || m[1]!=b) fprintf(stderr,"got %u %u, expected %u %u\n",m[0],m[1],a,b);
     REQUIRE(m[0]==a && m[1]==b);
+}
+
+static void tap(SDL_Scancode k) {
+    key(k,true);
+    key(k,false);
+}
+
+static void press(SDL_Joystick *pad, SDL_GamepadButton b) {
+    REQUIRE(SDL_SetJoystickVirtualButton(pad,b,true));
+    pump();
+    REQUIRE(SDL_SetJoystickVirtualButton(pad,b,false));
+    pump();
+}
+
+static void selector(const char *path) {
+    viewer_disc *disc=viewer_open_image(path);
+    match_options options={.record={204,204},.mode=LOCAL,.single_pad=1,.wins=1};
+    REQUIRE(disc && match_init(&g,disc,&options));
+    c.focused=true;
+    SDL_JoystickID id=attach();
+    pump();
+    REQUIRE(g.pads==1 && SDL_GetGamepadID(c.pad[0])==id);
+    SDL_Joystick *pad=SDL_GetGamepadJoystick(c.pad[0]);
+
+    /* Start on Koji and wrap back to him. Use the keyboard on the
+     * first row and the single controller assigned to P2 on the second. */
+    tap(SDL_SCANCODE_DOWN);
+    tap(SDL_SCANCODE_DOWN);
+    for (unsigned side=0; side<2; ++side) {
+        if (side) press(pad,SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+        REQUIRE(g.selection==ONE+side);
+        for (unsigned i=1; i<=44; ++i) {
+            const ehr_outfit *next=ehr_outfit_at(i%44);
+            REQUIRE(next);
+            if (side) press(pad,next->variant ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+            else tap(next->variant ? SDL_SCANCODE_RETURN : SDL_SCANCODE_RIGHT);
+            REQUIRE(g.screen==SETUP && g.options.record[side]==next->record);
+            REQUIRE(g.duel.player[side].costume->mesh.record==next->record);
+            REQUIRE(match_tick(&g,0,0));
+        }
+    }
+    for (unsigned i=TWO; i<BEGIN; ++i) press(pad,SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    REQUIRE(g.selection==BEGIN);
+    press(pad,SDL_GAMEPAD_BUTTON_SOUTH);
+    REQUIRE(g.screen==READY);
+    for (unsigned i=0; i<120 && g.screen==READY; ++i) REQUIRE(match_tick(&g,0,0));
+    REQUIRE(g.screen==PLAYING);
+    tap(SDL_SCANCODE_A);
+    press(pad,SDL_GAMEPAD_BUTTON_SOUTH);
+    unsigned held[2];
+    control_sample(&c,&g,held);
+    REQUIRE(match_tick(&g,held[0],held[1]));
+    REQUIRE(g.duel.player[0].pressed==EHR_HIGH && g.duel.player[1].pressed==EHR_LOW);
+    REQUIRE(g.stats[0].swings==1 && g.stats[1].swings==1);
+    press(pad,SDL_GAMEPAD_BUTTON_START);
+    REQUIRE(g.screen==PAUSE);
+    press(pad,SDL_GAMEPAD_BUTTON_EAST);
+    REQUIRE(g.screen==SETUP);
+    control_end(&c);
+    REQUIRE(SDL_DetachVirtualJoystick(id));
+    match_release(&g);
+    free(disc);
+    puts("44 outfits per player, mixed keyboard and pad attacks, pause and return to setup passed.");
 }
 
 int main(void) {
@@ -115,6 +179,9 @@ int main(void) {
     check(0,EHR_UP);
     control_end(&c);
     REQUIRE(SDL_DetachVirtualJoystick(third) && SDL_DetachVirtualJoystick(second));
+
+    const char *disc=SDL_getenv("EHR_FIGHTER_DISC");
+    if (disc && *disc) selector(disc);
 
     sound s={0};
     sound_begin(&s);
