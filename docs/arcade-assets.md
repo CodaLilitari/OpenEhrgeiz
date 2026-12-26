@@ -36,7 +36,7 @@ The disc carries six `BGM` and two `RPG` XA files. The [audio builder](../tools/
 | **Keep PSX arrangements** (default) | `--music mixed` | Arcade replacements for 27 arcade-mix slots, disc playback for the 13 arrangements |
 | **Arcade mixes** | `--music arcade` | Arcade replacements for all 40 mapped slots |
 
-Eight other `BGM` channel positions and both `RPG` files stay out of the replacement table. **F7** changes between replacement and disc playback during a mapped fight track. The [runtime](https://github.com/CodaLilitari/psyq-recomp/blob/fcb83a3f6cc93c8d03835e9299795683ac83485f/runtime/audio_pack.c) tracks playback position and shares the switch between threads. An unmapped channel or a launch without replacement music gives F7 nothing to change.
+Eight other `BGM` channel positions and both `RPG` files stay out of the replacement table. **F7** changes between replacement and disc playback during a mapped fight track. The [runtime](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/runtime/audio_pack.c) tracks playback position and shares the switch between threads. An unmapped channel or a launch without replacement music gives F7 nothing to change.
 
 **Voices and effects** supplies 131 mapped samples from the board. The builder leaves voice banks 2, 5, 10 and 13–16 outside its replacement list. The [C352 mixer and Quattro sequencer](../src/arcade/c352_quattro.c) handle 32 voices, interpolate with a widened product and output 44.1 kHz stereo. Enhanced PSX prepares sounds locally. The System 12 program drives sound live through the [board interface](../src/arcade/s12_glue.c).
 

@@ -1,0 +1,599 @@
+{
+  "package_run": "https://github.com/CodaLilitari/OpenEhrgeiz/actions/runs/51930118921",
+  "package_commit": "01b18b814e8865ed6767ea8dd30a98457ee9c191",
+  "toolkit_commit": "9768e420671e3415d8ab076cc3177f7234740beb",
+  "packages": {
+    "OpenEhrgeiz-US-win64.zip": "688869655e4b20ca07a33f784e968af5ab8f8e801ead860c8be35a512d497657",
+    "OpenEhrgeiz-US-linux-x64.tar.gz": "8aadc3a4db7f057948c82cbcceb02b29b42fabef4944961c8adb0ac7bf289146"
+  },
+  "verified_extracted_files": {
+    "OpenEhrgeiz-US-win64.zip": 460,
+    "OpenEhrgeiz-US-linux-x64.tar.gz": 721
+  },
+  "test_suites": {
+    "OpenEhrgeiz win": {
+      "total": 78,
+      "skipped": 0
+    },
+    "OpenEhrgeiz linux": {
+      "total": 78,
+      "skipped": 0
+    },
+    "psyq-recomp win": {
+      "total": 278,
+      "skipped": 61
+    },
+    "psyq-recomp linux": {
+      "total": 278,
+      "skipped": 2
+    }
+  },
+  "playstation": {
+    "pinned_headless": 11,
+    "installed_cases_per_system": 10,
+    "installed_boot_handoff_frames": 3
+  },
+  "upgrade_from_v050": {
+    "systems": [
+      "Windows x64",
+      "Linux x64"
+    ],
+    "rebuild_input": "Cached US disc, then the World archive, then original console play",
+    "intro_frames": 900,
+    "intro_cycles": 509565586,
+    "xa_sectors": 67,
+    "previous_preferences": [
+      "mixed",
+      "wasd",
+      "offline",
+      "enhanced",
+      "psx",
+      "1",
+      "0",
+      "1",
+      "1",
+      "0"
+    ],
+    "fighter_switches_retained": [
+      true,
+      false
+    ],
+    "card_slots_verified": 2,
+    "card_source": "top00-save-1500"
+  },
+  "offline_agent": {
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "replies_per_platform": 60,
+    "protocol": "2025-11-25",
+    "matched_states_and_pngs": {
+      "enhanced": {
+        "frame": 1600,
+        "cycles": 905932881,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "7ccd8f83f386fb145990b3d5de7fcd42d86a9f8b76749569cc796fd021be7c10"
+      },
+      "arcade": {
+        "frame": 7,
+        "cycles": 3914158,
+        "width": 256,
+        "height": 240,
+        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655"
+      },
+      "arcade-us": {
+        "frame": 7,
+        "cycles": 3914158,
+        "width": 256,
+        "height": 240,
+        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655"
+      },
+      "arcade-fight": {
+        "frame": 2580,
+        "cycles": 1460847104,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "3aac977b9111c9102df0cb17c40f63aee04f1f9f56253e1a901829d99ce4f7ee"
+      },
+      "arcade-us-fight": {
+        "frame": 2580,
+        "cycles": 1460847105,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "829aab0891147e2b65a58a85f0b8c10d158c535b32bffd733fde8c97361cb9ba"
+      },
+      "first": {
+        "frame": 7,
+        "cycles": 3914196,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "ad7ce280645a904ef8d019087a0e82e0b1200e22f731afb72ed8a3e8c3f9aad2"
+      },
+      "intro": {
+        "frame": 900,
+        "cycles": 509565586,
+        "width": 320,
+        "height": 240,
+        "frame_sha256": "9e41938a82adffd6c4678112b9eb9114de57e9f8e798c36900b09797cea48355"
+      },
+      "menu": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1ebaf0a5e4bb38818579b0f0cbd7b336406b83b23bbfe7dc8d1f313ce4be340d"
+      },
+      "select": {
+        "frame": 700,
+        "cycles": 396317781,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "41f6fca91f8bdabfcea7a6e77116f15ab6bd16a1036f182acc60f00261587d32"
+      },
+      "fight": {
+        "frame": 1600,
+        "cycles": 905932881,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "2d0ee583596cf4c3ee3bd6ecf56eeb282caa3947785bf5f919d268734c56f733"
+      },
+      "dungeon": {
+        "frame": 2500,
+        "cycles": 1415547981,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1191b1344348e1407451cc1df1391f60f63fa8232bd7280d2acbf3cfd64d473a"
+      },
+      "beach": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "3a0e67be6926fb228ddf2c874488c523f9bf97f9e72f44789f6e7184b76c461d"
+      },
+      "panel": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1130303cbe3ab7d7bed944ddc4d29523ba82d03b58805189e9b88a004506879c"
+      }
+    }
+  },
+  "netplay": {
+    "transport": "Local UDP forwarded over stdio between Windows and WSL. Relay pairs ran on the same OS.",
+    "input_delay": 4,
+    "checkpoint_interval": 30,
+    "matched": {
+      "psx": {
+        "frames": 1560,
+        "matching_checkpoints": 52,
+        "frame_sha256": "ab358a602124a507e0c0d16d466a24cad54f7817523c964cce950043c7a817a4",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "linux"
+      },
+      "eg2": {
+        "frames": 2750,
+        "matching_checkpoints": 91,
+        "frame_sha256": "d7875b5f9f136751034b0369400dbf79877f49e7e06a316e7aa5e4bd6b879655",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "windows"
+      },
+      "eg3": {
+        "frames": 2750,
+        "matching_checkpoints": 91,
+        "frame_sha256": "f0bf8a0403ce7db0159247f478c04160d18d260d2a429f2eff1b0531769dd037",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "linux"
+      }
+    },
+    "mixed_revisions_rejected_before_first_frame": [
+      "Windows",
+      "Linux"
+    ]
+  },
+  "enhanced_audio": {
+    "player": "Linux headless, independent reference build",
+    "frames": 1560,
+    "rate_hz": 44100,
+    "sample_format": "signed 16-bit stereo",
+    "rms_method": "rounded to nearest integer",
+    "inputs": [
+      "runs/online-p1.txt",
+      "runs/online-p2.txt"
+    ],
+    "modes": {
+      "mix": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "9fee351742584f98c9836e7db84e56f0f18cc22eb140cab547fbc5c7d26aa08b",
+        "rms_s16": 7017,
+        "full_scale_values": 16749,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 256,
+        "voice_and_effect_hits": 8
+      },
+      "music": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "da49df73db87d52e3324d8ef0fe28723925d19a999b676c3a4bce78c0c88f724",
+        "rms_s16": 6609,
+        "full_scale_values": 16466,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 256,
+        "voice_and_effect_hits": 0
+      },
+      "psx": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "9cad09ac9a4e78b48a3c60d0c1f4a2a6ca3fa199017eb571ef6a4d506a0cae71",
+        "rms_s16": 7002,
+        "full_scale_values": 16887,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 0
+      },
+      "sfx": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "ad16577f838b71e657b22d48466628aa3280964a9000a798d58ed2d60dfa0ce9",
+        "rms_s16": 7377,
+        "full_scale_values": 17180,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 8
+      },
+      "stock": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "d3cf5095fe30eeadc34b0a3e70af6e29f1271fbf9b5bf4a75a9542ecf75c408a",
+        "rms_s16": 6943,
+        "full_scale_values": 16392,
+        "frame_sha256": "ab358a602124a507e0c0d16d466a24cad54f7817523c964cce950043c7a817a4",
+        "disc_xa_sectors": 259,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 0
+      }
+    }
+  },
+  "enhanced_frame": {
+    "player": "Linux SDL3 GPU Vulkan",
+    "scale": 2,
+    "frame": 1480,
+    "texture_count": 226,
+    "hd_triangle_hits": 7622,
+    "stage_entry": 336,
+    "fighter_entry": 180,
+    "frame_sha256": "797d5f0860289c6c5e43295beab783ae65c48cbfc9e60d4dc82496e9058cb422"
+  },
+  "presentation": {
+    "options": [
+      "Fighter detail",
+      "Smooth fighters"
+    ],
+    "default": [
+      false,
+      false
+    ],
+    "windows_guard": {
+      "frame": 1500,
+      "renderer": "Direct3D 12",
+      "scale": 2,
+      "details": "All 44 on/off captures match v0.5.0-checks.json presentation.windows_guard by SHA-256.",
+      "selected_outfits": 14,
+      "unchanged_outfits": 8,
+      "changed_pixels_in_top_192_rows": 0,
+      "changed_pixels_in_right_half": 0
+    },
+    "koji_switches": {
+      "detail": {
+        "changed_pixels": 38105,
+        "sha256": "b5716d569bc437c4e1f27ddedbb86e8249529886b07350a1935d65a79778cd9b"
+      },
+      "smooth": {
+        "changed_pixels": 19677,
+        "sha256": "209cb477cda72b176489c96d3729a6f4b9947ca5d07ff452d932464c88e50054"
+      },
+      "both": {
+        "changed_pixels": 38262,
+        "sha256": "2dfe4c3023be3c1d591f8d58e6fb19570fdca3e72cf9d00a09898443b68529be"
+      }
+    },
+    "koji_player_two": {
+      "costume": 2,
+      "changed_pixels": 40359,
+      "left_half_changed_pixels": 0
+    },
+    "koji_motion": {
+      "renderer": "Direct3D 12",
+      "mode": "Enhanced PSX, Koji versus Cloud. Both switches off and both on. Twelve images checked against the previous capture.",
+      "samples": [
+        {
+          "frame": 1559,
+          "before": "9244c05a14717acce096af487cb58c12cb4dbb8191b7bfb6c219907f8e73531c",
+          "after": "6c8913636e62e601d8ce7c04b264a2270a53c166d0353ecf31e4113af06fb31d",
+          "changed_pixels": 41885
+        },
+        {
+          "frame": 1582,
+          "before": "5fc5ca4171ec5961a088d591ca8af702cfc9f4cd6b87e0f2a8094d47d4bd320c",
+          "after": "17f13481787f903e60f2875863f7c48a66fad031dc324076ef9b09bb67963716",
+          "changed_pixels": 42267
+        },
+        {
+          "frame": 1598,
+          "before": "8c709a72eb9fe7afb94463ab3d714c2dc8c1786a30bbb50c89b3207dad4ff877",
+          "after": "ed1e45d7e1cfb197ff35c3e39a697590f1e70cd8303e942b50a9b81379cbf5a1",
+          "changed_pixels": 45243
+        },
+        {
+          "frame": 1615,
+          "before": "5d8db0b2eb9f150279a57c07a6f6af4ec464900494f5013d3cdb242339866bd2",
+          "after": "e2c63df4c68bfcd1dc5baa65bf81942532715bb63a95aa6d3464df3158457e49",
+          "changed_pixels": 38037
+        },
+        {
+          "frame": 1632,
+          "before": "e392339d02b91901d7fcb2ba8786cfc9cb43644e87155f683f7cef1a4370a32e",
+          "after": "ffe90b7d380c8154b365d91b5e95cdd4adf0711ba4799c5f2d1ed5f5ef4e7e1c",
+          "changed_pixels": 31146
+        },
+        {
+          "frame": 1649,
+          "before": "90bc59eed10a32e085d2ae8b3b278caff5c29b4e53728b2375c2b1faf2bd8d38",
+          "after": "7ce2caae4b0202a4fa65c538a6b7e5455ceb3d962614e8228241fa4eb3b30286",
+          "changed_pixels": 33345
+        }
+      ]
+    },
+    "linux_vulkan": [
+      {
+        "name": "Sephiroth",
+        "frame": 1480,
+        "before_ppm_sha256": "797d5f0860289c6c5e43295beab783ae65c48cbfc9e60d4dc82496e9058cb422",
+        "after_ppm_sha256": "ff17b5714a02609c52073d9ffcf3684fb6b98df7cb847f8b526ddd848ad59985"
+      },
+      {
+        "name": "Zack Fair",
+        "frame": 1500,
+        "before_ppm_sha256": "546910cbd252ba259cdc4edf658e7bd665d413d7cc5f3ffb124c27cd3c1b331e",
+        "after_ppm_sha256": "224c97cd089af0122609e5a53fd6b6f691edf534c694cbefbba444cf03e97b17"
+      },
+      {
+        "name": "Koji Masuda",
+        "frame": 1500,
+        "before_ppm_sha256": "71e3f58debc0865ba9709bfb7491a9611b0d75749c6a0c4c6f28609d80bd3ef6",
+        "after_ppm_sha256": "94918a0da70387333af1a37917a4d5f78f4befdd1c31bcaebd9014c8e2566ad9"
+      },
+      {
+        "name": "Yuffie Kisaragi",
+        "frame": 1500,
+        "before_ppm_sha256": "df82462a365e5c52e439bafb5e7c91eef892aac4e648c339fa560901292e4eb3",
+        "after_ppm_sha256": "df82462a365e5c52e439bafb5e7c91eef892aac4e648c339fa560901292e4eb3"
+      }
+    ],
+    "linux_check": "All eight comparison frames match v0.5.0-checks.json by SHA-256.",
+    "matched_gallery_sha256": {
+      "fighter-zack-before.png": "3cb95c10d4b9e5002c2d90da6021a26d8b0cfb4dc4baf4e6b504051d8a9dad17",
+      "fighter-zack-after.png": "9711068f4d7358fb416024a5c085fb10e8e77dd9d0416d8b38d0b6a1fd76df4b",
+      "fighter-koji-before.png": "d154b3b830c6e3496aaf9835fbda7148587d36f03eb6ce573ccbf364955aac9a",
+      "fighter-koji-after.png": "974a592d3a19b123f024f33165b9580c78627b6538332f3d54a78b62033a0781",
+      "fighter-sephiroth-before.png": "f0b1e04e4473c40e6d07e3ba7dcad9de6dcff79eccc6225ae773e631b60fc7d1",
+      "fighter-sephiroth-after.png": "d51eda87c301b091dd8c38419cfcc1d302ae90c0a0513fc128331fe0769bad2c"
+    }
+  },
+  "native_fighter": {
+    "viewer": {
+      "source": "tools/build_viewer.py",
+      "packaged_program": "app/engine/ehrgeiz-fighter",
+      "windows_sha256": "d87100da654803f3d8e087cf902c1c1aec84c6d5028b453bdd696cc9d01f9d6c",
+      "linux_sha256": "6b895bf1a0a6d7e82e53bf9a4ca063029ec7e0966c63f72e08cf96d8f89e81c7",
+      "disc_id": "SLUS-00809",
+      "standalone_inputs": [
+        "Raw BIN",
+        "Adjacent one-track CUE",
+        "2048-byte sector subset through the required data"
+      ],
+      "costume_records": [
+        204,
+        207
+      ],
+      "bind_vectors": 38,
+      "bone_indices": 25,
+      "vertices": 347,
+      "triangles": 634,
+      "koji_clips": 245,
+      "shared_clips": 918,
+      "skipped_other_shared_layouts": 30,
+      "posed_ticks_per_outfit": 77742,
+      "sequence_frames_per_outfit": 120
+    },
+    "reference": {
+      "command": "tools/check_fighter.py",
+      "platforms": [
+        "Windows x64",
+        "Linux x64"
+      ],
+      "motion_banks": 33,
+      "clips": 3797,
+      "ticks": 287031,
+      "keys": 914580,
+      "external_streams": 757,
+      "matching_signed_channel_values": 20498471,
+      "channel_sha256": "5ce39cadb5d0864b06019bb860daecd9e324dee2a83639c3f939dcd0104fb029",
+      "first_frame": 1559,
+      "last_frame": 1649,
+      "geometry_inputs": "Observed actor placement, facing, look, twist, camera and push. The native reader supplies its own targets and transforms.",
+      "costumes": {
+        "1": {
+          "vertices_per_frame": 347,
+          "matching_vertices": 31577,
+          "xyz_sha256": "bc6f4f860855f37f52f2069b3219d57e489bdb135c4cd4c2492f24072fb0f924"
+        },
+        "2": {
+          "vertices_per_frame": 347,
+          "matching_vertices": 31577,
+          "xyz_sha256": "344f93d3bc0f56fe449176b5cc8af64dfeaa348b763936779e8e6950844a41fe"
+        }
+      }
+    },
+    "frames": {
+      "width": 1280,
+      "height": 720,
+      "scale": 2,
+      "matched": {
+        "native-koji": {
+          "flags": "--clip 1 --tick 13 --yaw 158 --pitch 5 --zoom 1.18",
+          "windows_linux_ppm_sha256": "34623ef765f26eaa70c4c06710619f325a49fd12ef87f097ddf354d7e72030a3",
+          "png_sha256": "7c5084342701a902f8e1c87b32f8e0055c75775830c9cceb7b2b92a5405fd8c0"
+        },
+        "native-bind": {
+          "flags": "--bind --bones",
+          "windows_linux_ppm_sha256": "6c0a1eab58063a4ed856303b89a4fea03ea1c8af9b2028aa0df5fe1db466a378",
+          "png_sha256": "9147a6748e88d739c6294f57525e85bdeb23e6935f4c0678be684d71dc7ab9fd"
+        },
+        "native-kick": {
+          "flags": "--costume 2 --clip 4 --tick 15 --yaw -14 --bones --zoom 1.1",
+          "windows_linux_ppm_sha256": "375e7ae519c14e2fa6f78741cf9c16171350bd9d63674c28af90ebb56d8e8bd0",
+          "png_sha256": "94af0096e8c533154f4cad92031fc20318e9eb53ea77c5180a6eab12076f84e4"
+        }
+      }
+    },
+    "isolated_build": {
+      "build": "tools/build_viewer.py, with and without --headless",
+      "platforms": [
+        "Windows x64",
+        "Linux x64"
+      ],
+      "source": "Viewer and engine sources plus build helpers, camera probe, documentation and notices. No submodule, game build or generated translation.",
+      "matched_checks": [
+        "Full --check output from both headless builds",
+        "All three PPM files listed in frames.matched from each of the four builds"
+      ],
+      "sdl3_sessions": "Eight frames each of sequence, second costume with joints in bind view and shared motion with orbit, using the SDL dummy driver."
+    },
+    "framing": {
+      "command": "tools/check_framing.py",
+      "width": 480,
+      "height": 270,
+      "zoom": 1,
+      "renders_per_platform": 174350,
+      "method": "All compatible ticks. Six additional azimuths and both tilt stops at each midpoint. Nine views of the neutral pose and 120 frames of the loop. Require fighter pixels and every vertex inside the image.",
+      "outfits_by_platform": {
+        "windows": {
+          "1": {
+            "clips": {
+              "renders": 77742,
+              "fewest_visible_pixels": 413,
+              "horizontal_margin_px": 84.313,
+              "vertical_margin_px": 28.791
+            },
+            "angles": {
+              "renders": 9304,
+              "fewest_visible_pixels": 190,
+              "horizontal_margin_px": 86.255,
+              "vertical_margin_px": 26.256
+            },
+            "bind and sequence": {
+              "renders": 129,
+              "fewest_visible_pixels": 4090,
+              "horizontal_margin_px": 135.888,
+              "vertical_margin_px": 32.661
+            }
+          },
+          "2": {
+            "clips": {
+              "renders": 77742,
+              "fewest_visible_pixels": 414,
+              "horizontal_margin_px": 84.313,
+              "vertical_margin_px": 28.791
+            },
+            "angles": {
+              "renders": 9304,
+              "fewest_visible_pixels": 190,
+              "horizontal_margin_px": 86.255,
+              "vertical_margin_px": 26.256
+            },
+            "bind and sequence": {
+              "renders": 129,
+              "fewest_visible_pixels": 4091,
+              "horizontal_margin_px": 135.962,
+              "vertical_margin_px": 32.667
+            }
+          }
+        },
+        "linux": {
+          "1": {
+            "clips": {
+              "renders": 77742,
+              "fewest_visible_pixels": 413,
+              "horizontal_margin_px": 84.313,
+              "vertical_margin_px": 28.791
+            },
+            "angles": {
+              "renders": 9304,
+              "fewest_visible_pixels": 190,
+              "horizontal_margin_px": 86.255,
+              "vertical_margin_px": 26.256
+            },
+            "bind and sequence": {
+              "renders": 129,
+              "fewest_visible_pixels": 4090,
+              "horizontal_margin_px": 135.888,
+              "vertical_margin_px": 32.661
+            }
+          },
+          "2": {
+            "clips": {
+              "renders": 77742,
+              "fewest_visible_pixels": 414,
+              "horizontal_margin_px": 84.313,
+              "vertical_margin_px": 28.791
+            },
+            "angles": {
+              "renders": 9304,
+              "fewest_visible_pixels": 190,
+              "horizontal_margin_px": 86.255,
+              "vertical_margin_px": 26.256
+            },
+            "bind and sequence": {
+              "renders": 129,
+              "fewest_visible_pixels": 4091,
+              "horizontal_margin_px": 135.962,
+              "vertical_margin_px": 32.667
+            }
+          }
+        }
+      }
+    }
+  },
+  "launcher": {
+    "choices": [
+      "PlayStation",
+      "Enhanced PSX",
+      "Arcade World",
+      "Arcade US"
+    ],
+    "fresh_setup_first": {
+      "Windows": "PlayStation",
+      "Linux": "Arcade US"
+    },
+    "reopened_all": true,
+    "previews_per_os": 9,
+    "preinstall_viewer": [
+      "Windows command and argument checks for BIN, CUE and ISO",
+      "Linux GUI launched with and without a selected CUE"
+    ],
+    "offline_cards_unchanged": true
+  },
+  "scope": [
+    "No physical controller tested. Virtual SDL3 controller and keyboard exercised.",
+    "Recorded sound checks use PCM and reports. Listening is separate.",
+    "Local UDP and local relays only.",
+    "Standalone viewer covers both Koji outfits. Full matches still use the translated programs."
+  ]
+}

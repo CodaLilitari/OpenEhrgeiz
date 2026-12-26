@@ -2,7 +2,7 @@
 
 **The finish line is a native engine that plays the complete game using the player's original data.** It must build, boot, load saves, run a match and return to the menu without the recompiler, translated functions, a guest CPU, console device models or a BIOS. Removing those dependencies must leave the US PlayStation content and the two supported arcade revisions playable. Continue to require the appropriate original media.
 
-OpenEhrgeiz uses the staged approach of [OpenOutwars](https://github.com/CodaLilitari/OpenOutwars/blob/e498b9baf2444e191917f211885a1e94cb1f098d/docs/roadmap.md) and [OpenHellbender](https://github.com/CodaLilitari/OpenHellbender/blob/05782621e072119e5e2e2b6997e374b58e171ec5/docs/roadmap.md). A working game provides a reference while individual systems move into portable source. The v0.5.0 player still translates gameplay locally. Its [portable game code](native-port.md) decodes archives and textures and can light and refine posed fighters during play. An independent program reads the game's asset catalogs without the guest runtime.
+OpenEhrgeiz uses the staged approach of [OpenOutwars](https://github.com/CodaLilitari/OpenOutwars/blob/e498b9baf2444e191917f211885a1e94cb1f098d/docs/roadmap.md) and [OpenHellbender](https://github.com/CodaLilitari/OpenHellbender/blob/05782621e072119e5e2e2b6997e374b58e171ec5/docs/roadmap.md). A working game provides a reference while individual systems move into portable source. The v0.6.0 player still translates gameplay locally. Its [portable game code](native-port.md) decodes archives and textures and can light and refine posed fighters during play. An independent program reads the game's asset catalogs without the guest runtime.
 
 ## 0. Preserve a playable reference
 
@@ -18,11 +18,11 @@ Next, map how a confirmed character choice becomes fighter, costume and stage re
 
 ## 2. Replace one system at a time
 
-| System | Evidence in v0.5.0 | Next acceptance check |
+| System | Evidence in v0.6.0 | Next acceptance check |
 | --- | --- | --- |
 | Game data | [Portable directory and PACK views](../src/engine/catalog.h), [DF0B](../src/engine/texture.h), [LZSS](../src/engine/archive.h) and [local geometry index](../src/engine/allbin.h) | Resolve a complete scene from IDs on disc and board media. Match member boundaries, palette and texture data before drawing. |
 | Menu, settings and saves | [Launcher handoffs](../launcher/setup_game.py) preserve the title settings and local cards | Replace the menu state transfer with a typed settings model. Round-trip each card in a copy and compare after reopening in the reference. |
-| Fighter rendering | [Mesh reader](../src/engine/fighter.h) and [pose processing](../src/engine/pose.h) drive [optional GPU enhancements](fighter-detail.md) during local console fights | Read bind and animation data directly, compare transformed positions with recorded poses and draw a complete fighter without observing the guest projection unit. |
+| Fighter rendering | [Mesh reader](../src/engine/fighter.h) and [pose processing](../src/engine/pose.h) drive [optional GPU enhancements](fighter-detail.md) during local console fights. The [native viewer](native-fighter.md) solves and draws both Koji costumes from the disc | Extend the [standalone Koji viewer](native-fighter.md) to a second fighter with a different rig. Match both fighters in one camera, including their positions through contact. |
 | Fighter | [Scripted matches](../runs/online-p1.txt) and the [offline controller](../launcher/agent.json) provide repeatable inputs | Compare spawn, facing, input buffers, move transitions, collision and hit response frame by frame. Extend through round and score rules. |
 | Quest and minigames | Native textures already run in each of these programs | Compare dungeon movement, rooms, drops, inventory, persistence and each minigame's score and return path separately. |
 | Arcade | [Board services](../src/arcade/s12_glue.c) and [sound](../src/arcade/c352_quattro.c) bridge two revisions | Move credit, service, selection and game rules out of the board address space. Check both regions and two-player joins. |
@@ -37,7 +37,7 @@ The [agent interface](windows-launcher.md) should eventually drive the native ga
 
 ## 4. Run without translated code
 
-The [standalone catalog check](native-port.md#standalone-catalog) is the first executable in this stage. It reads real local media and decodes data. It has no renderer or match loop.
+The [standalone catalog check](native-port.md#standalone-catalog) is the first executable in this stage. It reads real local media and decodes data. The [native fighter viewer](native-fighter.md) adds the first independent 3D scene. It reads one fighter from disc, solves motion and draws the textured result with its own camera. It has no opponent, stage data or match rules yet.
 
 1. Load a stage and the two selected fighters directly from those catalogs. Draw the scene using the engine's own geometry, animation and camera data.
 2. Play one deterministic round from character select through KO and rematch. Verify the same input trace with the reference. Then expand to all matchups, stages and rules.

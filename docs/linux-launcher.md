@@ -1,8 +1,14 @@
 # OpenEhrgeiz for Linux
 
-**[Download OpenEhrgeiz-US-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/OpenEhrgeiz-US-linux-x64.tar.gz)** · [Release v0.5.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.5.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/SHA256SUMS.txt) · [Launcher screens](screenshots/README.md#linux-launcher)
+**[Download OpenEhrgeiz-US-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/OpenEhrgeiz-US-linux-x64.tar.gz)** · [Release v0.6.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.6.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/SHA256SUMS.txt) · [Launcher screens](screenshots/README.md#linux-launcher)
 
 Use x86-64 Linux with glibc 2.35 or newer and your own media. The package includes Python, a compiler and SDL3. Setup and local play work offline. GitHub tests the package on Ubuntu, Debian, Fedora, Arch Linux and openSUSE. A physical Steam Deck remains untested.
+
+## Native fighter
+
+Select **PlayStation** or **Enhanced PSX** and choose **Native fighter** on the main screen, even before first setup. The viewer opens a selected image or installed US disc automatically. You can also choose or drop a US BIN, single-track CUE or 2,048-byte data ISO on the viewer. This viewer only reads the data it needs. For normal play, keep the full raw image with XA audio and movies.
+
+Press **V** for bind view, **C** to change outfits, **J** for joints, **Space** to pause and **F1** or gamepad **Start** for controls. You can also run `app/engine/ehrgeiz-fighter` directly. [Controls, frame export and how the native viewer works](native-fighter.md)
 
 ## First run
 
@@ -52,7 +58,7 @@ The [local files](windows-launcher.md#saves-and-recovery) live under `~/.local/s
 
 ## Updates
 
-For a manual upgrade, extract v0.5.0 beside your old folder. Open it under the same Linux account and let it rebuild from the installed disc. The launcher reads the previous controls and update preference.
+For a manual upgrade, extract v0.6.0 beside your old folder. Open it under the same Linux account and let it rebuild from the installed disc. The launcher reads the previous controls and update preference. It also keeps the **Fighter detail** and **Smooth fighters** settings from v0.5.0.
 
 **Check now** checks GitHub. **Auto update checks** starts off. Enable it for daily checks. Before downloading an update the launcher asks for approval. It checks the package and opens the new copy in a separate folder beside the old one. [Details](windows-launcher.md#optional-updates)
 
@@ -87,7 +93,7 @@ For [local MCP control](windows-launcher.md#local-mcp-control), print the entry 
 
 ## Building the package
 
-GitHub builds the [Linux package](../.github/workflows/packages.yml) on Ubuntu 22.04. To do that locally, use a checkout with its submodule and install Python 3, GCC and the packages listed in [build_sdl3.sh](https://github.com/CodaLilitari/psyq-recomp/blob/fcb83a3f6cc93c8d03835e9299795683ac83485f/tools/linux/build_sdl3.sh).
+GitHub builds the [Linux package](../.github/workflows/packages.yml) on Ubuntu 22.04. To do that locally, use a checkout with its submodule and install Python 3, GCC and the packages listed in [build_sdl3.sh](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/tools/linux/build_sdl3.sh).
 
 ```sh
 python3 -B psyq-recomp/tools/get_build_tools.py linux ../downloads
@@ -95,4 +101,4 @@ bash psyq-recomp/tools/linux/build_sdl3.sh ../downloads/SDL3-3.4.22.tar.gz ../sd
 python3 -B tools/package_linux.py --downloads ../downloads --sdl ../sdl3 --out ../OpenEhrgeiz-linux
 ```
 
-[Package contents](https://github.com/CodaLilitari/psyq-recomp/blob/fcb83a3f6cc93c8d03835e9299795683ac83485f/docs/packaging.md) · [How releases are made](releasing.md)
+[Package contents](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/docs/packaging.md) · [How releases are made](releasing.md)

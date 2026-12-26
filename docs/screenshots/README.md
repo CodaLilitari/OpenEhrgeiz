@@ -2,9 +2,9 @@
 
 ## Launcher
 
-[Download v0.5.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.5.0.md)
+[Download v0.6.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.6.0.md)
 
-Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Later, choose the installed edition and **Play**. Select an image below to open it at full size.
+Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Later, choose the installed edition and **Play**. To preview Koji straight from the disc, choose **Native fighter** under PlayStation or Enhanced PSX. See [how the viewer works](../native-fighter.md).
 
 | Edition | Files to select the first time |
 | --- | --- |
@@ -61,7 +61,7 @@ Choose **View log** to see the current stage of a build. Progress below uses sam
 
 ### How these previews were made
 
-The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/tools/linux/launcher.c) launchers in the [tested packages](../releases/v0.5.0.sha256) rendered these 848 × 594 previews offscreen. The preview command supplies example settings, installation status and connection details.
+The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/tools/linux/launcher.c) launchers in the [tested packages](../releases/v0.6.0.sha256) rendered these 848 × 594 previews offscreen. The preview command supplies example settings, installation status and connection details.
 
 From the extracted package on Windows, use PowerShell.
 
@@ -79,6 +79,22 @@ do
     ./OpenEhrgeiz --preview "linux-$state.png" --preview-state "$state"
 done
 ```
+
+## Native fighter
+
+The [standalone viewer](../native-fighter.md) drew these frames from a locally supplied US disc. Each command line starts with `ehrgeiz-fighter <disc> --width 1280` and ends with `--shot <file.ppm>`. The PPMs were converted to PNG at the original 1280 × 720 resolution. The Windows and Linux [release candidate](https://github.com/CodaLilitari/OpenEhrgeiz/actions/runs/51930118921) produced identical bytes in each comparison.
+
+| Pose | Additional arguments |
+| --- | --- |
+| [Punch, first costume](native-koji.png) | `--clip 1 --tick 13 --yaw 158 --pitch 5 --zoom 1.18` |
+| [Reference pose with joints](native-bind.png) | `--bind --bones` |
+| [Kick, second costume](native-kick.png) | `--costume 2 --clip 4 --tick 15 --yaw -14 --bones --zoom 1.1` |
+
+![Koji Masuda extending a punch in the native viewer](native-koji.png)
+
+| Reference pose | Second costume |
+| --- | --- |
+| ![Reference T-pose reconstructed from the bind vectors](native-bind.png) | ![Kick with a joint overlay](native-kick.png) |
 
 ## Fighter comparisons
 
@@ -110,7 +126,7 @@ The lighting follows the changing angle of the hair and coat. The original costu
 
 ### Reproducing the pairs
 
-The installed [v0.5.0 Windows player](../releases/v0.5.0.sha256) ran offline with Direct3D 12 at 2×. Each pair shares the camera, input, frame and stage. FFmpeg scaled the 736 × 960 framebuffers to 1280 × 960 with bilinear filtering for 4:3 display. The [checks](../releases/v0.5.0-checks.json) use the original framebuffers.
+The installed [v0.6.0 Windows player](../releases/v0.6.0.sha256) reproduced all six original v0.5.0 images byte for byte. Both runs used Direct3D 12 offline at 2×. Each pair shares the camera, input, frame and stage. FFmpeg scaled the 736 × 960 framebuffers to 1280 × 960 with bilinear filtering for 4:3 display. The [v0.6.0 checks](../releases/v0.6.0-checks.json) record both the original framebuffer hashes and the six PNG hashes. The [v0.5.0 checks](../releases/v0.5.0-checks.json) give the earlier baseline.
 
 - **Sephiroth** uses the [P1](../../runs/online-p1.txt) and [P2](../../runs/online-p2.txt) inputs unchanged through frame 1,480, including character selection.
 - **Zack** uses the events before frame 1,280 from both files. In this offline test the player selects the combat slot with `--poke 870:0x800ea9c8=19 --poke 870:0x800f69fc=19`. Capture frame 1,500.

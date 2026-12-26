@@ -11,7 +11,7 @@
 ## Turn it on or off
 
 1. In the [Windows](windows-launcher.md#first-run) or [Linux](linux-launcher.md#first-run) launcher, select **Enhanced PSX** and open **Files and options**.
-2. Leave **HD textures** on for the material changes. Check **Fighter detail**, **Smooth fighters** or both. Both start off, including after an upgrade.
+2. Leave **HD textures** on for the material changes. Check **Fighter detail**, **Smooth fighters** or both. Both start off on a new profile. If you used v0.5.0, the launcher keeps your saved choices.
 3. Choose **Set up and play** on first use. If the edition is installed, choose **Apply and play**, or **Apply options** to save the choices for later. The first setup after an upgrade regenerates the packs from your installed files.
 4. Start a local fight with a supported outfit. Compare the two looks by clearing the switches and reopening the game. The options do not change your saves.
 
@@ -20,7 +20,7 @@
 | **Fighter detail** | Light follows the planes of the moving body. With **HD textures** enabled, compatible higher-resolution details and subtle material adjustments are visible too. Try Zack's equipment, Vincent's cape or Sephiroth's hair. |
 | **Smooth fighters** | Fractional screen positions make small movements less jerky. On Koji, look at the contours of his elbows and knees when bent. Only those joints get a rounding pass. |
 | **HD textures** or **F6** | Toggle external textures on the GPU. F6 leaves lighting and smoothing in place. Turn off **Fighter detail** in the launcher to return to the ordinary texture pack. |
-| **Restored geometry** | With the World archive, this loads the [shared arcade models and stages](arcade-assets.md#textures-and-geometry). It works independently of the new switches. |
+| **Restored geometry** | With the World archive, this loads the [shared arcade models and stages](arcade-assets.md#textures-and-geometry). It works independently of the two fighter switches. |
 
 **The disc alone works.** The World archive adds another source of matching artwork. No second PlayStation pressing, US arcade clone or download is needed for either switch. Use **PlayStation** for the original console presentation. The launchers leave these effects out of online sessions. They also have no effect in the CPU renderer, Quest, the minigames or either System 12 game.
 
@@ -48,11 +48,11 @@ The [builder](../tools/build_fighter_detail.py) reads the verified US combat rec
 
 A small list of known pairs controls which higher-resolution pieces may transfer. Each must be larger, have a normalized correlation of at least 0.93 and a mean absolute error of at most 10 after resizing for comparison. The builder keeps the original tile when any check fails. It processes 140 tiles across the 14 outfits, preserving transparency and applying individual color adjustments. The US disc provides 12 larger matches. With the World archive, the total is 35. The ordinary HD pack remains separate.
 
-The [EZ00 adapter](../src/fighter_bridge.c) observes projected points through the [toolkit callbacks](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/docs/presentation.md). It checks a costume's raw palette indices, including the offset for player two, then matches the transformed mesh to screen coordinates and UVs. Palette animation during a hit can change colors without changing those indices. Each side needs at least 20 candidate triangles and at least 90% coverage for shading. Smoothing requires a complete, stable match. An uncertain pose can briefly fall back to the original shape.
+The [EZ00 adapter](../src/fighter_bridge.c) observes projected points through the [toolkit callbacks](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/docs/presentation.md). It checks a costume's raw palette indices, including the offset for player two, then matches the transformed mesh to screen coordinates and UVs. Palette animation during a hit can change colors without changing those indices. Each side needs at least 20 candidate triangles and at least 90% coverage for shading. Smoothing requires a complete, stable match. An uncertain pose can briefly fall back to the original shape.
 
 The [portable pose code](../src/engine/pose.c) derives surface normals from the current 3D pose. For Koji it joins coincident vertices, computes a subdivision step around the elbows and knees, then projects the new positions. The adapter can fill a small gap at a bent joint with a neighboring face from the same mesh. Texture bounds let the GPU find images even when the game uploaded them in strips.
 
-Only the displayed triangles change. The game still supplies the skeleton, animation, camera and draw order. Game logic, hitboxes and the original commands used for VRAM readback stay on their existing paths. This is a step toward the [native port](roadmap.md), with no independent animation player yet.
+Only the displayed triangles change. The game still supplies the skeleton, animation, camera and draw order. Game logic, hitboxes and the original commands used for VRAM readback stay on their existing paths. For independent animation playback see [Native fighter](native-fighter.md). That separate viewer solves and draws Koji directly from the disc with its own camera.
 
 ## Reproduce it from source
 

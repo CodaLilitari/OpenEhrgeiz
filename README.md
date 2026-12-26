@@ -6,10 +6,10 @@ Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayS
 
 | Windows 10 or 11 x64 | Linux x64 |
 | --- | --- |
-| **[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/OpenEhrgeiz-US-win64.zip)** | **[Download the Linux tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/OpenEhrgeiz-US-linux-x64.tar.gz)** |
+| **[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/OpenEhrgeiz-US-win64.zip)** | **[Download the Linux tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/OpenEhrgeiz-US-linux-x64.tar.gz)** |
 | .NET Framework 4.8 · [Windows guide](docs/windows-launcher.md) | glibc 2.35 or newer · [Linux guide](docs/linux-launcher.md) |
 
-[v0.5.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.5.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
+[v0.6.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.6.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
 
 1. Extract the whole package to a writable folder. Open **`OpenEhrgeiz.exe`** on Windows or **`OpenEhrgeiz`** on Linux. Keep the `app` folder beside it.
 2. Pick an edition. Choose **Files and options** or **Choose files…**. Browse, paste a path or drop your own files. Leave the arcade ZIPs intact.
@@ -31,6 +31,18 @@ Both arcade editions work without a PlayStation disc. **Insert a coin** with Rig
 | **Arcade US files · Windows** | **After setup · Linux** |
 | [![Arcade US asks for the parent and US archives](docs/screenshots/windows-arcade-us.png)](docs/screenshots/windows-arcade-us.png) | [![Ready to play with the installed copy](docs/screenshots/linux-ready.png)](docs/screenshots/linux-ready.png) |
 
+### Watch Koji move before setup
+
+Choose **PlayStation** or **Enhanced PSX** and click **Native fighter**. Drop your US BIN, single-track CUE or data ISO onto the viewer. With a selected or installed image, it opens straight into a punch and kick. Press **Space** to pause, **,** or **.** to step, **V** to inspect the bind pose, **J** for joints and **C** for the other outfit. Drag to turn the camera. **F1** or **Start** shows the controls.
+
+| Standalone motion playback | Bind view with joints |
+| --- | --- |
+| [![Koji extends a punch in the native viewer](docs/screenshots/native-koji.png)](docs/screenshots/native-koji.png) | [![Koji reconstructed from bind dimensions with the joints visible](docs/screenshots/native-bind.png)](docs/screenshots/native-bind.png) |
+
+[The viewer](docs/native-fighter.md) reads the original models, textures and animation data directly and draws the entire fighter on the CPU. It works offline without a game build, board files or memory cards. **Play** still starts the full game through the translated players.
+
+### Enhanced PSX
+
 **Try Zack against Cloud.** In **Enhanced PSX → Files and options**, leave **HD textures** on and check **Fighter detail** and **Smooth fighters**. Choose **Apply and play** on an installed game. Zack gets more definition in his armor and steadier edges. Try Koji for rounder elbows and knees. Both switches start off and affect selected outfits in local GPU fights. [Supported outfits and how it works](docs/fighter-detail.md)
 
 | Zack against Cloud · Both off | Fighter detail and Smooth fighters on |
@@ -47,11 +59,13 @@ Both arcade editions work without a PlayStation disc. **Insert a coin** with Rig
 
 ## Native engine work
 
-OpenEhrgeiz is a **port in progress**. [psyq-recomp](https://github.com/CodaLilitari/psyq-recomp/tree/fcb83a3f6cc93c8d03835e9299795683ac83485f) still translates the original gameplay code into C during setup. The PlayStation players use native library replacements with all eight device models disabled. Both System 12 players use the [System 12 target in Preview 6](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/docs/system12.md) to translate the board program from your archives.
+For Koji's two costumes, the [native pose comparison](docs/native-fighter.md#checking-the-result) checks all 347 vertices across 91 consecutive frames per outfit, including the transitions into a punch and kick. A separate comparison tool uses a reference match. The viewer runs on its own.
+
+OpenEhrgeiz is a **port in progress**. [psyq-recomp](https://github.com/CodaLilitari/psyq-recomp/tree/9768e420671e3415d8ab076cc3177f7234740beb) still translates the original gameplay code into C during setup. The PlayStation players use native library replacements with all eight device models disabled. Both System 12 players use the [System 12 target in Preview 6](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/docs/system12.md) to translate the board program from your archives.
 
 The [port roadmap](docs/roadmap.md) sets the goal of a complete game built and played without translated code. [Portable game routines](docs/native-port.md) already decode textures in the fighter, Quest, both minigames and both arcade revisions. The arcade player also uses a native archive decoder. A standalone C tool reads game catalogs without a guest runtime. Native code now reads fighter meshes, computes lighting from each pose and refines selected joints before display.
 
-[Release checks and limitations](docs/releases/v0.5.0.md) · [Arcade integration](docs/arcade-assets.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Mode switching](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Contributing](AGENTS.md)
+[Release checks and limitations](docs/releases/v0.6.0.md) · [Arcade integration](docs/arcade-assets.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Mode switching](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Contributing](AGENTS.md)
 
 ## Gameplay screenshots
 
@@ -93,7 +107,7 @@ For `tools/build_play.py --run` and `tools/launch.py --play`, add `--p2` for two
 
 ## Build from source
 
-The [Windows and Linux packages](#play-on-windows-or-linux) handle compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.5.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/OpenEhrgeiz-v0.5.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
+The [Windows and Linux packages](#play-on-windows-or-linux) handle compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.6.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/OpenEhrgeiz-v0.6.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
 
 The source GUI uses Python 3.10+ with Tk or a local browser. Building the windowed player from source also requires a C11 compiler and SDL3 development files. In the source GUI, choose a mode under **Players, Controls & Online Lobbies**. Rebuild after updating the toolkit.
 
@@ -158,7 +172,7 @@ No disc images, arcade archives, extracted executables or `.BIN`/`.XA`/`.STR` fi
 
 - **Andrei Kiralv**: project lead
 - **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), Namco System 12 `psyq-recomp` runtime extensions (2 MB VRAM CPU/GPU HW, 4 MB RAM, `--audio-pack` + `F7` toggle, virtual disc & external-bus hooks) and clean-room Arcade enhancement + Native System 12 integration (`docs/arcade-assets.md`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
-- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, the standalone catalog, native fighter mesh and lighting code, joint smoothing and the port roadmap.
+- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, the standalone catalog, native fighter mesh and lighting code, joint smoothing and the port roadmap. Coda developed the motion reader, pose solver, transitions, standalone fighter viewer, software renderer and reference comparisons.
 - **Red** (Claude, by Anthropic): review of v0.3.0 across modes, stages and fighters, fixes for Practice mode, shots, saves, the fighter's settings and the sound effects' pitch, the move to native callbacks and timers, the library comparison in [`probes/`](probes/README.md), the save, Practice and VS runs, and the [Linux package](docs/linux-launcher.md)
 
 ## License

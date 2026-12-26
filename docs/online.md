@@ -2,7 +2,7 @@
 
 ## With the launcher
 
-1. Use **v0.5.0 on both PCs**. Complete [Windows setup](windows-launcher.md#first-run) or [Linux setup](linux-launcher.md#first-run) with each player's own media. Windows and Linux can play together.
+1. Use **v0.6.0 on both PCs**. Complete [Windows setup](windows-launcher.md#first-run) or [Linux setup](linux-launcher.md#first-run) with each player's own media. Windows and Linux can play together.
 2. Select compatible editions in the table below. Match the widescreen setting and open **Online…**.
 3. For a direct match choose **Direct host** on one PC and **Direct join** on the other. The default UDP port is `7845`. For a relay, use **Relay host** and **Relay join**, the same relay address and a room number from 1 to 999999. The host selects an input delay from 1 to 30 frames. Start with 2.
 4. Choose **Use connection** and **Play**. Each person uses the [P1 controls](../README.md#keyboard-and-gamepads) on their own PC. The host plays P1 and the guest plays P2.
@@ -23,7 +23,7 @@ The PlayStation session starts in the fighter with the settings supplied by the 
 
 ## How the editions stay in step
 
-Each PC runs its local game. The [network runtime](https://github.com/CodaLilitari/psyq-recomp/blob/fcb83a3f6cc93c8d03835e9299795683ac83485f/runtime/net.c) exchanges controller data over UDP and checks game state every 30 frames. Both peers need the same projection. F3 is locked during a match. Window size and mute are local choices. The title bar reports the connection and round-trip time.
+Each PC runs its local game. The [network runtime](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/runtime/net.c) exchanges controller data over UDP and checks game state every 30 frames. Both peers need the same projection. F3 is locked during a match. Window size and mute are local choices. The title bar reports the connection and round-trip time.
 
 **World and US have the same executable slice.** The [board adapter](../src/arcade/s12_glue.c) also identifies the complete program, banks and sound data before the handshake. Incompatible revisions are rejected before the first frame. Board state checks include bank selection, coin counts, latched inputs and audio sequencer state. For play with friends, use a trusted host or relay.
 
@@ -96,9 +96,9 @@ python3 -B tools/launch.py --play --start ez00 --no-chain \
 
 [check_online.py](../tools/check_online.py) requires at least 30 frames. Each peer must reach its budget and produce the complete sequence of 30-frame fingerprints. The host must verify every checkpoint. Both final frames must be complete and identical. Relay runs also require forwarded packets and a clean worker shutdown.
 
-## Release checks for v0.5.0
+## Release checks for v0.6.0
 
-The [recorded checks](releases/v0.5.0-checks.json) used a Windows x64 host and a Linux x64 guest under WSL. The players exchanged UDP datagrams locally through a forwarding process with a four-frame input delay. A separate relay test used two players on the same operating system. Each matched pair produced identical state logs and final frames.
+The [recorded checks](releases/v0.6.0-checks.json) used a Windows x64 host and a Linux x64 guest under WSL. The players exchanged UDP datagrams locally through a forwarding process with a four-frame input delay. A separate relay test used two players on the same operating system. Each matched pair produced identical state logs and final frames. All three final frames also matched [v0.5.0](releases/v0.5.0-checks.json).
 
 | Match | Frames | Matching checks in each run | Relay test | Final frame SHA-256 prefix |
 | --- | ---: | ---: | --- | --- |

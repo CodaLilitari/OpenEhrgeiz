@@ -2,6 +2,14 @@
 
 ## Pick up here (26 December 2026)
 
+**v0.6.0** adds [Native fighter](native-fighter.md) to both [Windows](windows-launcher.md) and [Linux](linux-launcher.md). The four full games remain available. See the [release notes](releases/v0.6.0.md), [package hashes](releases/v0.6.0.sha256), [checks](releases/v0.6.0-checks.json) and [screenshots](screenshots/README.md).
+
+- The [viewer build](../tools/build_viewer.py) runs independently. See the [motion reader](../src/engine/motion.c), [solver](../src/engine/rig.c) and [playback](../src/viewer/player.c). The [reference test](../tools/check_fighter.py) compares two Koji outfits. Keep reference observations separate from the viewer.
+- The [toolkit pin](https://github.com/CodaLilitari/psyq-recomp/tree/9768e420671e3415d8ab076cc3177f7234740beb) adds standalone SDL3 programs to the package builders. Follow the [release checks](releasing.md) with private media and test saves outside the checkout.
+- For the next [native milestone](roadmap.md), follow both character choices to their spawn positions. Compare a second rig and both actors through contact in one camera. The [ledger](../data/engine-boundary.tsv) covers live replacements in the translated players.
+
+### v0.5.0 checkpoint
+
 **v0.5.0** ships the US PlayStation game, Enhanced PSX, Arcade World EG2 and Arcade US EG3 in each download. The [Windows](windows-launcher.md) and [Linux](linux-launcher.md) guides cover one-time setup. See [release notes](releases/v0.5.0.md), [package hashes](releases/v0.5.0.sha256), [verification results](releases/v0.5.0-checks.json) and [fighter comparisons](screenshots/README.md#fighter-comparisons).
 
 - **Program loader.** [psyq-recomp Preview 6](https://github.com/CodaLilitari/psyq-recomp/tree/fcb83a3f6cc93c8d03835e9299795683ac83485f) adds optional [GPU presentation callbacks](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/docs/presentation.md) to the same toolkit that supports `--target system12`. The [board adapter](../src/arcade/s12_glue.c) handles game I/O. Rebuild older source players with this pin before testing the new options.
