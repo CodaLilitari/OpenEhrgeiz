@@ -44,7 +44,7 @@ Enhanced can use matching [HD tiles](../src/versus/hd.c) from your one-time setu
 
 - The [roster](../src/versus/play.c) uses US `ALLBIN.BIN` records 204/207 for Koji and 144/147 for Inoba. [The Ring](../src/engine/ring.c) comes from record 336. The [duel](../src/engine/duel.c) loads the shared actions from 293 and fighter actions from 308 and 298.
 - [Action commands](../src/engine/actions.c), [pose and motion](native-fighter.md), [contact](../src/engine/contact.c), hit response, health and scoring run in C at 60 ticks per second. The [disc adapter](../src/viewer/disc.h) supplies US `EZ00.EXE` data, including contact tables at file offsets `0xd838c` and `0xdde54`. See the [media hashes](../data/disc-us.json).
-- The camera, sparring CPU, match interface and [synthesized effects](../src/versus/sound.c) are native implementations. The full move list, throws, special powers, original audio, other fighters and stages, progression, Quest and online play remain outside this mode. The [roadmap](roadmap.md) tracks the rest of the port.
+- The presentation camera, sparring CPU, match interface and [synthesized effects](../src/versus/sound.c) are native implementations. The full move list, throws, special powers, original audio, other fighters and stages, progression, Quest and online play remain outside this mode. The [roadmap](roadmap.md) tracks the rest of the port.
 
 ## Verify the checkpoint
 
@@ -73,4 +73,6 @@ Only this developer comparison needs psyq-recomp and an external [headless refer
 python3 -B tools/check_versus.py --disc US.bin --exes /path/to/game --psx-work /path/to/reference
 ~~~
 
-The [observer](../tools/observe_versus.c) and [independent driver](../tools/compare_versus.c) receive the same inputs. Across [eight cases](../tools/check_versus.py) the first 86 [values per fighter](../tools/versus_trial.h) matched for 7,394 ticks, including both knockouts at reference tick 3247. The comparison covers motion, facing, positions, health, separation, six target points and 51 rotation components. Three additional look and torso twist values differed in four cases. They are reported separately. The comparison ends before rematch and does not establish complete game or hardware equivalence.
+The [observer](../tools/observe_versus.c) and [independent driver](../tools/compare_versus.c) receive the same inputs. Across [eight cases](../tools/check_versus.py) all 89 [values per fighter](../tools/versus_trial.h) matched for 7,394 ticks, including both knockouts at reference tick 3247. The comparison covers motion, facing, positions, health, separation, six target points and 51 rotation components. The two head angles and torso twist are now required to match as well.
+
+For an opponent behind the fighter, the [solver](../src/engine/rig.c) uses the previous camera position to choose the turn direction. In US `EZ00.EXE`, see the rear turn at `0x80044eb4` and camera update at `0x8005bab0`. The [native tracking camera](../src/engine/focus.c) frames both players using two height samples and one motion estimate per player, then applies the original fixed-point pitch and movement thresholds. The visible widescreen camera can change independently of gameplay. The comparison ends before rematch and does not establish complete game or hardware equivalence.

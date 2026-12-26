@@ -431,7 +431,7 @@ static int pose(const ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     p->targets = q;
     const ehr_rig *rig = &p->costume->rig;
     int blending = p->tick + 1 < p->transition.duration;
-    return ehr_rig_face(&d->volumes,rig,&q,&other->pose,&p->tracking,blending,d->eye,&p->actor) &&
+    return ehr_rig_face(&d->volumes,rig,&q,&other->pose,&p->tracking,blending,d->framing.eye,&p->actor) &&
            ehr_rig_track(rig,&q,&p->actor,&p->tracking,&p->pose);
 }
 
@@ -549,8 +549,6 @@ static void displace(ehr_combatant *p) {
 }
 
 static void focus(ehr_duel *d) {
-    ehr_vec a = d->player[0].pelvis, b = d->player[1].pelvis;
-    d->eye = (ehr_vec){(a.x+b.x)/2,2283+abs(a.z-b.z)*3/5,3725+(a.z+b.z)/2};
     for (unsigned j = 0; j < 2; ++j) {
         ehr_combatant *p = &d->player[j];
         ehr_vec v = minus(d->player[1-j].pelvis,p->pelvis);
@@ -565,7 +563,7 @@ int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
     d->tables = tables;
     d->clock = 60*EHR_TICKS_PER_SECOND;
     d->winner = -1;
-    d->eye = (ehr_vec){15,2283,3725};
+    ehr_focus_start(&d->framing,(ehr_vec){0},(ehr_vec){0});
     if (!ehr_contact_read(data,&d->volumes) || !ehr_actions_open(assets,293,&d->common)) return 0;
     for (unsigned i = 0; i < 2; ++i) {
         ehr_combatant *p = &d->player[i];
@@ -596,6 +594,7 @@ int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
             p->pelvis = p->pose.bone[2].origin;
         }
     }
+    ehr_focus_start(&d->framing,d->player[0].pelvis,d->player[1].pelvis);
     focus(d);
     return 1;
 }
@@ -631,6 +630,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
     } else ++d->finish;
     displace(d->player);
     displace(d->player+1);
+    ehr_focus_step(&d->framing,d->player[0].pelvis,d->player[1].pelvis);
     focus(d);
     ++d->elapsed;
     return 1;

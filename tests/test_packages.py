@@ -53,7 +53,8 @@ class WindowsPackage(unittest.TestCase):
             self.assertFalse(any(p.startswith(("viewer/", "versus/")) for p in source))
             self.assertFalse({"engine/rig.c", "engine/blend.c", "engine/raster.c",
                               "engine/motion.c", "engine/combat.c", "engine/contact.c",
-                              "engine/actions.c", "engine/duel.c", "engine/ring.c"}.intersection(source))
+                              "engine/actions.c", "engine/duel.c", "engine/focus.c",
+                              "engine/ring.c"}.intersection(source))
 
     def test_optional_fighter_support_is_in_both_setup_paths(self):
         self.assertIn("tools/build_fighter_detail.py", self.extras)

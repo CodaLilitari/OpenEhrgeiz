@@ -7,6 +7,7 @@
 #include "blend.h"
 #include "contact.h"
 #include "combat.h"
+#include "focus.h"
 
 enum {
     EHR_LEFT = 1, EHR_RIGHT = 2, EHR_UP = 4, EHR_DOWN = 8,
@@ -51,7 +52,7 @@ typedef struct ehr_duel {
     ehr_contact_table volumes;
     ehr_collision collision;
     ehr_combatant player[2];
-    ehr_vec eye;
+    ehr_focus framing;
     unsigned clock, elapsed, finish, phase;
     int winner; /* -1 while playing, 0 or 1 for winner, 2 for a draw */
     ehr_event event[2];

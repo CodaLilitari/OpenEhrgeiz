@@ -4,7 +4,7 @@
 
 **On main** · [Native Versus](native-versus.md) runs Koji and Inoba in one ring through selection, a match and rematch without translation. The full games still use the translated players. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus-on-main)
 
-Reproduce the eight [reference cases](../tools/check_versus.py) before expanding the roster. Keep the three remaining look and torso values visible separately from the 86 matched values. The next checks are those discrepancies, untested attacks and additional costume rigs. Keep unsupported outfits out of the selector until their full meshes, actions and contacts have passed.
+Reproduce the eight [reference cases](../tools/check_versus.py) before expanding the roster. All 89 fields including head and torso rotation must match. The next checks are untested attacks and additional costume rigs. Keep unsupported outfits out of the selector until their full meshes, actions and contacts have passed.
 
 ### Latest release
 

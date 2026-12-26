@@ -52,7 +52,7 @@ Choose **PlayStation** or **Enhanced** and click **Native fighter**. Drop your U
 | --- | --- |
 | [![Koji extends a punch in the native viewer](docs/screenshots/native-koji.png)](docs/screenshots/native-koji.png) | [![Koji reconstructed from bind dimensions with the joints visible](docs/screenshots/native-bind.png)](docs/screenshots/native-bind.png) |
 
-[The viewer](docs/native-fighter.md) reads the original models, textures and animation data directly and draws the entire fighter on the CPU. It works offline without a game build, board files or memory cards. **Play** still starts the full game through the translated players.
+[The viewer](docs/native-fighter.md) reads the original models, textures and animation data directly and draws the entire fighter on the CPU. It works offline without a game build, board files or memory cards. Choose **Play** for the full recompiled game. [Both routes will remain available](docs/roadmap.md) as the native port grows.
 
 ### Enhanced
 

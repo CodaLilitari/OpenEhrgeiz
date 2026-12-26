@@ -54,20 +54,20 @@ def compare(name: str, folder: Path, last: int) -> None:
     ticks = last - START
     if len(actual) != len(reference) or len(actual) != 2*ticks*STATE.size:
         raise SystemExit(f"{name} incomplete trace, {len(actual)} and {len(reference)} bytes")
-    eyes, digest, ko = [0, 0], hashlib.sha256(), 0
+    digest, ko = hashlib.sha256(), 0
     for n, (a, b) in enumerate(zip(STATE.iter_unpack(actual), STATE.iter_unpack(reference))):
         side, tick = n % 2, START + n//2 + 1
-        if a[:-3] != b[:-3]:
+        if a != b:
             k = next(k for k, (x, y) in enumerate(zip(a, b)) if x != y)
-            raise SystemExit(f"{name} tick {tick} P{side+1} field {k} native {a[k]} reference {b[k]}")
-        digest.update(struct.pack("<86i", *a[:-3]))
+            field = {86: "look_z", 87: "look_y", 88: "twist"}.get(k, str(k))
+            raise SystemExit(f"{name} tick {tick} P{side+1} field {field} native {a[k]} reference {b[k]}")
+        digest.update(STATE.pack(*a))
         if not a[13] and not ko:
             ko = tick
-        eyes[side] += a[-3:] != b[-3:]
     if ko != (3247 if name in ("knockout", "mirror-ko") else 0):
         raise SystemExit(f"{name} unexpected knockout time {ko}")
     print(f"{name}  {ticks} matching ticks for both players  KO {ko or '-'}  "
-          f"look/twist differences {eyes}  SHA-256 {digest.hexdigest()}", flush=True)
+          f"89 fields including head and torso  SHA-256 {digest.hexdigest()}", flush=True)
 
 
 def main():
