@@ -2,7 +2,7 @@
 
 ## Launcher
 
-[Download v0.4.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.4.0.md)
+[Download v0.5.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.5.0.md)
 
 Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Later, choose the installed edition and **Play**. Select an image below to open it at full size.
 
@@ -61,7 +61,7 @@ Choose **View log** to see the current stage of a build. Progress below uses sam
 
 ### How these previews were made
 
-The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.5/tools/linux/launcher.c) launchers in the [tested packages](../releases/v0.4.0.sha256) rendered these 848 × 594 previews offscreen. The preview command supplies example settings, installation status and connection details.
+The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/tools/linux/launcher.c) launchers in the [tested packages](../releases/v0.5.0.sha256) rendered these 848 × 594 previews offscreen. The preview command supplies example settings, installation status and connection details.
 
 From the extracted package on Windows, use PowerShell.
 
@@ -80,6 +80,44 @@ do
 done
 ```
 
+## Fighter comparisons
+
+Both pictures in each pair use **Enhanced PSX** with **HD textures** and **Restored geometry** on. Cloud uses his World arcade model. On the right, the two [fighter options](../fighter-detail.md) are on as well. Select a picture to see it at full size.
+
+### Zack Fair
+
+Look at the highlights along the shoulder plates and the belt. The new lighting gives the straps and gloves more shape.
+
+| Zack in guard · Both off | Fighter detail and Smooth fighters on |
+| --- | --- |
+| [![Zack in guard with the standard Enhanced PSX settings](fighter-zack-before.png)](fighter-zack-before.png) | [![Zack in guard with lighting and smoothing enabled](fighter-zack-after.png)](fighter-zack-after.png) |
+
+### Koji Masuda
+
+Look along the bent knee and the inside of the elbow. Koji is the only fighter with extra geometry around these joints.
+
+| Koji attacking · Both off | Fighter detail and Smooth fighters on |
+| --- | --- |
+| [![Koji attacking with the standard Enhanced PSX settings](fighter-koji-before.png)](fighter-koji-before.png) | [![Koji attacking with lighting and smoothing enabled](fighter-koji-after.png)](fighter-koji-after.png) |
+
+### Sephiroth
+
+The lighting follows the changing angle of the hair and coat. The original costume textures and silhouette are still recognizable.
+
+| Sephiroth in motion · Both off | Fighter detail and Smooth fighters on |
+| --- | --- |
+| [![Sephiroth in motion with the standard Enhanced PSX settings](fighter-sephiroth-before.png)](fighter-sephiroth-before.png) | [![Sephiroth in motion with lighting and smoothing enabled](fighter-sephiroth-after.png)](fighter-sephiroth-after.png) |
+
+### Reproducing the pairs
+
+The installed [v0.5.0 Windows player](../releases/v0.5.0.sha256) ran offline with Direct3D 12 at 2×. Each pair shares the camera, input, frame and stage. FFmpeg scaled the 736 × 960 framebuffers to 1280 × 960 with bilinear filtering for 4:3 display. The [checks](../releases/v0.5.0-checks.json) use the original framebuffers.
+
+- **Sephiroth** uses the [P1](../../runs/online-p1.txt) and [P2](../../runs/online-p2.txt) inputs unchanged through frame 1,480, including character selection.
+- **Zack** uses the events before frame 1,280 from both files. In this offline test the player selects the combat slot with `--poke 870:0x800ea9c8=19 --poke 870:0x800f69fc=19`. Capture frame 1,500.
+- **Koji** starts with the same shortened inputs and uses slot `14` at both addresses. Append `1500 right 10` and `1560 triangle 15` to P1, and `1500 left 8` to P2. Capture frame 1,569.
+
+The slot selections are only for repeatable tests. The launcher leaves the game's unlock rules in place.
+
 ## Gameplay and movie captures
 
 | [Enhanced PSX](enhanced-versus.png) | [Arcade · World](arcade-world.png) |
@@ -88,7 +126,7 @@ done
 | **[Brand New Quest](psx-quest.png)** | **[Arcade · US](arcade-us.png)** |
 | [![Dungeon exploration on the PlayStation game](psx-quest.png)](psx-quest.png) | [![Two players on the US EG3 board](arcade-us.png)](arcade-us.png) |
 
-These four v0.4.0 captures come from the installed players and verified local media. Each image uses the game's 4:3 display aspect. SDL3 scaled the frames with linear filtering.
+These four v0.5.0 captures come from the installed players and verified local media. Each image uses the game's 4:3 display aspect. SDL3 scaled the frames with linear filtering.
 
 | Capture | Source and inputs | Display |
 | --- | --- | --- |

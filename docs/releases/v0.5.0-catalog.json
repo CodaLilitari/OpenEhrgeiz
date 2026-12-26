@@ -1,0 +1,26 @@
+{
+  "arcade-eg2": {
+    "decoded_bytes": 8533084,
+    "entries": 700,
+    "index_sha256": "92e0b381874ed96b263f41fa5bde4d231296f3e210d089773492521097f333c3",
+    "members": 3264,
+    "packs": 164,
+    "streams": 1686
+  },
+  "arcade-eg3": {
+    "decoded_bytes": 8533084,
+    "entries": 700,
+    "index_sha256": "92e0b381874ed96b263f41fa5bde4d231296f3e210d089773492521097f333c3",
+    "members": 3264,
+    "packs": 164,
+    "streams": 1686
+  },
+  "game": {
+    "decoded_bytes": 10112876,
+    "entries": 576,
+    "index_sha256": "fe2e7d45552d87959cc4e501318995c09fa92957b14b0e082424fee465c002e6",
+    "members": 5372,
+    "packs": 327,
+    "streams": 3486
+  }
+}

@@ -2,6 +2,12 @@
 
 **Try Zack against Cloud first.** Use the US PlayStation disc and, if you have it, the World archive `ehrgeiz.zip`. With **Restored geometry** on, Cloud can use his System 12 model. Zack keeps his PlayStation face, hair, clothes and moves. The two new options bring out the surfaces on his shoulder plates, belt and gloves and steady his outline in motion.
 
+| Koji attacking · Both off | Fighter detail and Smooth fighters on |
+| --- | --- |
+| [![Koji attacking with the standard Enhanced PSX settings](screenshots/fighter-koji-before.png)](screenshots/fighter-koji-before.png) | [![Koji attacking with lighting and smoothing enabled](screenshots/fighter-koji-after.png)](screenshots/fighter-koji-after.png) |
+
+[Compare Zack, Koji and Sephiroth at full size](screenshots/README.md#fighter-comparisons). Both sides keep the same HD textures setting and restored arcade opponent. Look at Koji’s bent knee and elbow.
+
 ## Turn it on or off
 
 1. In the [Windows](windows-launcher.md#first-run) or [Linux](linux-launcher.md#first-run) launcher, select **Enhanced PSX** and open **Files and options**.

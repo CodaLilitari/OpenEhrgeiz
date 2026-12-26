@@ -31,7 +31,13 @@ Both arcade editions work without a PlayStation disc. **Insert a coin** with Rig
 | **Arcade US files · Windows** | **After setup · Linux** |
 | [![Arcade US asks for the parent and US archives](docs/screenshots/windows-arcade-us.png)](docs/screenshots/windows-arcade-us.png) | [![Ready to play with the installed copy](docs/screenshots/linux-ready.png)](docs/screenshots/linux-ready.png) |
 
-**Try Zack against Cloud.** In **Enhanced PSX → Files and options**, leave **HD textures** on and check **Fighter detail** and **Smooth fighters**. Choose **Apply and play** on an installed game. Zack gets more definition in his armor and steadier edges. Try Koji for rounder elbows and knees. Both switches start off and affect selected outfits in local GPU fights. [Before and after, supported outfits and how it works](docs/fighter-detail.md)
+**Try Zack against Cloud.** In **Enhanced PSX → Files and options**, leave **HD textures** on and check **Fighter detail** and **Smooth fighters**. Choose **Apply and play** on an installed game. Zack gets more definition in his armor and steadier edges. Try Koji for rounder elbows and knees. Both switches start off and affect selected outfits in local GPU fights. [Supported outfits and how it works](docs/fighter-detail.md)
+
+| Zack against Cloud · Both off | Fighter detail and Smooth fighters on |
+| --- | --- |
+| [![Zack against Cloud with the standard Enhanced PSX settings](docs/screenshots/fighter-zack-before.png)](docs/screenshots/fighter-zack-before.png) | [![Zack against Cloud with lighting and smoothing enabled](docs/screenshots/fighter-zack-after.png)](docs/screenshots/fighter-zack-after.png) |
+
+[See all three comparisons and how they were captured](docs/screenshots/README.md#fighter-comparisons).
 
 **Music is on the disc.** The US release has [eight XA files on one MODE2/2352 track](docs/disc-notes.md). A data-only 2,048-byte-sector ISO loses the XA audio. In Enhanced PSX, **Keep PSX arrangements** is the default. Choose **PSX soundtrack** for disc music throughout or **Arcade mixes** to replace the mapped arrangements too. Use **F7** during a fight to compare replacements with the disc. [How the choices work](docs/arcade-assets.md)
 
@@ -152,7 +158,7 @@ No disc images, arcade archives, extracted executables or `.BIN`/`.XA`/`.STR` fi
 
 - **Andrei Kiralv**: project lead
 - **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), Namco System 12 `psyq-recomp` runtime extensions (2 MB VRAM CPU/GPU HW, 4 MB RAM, `--audio-pack` + `F7` toggle, virtual disc & external-bus hooks) and clean-room Arcade enhancement + Native System 12 integration (`docs/arcade-assets.md`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
-- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, standalone catalog and port roadmap.
+- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, the standalone catalog, native fighter mesh and lighting code, joint smoothing and the port roadmap.
 - **Red** (Claude, by Anthropic): review of v0.3.0 across modes, stages and fighters, fixes for Practice mode, shots, saves, the fighter's settings and the sound effects' pitch, the move to native callbacks and timers, the library comparison in [`probes/`](probes/README.md), the save, Practice and VS runs, and the [Linux package](docs/linux-launcher.md)
 
 ## License
