@@ -1,0 +1,239 @@
+{
+  "package_run": "https://github.com/CodaLilitari/OpenEhrgeiz/actions/runs/51895172441",
+  "package_commit": "d7b2065ea07020e82a2b59fe456a37390da053dd",
+  "toolkit_commit": "8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5",
+  "packages": {
+    "OpenEhrgeiz-US-win64.zip": "04f5c67e860d8740331bbe0eda5458e5bb76788eb101126f6051b68919a73568",
+    "OpenEhrgeiz-US-linux-x64.tar.gz": "22832bc9af433a8d516d4be3916fb2585e9cf08c47990e20f8dc1d0c0b63f6db"
+  },
+  "playstation": {
+    "pinned_headless": 11,
+    "installed_cases_per_system": 10,
+    "installed_boot_handoff_frames": 3
+  },
+  "upgrade_from_v031": {
+    "systems": [
+      "Windows x64",
+      "Linux x64"
+    ],
+    "rebuild_input": "cached US disc only",
+    "intro_frames": 900,
+    "intro_cycles": 509565586,
+    "xa_sectors": 67,
+    "previous_preferences": [
+      "mixed",
+      "wasd",
+      "offline"
+    ],
+    "card_slots_verified": 2,
+    "card_source": "top00-save-1500"
+  },
+  "offline_agent": {
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "replies_per_platform": 60,
+    "protocol": "2025-11-25",
+    "matched_states_and_pngs": {
+      "enhanced": {
+        "frame": 1600,
+        "cycles": 905932881,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "7ccd8f83f386fb145990b3d5de7fcd42d86a9f8b76749569cc796fd021be7c10"
+      },
+      "arcade": {
+        "frame": 7,
+        "cycles": 3914158,
+        "width": 256,
+        "height": 240,
+        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655"
+      },
+      "arcade-us": {
+        "frame": 7,
+        "cycles": 3914158,
+        "width": 256,
+        "height": 240,
+        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655"
+      },
+      "arcade-fight": {
+        "frame": 2580,
+        "cycles": 1460847104,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "3aac977b9111c9102df0cb17c40f63aee04f1f9f56253e1a901829d99ce4f7ee"
+      },
+      "arcade-us-fight": {
+        "frame": 2580,
+        "cycles": 1460847105,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "829aab0891147e2b65a58a85f0b8c10d158c535b32bffd733fde8c97361cb9ba"
+      },
+      "first": {
+        "frame": 7,
+        "cycles": 3914196,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "ad7ce280645a904ef8d019087a0e82e0b1200e22f731afb72ed8a3e8c3f9aad2"
+      },
+      "intro": {
+        "frame": 900,
+        "cycles": 509565586,
+        "width": 320,
+        "height": 240,
+        "frame_sha256": "9e41938a82adffd6c4678112b9eb9114de57e9f8e798c36900b09797cea48355"
+      },
+      "menu": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1ebaf0a5e4bb38818579b0f0cbd7b336406b83b23bbfe7dc8d1f313ce4be340d"
+      },
+      "select": {
+        "frame": 700,
+        "cycles": 396317781,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "41f6fca91f8bdabfcea7a6e77116f15ab6bd16a1036f182acc60f00261587d32"
+      },
+      "fight": {
+        "frame": 1600,
+        "cycles": 905932881,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "2d0ee583596cf4c3ee3bd6ecf56eeb282caa3947785bf5f919d268734c56f733"
+      },
+      "dungeon": {
+        "frame": 2500,
+        "cycles": 1415547981,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1191b1344348e1407451cc1df1391f60f63fa8232bd7280d2acbf3cfd64d473a"
+      },
+      "beach": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "3a0e67be6926fb228ddf2c874488c523f9bf97f9e72f44789f6e7184b76c461d"
+      },
+      "panel": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1130303cbe3ab7d7bed944ddc4d29523ba82d03b58805189e9b88a004506879c"
+      }
+    }
+  },
+  "netplay": {
+    "transport": "Local UDP forwarded over stdio between Windows and WSL. Relay pairs ran on the same OS.",
+    "input_delay": 4,
+    "checkpoint_interval": 30,
+    "matched": {
+      "psx": {
+        "frames": 1560,
+        "matching_checkpoints": 52,
+        "frame_sha256": "ab358a602124a507e0c0d16d466a24cad54f7817523c964cce950043c7a817a4",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "linux"
+      },
+      "eg2": {
+        "frames": 2750,
+        "matching_checkpoints": 91,
+        "frame_sha256": "d7875b5f9f136751034b0369400dbf79877f49e7e06a316e7aa5e4bd6b879655",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "windows"
+      },
+      "eg3": {
+        "frames": 2750,
+        "matching_checkpoints": 91,
+        "frame_sha256": "f0bf8a0403ce7db0159247f478c04160d18d260d2a429f2eff1b0531769dd037",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "linux"
+      }
+    },
+    "mixed_revisions_rejected_before_first_frame": [
+      "Windows",
+      "Linux"
+    ]
+  },
+  "enhanced_audio": {
+    "player": "Linux headless",
+    "frames": 1560,
+    "rate_hz": 44100,
+    "sample_format": "signed 16-bit stereo",
+    "inputs": [
+      "runs/online-p1.txt",
+      "runs/online-p2.txt"
+    ],
+    "modes": {
+      "mix": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "9fee351742584f98c9836e7db84e56f0f18cc22eb140cab547fbc5c7d26aa08b",
+        "rms_s16": 7016,
+        "full_scale_values": 16749,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 256,
+        "voice_and_effect_hits": 8
+      },
+      "music": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "da49df73db87d52e3324d8ef0fe28723925d19a999b676c3a4bce78c0c88f724",
+        "rms_s16": 6609,
+        "full_scale_values": 16466,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 256,
+        "voice_and_effect_hits": 0
+      },
+      "psx": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "9cad09ac9a4e78b48a3c60d0c1f4a2a6ca3fa199017eb571ef6a4d506a0cae71",
+        "rms_s16": 7002,
+        "full_scale_values": 16887,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 0
+      },
+      "sfx": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "ad16577f838b71e657b22d48466628aa3280964a9000a798d58ed2d60dfa0ce9",
+        "rms_s16": 7376,
+        "full_scale_values": 17180,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 8
+      },
+      "stock": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "d3cf5095fe30eeadc34b0a3e70af6e29f1271fbf9b5bf4a75a9542ecf75c408a",
+        "rms_s16": 6942,
+        "full_scale_values": 16392,
+        "frame_sha256": "ab358a602124a507e0c0d16d466a24cad54f7817523c964cce950043c7a817a4",
+        "disc_xa_sectors": 259,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 0
+      }
+    }
+  },
+  "enhanced_frame": {
+    "player": "Linux SDL3 GPU Vulkan",
+    "scale": 2,
+    "frame": 1480,
+    "texture_count": 226,
+    "hd_triangle_hits": 7622,
+    "stage_entry": 336,
+    "fighter_entry": 180,
+    "frame_sha256": "9f9a0d000352b5b0d194c7551b01ea3573154e29ef633283f128ac067d22d8b8"
+  }
+}

@@ -1,6 +1,6 @@
 # Native game code in v0.4.0
 
-The PlayStation game uses native PSY-Q services and still runs translated game logic. The System 12 editions run their own translated programs with a board adapter. This release moves the first game-specific decompression work into [portable C11](../src/engine). The same texture decoder runs in the standalone catalog check below. See the [roadmap](roadmap.md) for the remaining work.
+The PlayStation game uses native PSY-Q services and still runs translated game logic. The System 12 editions use the [shared ROM reader and compiler target](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.5/docs/system12.md) with a [game-specific board adapter](../src/arcade/s12_glue.c). This release moves the first game-specific decompression work into [portable C11](../src/engine). The same texture decoder runs in the standalone catalog check below. See the [roadmap](roadmap.md) for the remaining work.
 
 ## Which calls moved?
 

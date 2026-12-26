@@ -1,29 +1,40 @@
-# 2-Player Online Multiplayer (`OpenEhrgeiz`)
-
-> **Use v0.3.1 or later on both PCs.** v0.3.0 played online matches with the wrong rules: single sets of 20 seconds instead of the best of three over 60 seconds. The session starts directly in the fighter, which expects its settings from the title program. The launchers now fetch them first.
+# Online matches
 
 ## With the launcher
 
-1. Both players complete [one-time setup](windows-launcher.md#first-run) with their own US discs. Use the same release on both PCs. One can run Windows and the other Linux. v0.3.0 and v0.3.1 refuse to play each other.
-2. Choose **Online…**. For a direct match, choose **Direct host** on one PC and **Direct join** on the other. For a relay match, choose **Relay host** and **Relay join** with the same relay address and room code.
-3. Choose **Use connection**, then **Play**. Each player uses P1 controls on their own PC. The guest presses Start at character selection to join.
+1. Use **v0.4.0 on both PCs**. Complete [Windows setup](windows-launcher.md#first-run) or [Linux setup](linux-launcher.md#first-run) with each player's own media. Windows and Linux can play together.
+2. Select compatible editions in the table below. Match the widescreen setting and open **Online…**.
+3. For a direct match choose **Direct host** on one PC and **Direct join** on the other. The default UDP port is `7845`. For a relay, use **Relay host** and **Relay join**, the same relay address and a room number from 1 to 999999. The host selects an input delay from 1 to 30 frames. Start with 2.
+4. Choose **Use connection** and **Play**. Each person uses the [P1 controls](../README.md#keyboard-and-gamepads) on their own PC. The host plays P1 and the guest plays P2.
 
-[![OpenEhrgeiz connection options with Relay host selected](screenshots/windows-online.png)](windows-launcher.md#online-play)
+| First player | Compatible second player | Room ID in the source launcher | Start a match |
+| --- | --- | --- | --- |
+| PlayStation or Enhanced PSX | PlayStation or Enhanced PSX | `SLUS-00809` | The guest presses Enter or gamepad Start at character selection. |
+| Arcade · World | Arcade · World | `EHR-EG2` | Both players insert a credit, then press Start. |
+| Arcade · US | Arcade · US | `EHR-EG3` | Both players insert a credit, then press Start. |
 
-The preview shows the connection form. See the [network settings](windows-launcher.md#online-play) for ports and input delay. The separate source GUI adds lobby discovery.
+Insert credit with **Right Shift**, **Tab** in the WASD layout or **Select / View** on the first gamepad. The guest uses the same keys as the host.
 
-OpenEhrgeiz supports deterministic 2-player online Versus over UDP using `psyq-recomp`'s clean-room netplay engine (`psyq-recomp/runtime/net.c`) and the zero-dependency Lobby Directory & NAT-Friendly UDP Relay server (`tools/lobby_server.py`). Both machines run the full device-free recompiled `EZ00.EXE` + 8 `ALLBIN.BIN` overlays (`--disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers`), exchange only 6-byte PlayStation controller readings per frame, and verify parity every 30 frames with 64-bit full-machine state fingerprints (`2 MB RAM + CPU registers + COP0 + 1 MB VRAM + GPU state`).
+| [Windows](windows-launcher.md#online-play) | [Linux](linux-launcher.md#picture-sound-and-gamepads) |
+| --- | --- |
+| [![Windows connection options](screenshots/windows-online.png)](screenshots/windows-online.png) | [![Linux connection options](screenshots/linux-online.png)](screenshots/linux-online.png) |
 
-## Lobby browser in the source GUI (`tools/gui.py`)
+The PlayStation session starts in the fighter with the settings supplied by the title program. Both players use original geometry online. Local texture and audio preferences may differ. Online play leaves both memory cards disconnected. Changing PlayStation programs ends the session. Use **Offline** to return to local play.
 
-Open the GUI (`Setup-and-Play.cmd` on Windows, `./setup-and-play.sh` or `python3 -B tools/gui.py` on Linux/macOS) and scroll to **Players, Controls & Online Lobbies**. Each peer uses the [primary keyboard layout or first gamepad](../README.md#keyboard-and-gamepads). The joining player uses Enter or gamepad Start even though the session assigns them to P2. The separate P2 keys only apply when both people play on one machine.
+## How the editions stay in step
 
-- **Host Online — Direct P2P (UDP Port):** Opens UDP port `7845` (configurable), automatically broadcasts your room on LAN (`UDP 7846`), and announces it to the configured Lobby Server (`UDP 7847`). Launches `EZ00.EXE` directly (or `BATFLG00` / `BATPNL00` if selected for 2P minigames).
-- **Host Online — NAT-Friendly Relay Lobby:** Connects both players through `tools/lobby_server.py` (default `UDP 7847`) using a shared numeric **Room Code** (e.g. `1999`), requiring **zero router port forwarding** on either side.
-- **Refresh Lobbies (LAN + Server):** Discovers open LAN rooms (`UDP 7846`) and remote Lobby Server rooms (`UDP 7847`) filtered to `SLUS-00809`. Click any room to auto-fill Join settings, then click **▶ Launch Game**.
-- **Start Local Lobby/Relay Server (UDP 7847):** One-click toggle inside the GUI to run your own zero-dependency Lobby Directory + Relay Server right on your machine.
+Each PC runs its local game. The [network runtime](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/runtime/net.c) exchanges controller data over UDP and checks game state every 30 frames. Both peers need the same projection. F3 is locked during a match. Window size and mute are local choices. The title bar reports the connection and round-trip time.
 
-On *Ehrgeiz*'s Character Select screen, **Player 2 presses Start** (`Enter` or gamepad Start) to join live as Player 2 — unlocking instant 2P Versus matches across the entire roster including **Sephiroth**, **Cloud Strife**, **Tifa Lockhart**, **Godhand**, **Inoba**, and more!
+**World and US have the same executable slice.** The [board adapter](../src/arcade/s12_glue.c) also identifies the complete program, banks and sound data before the handshake. Incompatible revisions are rejected before the first frame. Board state checks include bank selection, coin counts, latched inputs and audio sequencer state. For play with friends, use a trusted host or relay.
+
+## Lobby browser in the source GUI
+
+The packaged launchers take an address directly. For discovery, open [the source GUI](../tools/gui.py), select your edition and look for **Players, Controls & Online Lobbies**.
+
+- A direct host listens on the chosen UDP port, advertises locally on UDP `7846` and can announce its room to the configured directory.
+- **Refresh Lobbies** lists LAN and server rooms for the selected edition's ID. Selecting a room fills the join settings. If you change editions, refresh again.
+- For a relay, both peers connect to the server on UDP `7847` by default. Use a different room number for each match.
+- **Start Local Lobby/Relay Server** starts a directory and relay on your computer.
 
 ## Running a standalone Lobby & NAT-Friendly Relay Server
 
@@ -81,14 +92,23 @@ python3 -B tools/launch.py --play --start ez00 --no-chain \
     --relay SERVER_IP:7847 --room 1999
 ```
 
-- Both players must use the same US `SLUS-00809` disc and target build. Use the same toolkit revision on both ends. The [handshake](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/runtime/net.c) checks the entry point, function and overlay layout and widescreen projection. Verify your own disc separately.
-- Memory cards (`--card` / `--card2`) are automatically disabled online so both peers start from identical deterministic state.
-- Both peers must agree on expanded widescreen projection. F3 is locked online. Window scale and mute can differ.
-- While playing, the window title displays live connection and ping status (`ONLINE P1 18ms`).
-
 ## Checking a match
 
 [check_online.py](../tools/check_online.py) requires at least 30 frames. Each peer must reach its budget and produce the complete sequence of 30-frame fingerprints. The host must verify every checkpoint. Both final frames must be complete and identical. Relay runs also require forwarded packets and a clean worker shutdown.
+
+## Release checks for v0.4.0
+
+The [recorded checks](releases/v0.4.0-checks.json) used a Windows x64 host and a Linux x64 guest under WSL. The players exchanged UDP datagrams locally through a forwarding process with a four-frame input delay. A separate relay test used two players on the same operating system. Each matched pair produced identical state logs and final frames.
+
+| Match | Frames | Matching checks in each run | Relay test | Final frame SHA-256 prefix |
+| --- | ---: | ---: | --- | --- |
+| PlayStation, local sound choices differ | 1,560 | 52 of 52 | Linux | `ab358a602124` |
+| World EG2 | 2,750 | 91 of 91 | Windows | `d7875b5f9f13` |
+| US EG3 | 2,750 | 91 of 91 | Linux | `f0bf8a0403ce` |
+
+A separate World versus US check on each system rejected the guest before the first frame. These checks cover local transport and the packaged players. Internet latency, routing and NAT traversal depend on the network.
+
+[![Two-player System 12 US match at frame 2750](screenshots/arcade-us.png)](screenshots/arcade-us.png)
 
 ## End-to-end verification (21 December 2026)
 

@@ -1,58 +1,105 @@
-# OpenEhrgeiz Screenshots
+# OpenEhrgeiz screenshots
 
 ## Launcher
 
-The launcher has the same screens on Windows and Linux. [Download](../../README.md#play-on-windows-or-linux) · [Windows guide](../windows-launcher.md) · [Linux guide](../linux-launcher.md) · [Release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.3.1)
+[Download v0.4.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.4.0.md)
 
-Extract the package and open `OpenEhrgeiz.exe` on Windows, or `OpenEhrgeiz` on Linux. Select the original US CUE or raw BIN. Choose **Set up and play** once. The next time you open the launcher, choose **Play**. Select any image to view it at full size.
+Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Later, choose the installed edition and **Play**. Select an image below to open it at full size.
+
+| Edition | Files to select the first time |
+| --- | --- |
+| PlayStation | US `SLUS-00809` CUE and raw BIN or the raw BIN alone |
+| Enhanced PSX | The same disc. For arcade upgrades, add `ehrgeiz.zip`. |
+| Arcade · World | `ehrgeiz.zip` |
+| Arcade · US | `ehrgeiz.zip` and `ehrgeizua.zip` |
+
+Both console editions use the same cards. Both arcade programs start from the arcade files alone. Setup reuses any verified media already supplied for another edition.
 
 ### Windows launcher
 
-| First launch · Set up and play | Later launches · Play |
+| Pick an edition | Play an installed edition |
 | --- | --- |
-| [![OpenEhrgeiz one-time disc setup](windows-setup.png)](windows-setup.png) | [![OpenEhrgeiz ready to play after setup](windows-ready.png)](windows-ready.png) |
+| [![Windows · Pick an edition](windows-setup.png)](windows-setup.png) | [![Windows · Play an installed edition](windows-ready.png)](windows-ready.png) |
 
-#### During setup
-
-The launcher verifies your disc and builds the player locally. **View log** shows the current stage. The progress count below is illustrative.
-
-[![OpenEhrgeiz building the player with the bundled compiler](windows-working.png)](windows-working.png)
-
-#### Controls and online play
-
-| [Controls](../windows-launcher.md#controls-and-local-play) · Choose Classic or WASD | [Online play](../windows-launcher.md#online-play) · Choose a direct or relay connection |
+| PlayStation disc | Enhanced PSX files and options |
 | --- | --- |
-| [![Classic keys and gamepad layout](windows-controls.png)](windows-controls.png) | [![Direct and relay connection options](windows-online.png)](windows-online.png) |
+| [![Windows · PlayStation disc](windows-psx.png)](windows-psx.png) | [![Windows · Enhanced PSX files and options](windows-enhanced.png)](windows-enhanced.png) |
+
+| World archive | World and US archives |
+| --- | --- |
+| [![Windows · World archive](windows-arcade.png)](windows-arcade.png) | [![Windows · World and US archives](windows-arcade-us.png)](windows-arcade-us.png) |
+
+| Keyboard and gamepads | Direct and relay connections |
+| --- | --- |
+| [![Windows · Keyboard and gamepads](windows-controls.png)](windows-controls.png) | [![Windows · Direct and relay connections](windows-online.png)](windows-online.png) |
 
 ### Linux launcher
 
-| First launch · Set up and play | Later launches · Play |
+| Pick an edition | Play an installed edition |
 | --- | --- |
-| [![OpenEhrgeiz one-time disc setup on Linux](linux-setup.png)](linux-setup.png) | [![OpenEhrgeiz ready to play on Linux](linux-ready.png)](linux-ready.png) |
+| [![Linux · Pick an edition](linux-setup.png)](linux-setup.png) | [![Linux · Play an installed edition](linux-ready.png)](linux-ready.png) |
+
+| PlayStation disc | Enhanced PSX files and options |
+| --- | --- |
+| [![Linux · PlayStation disc](linux-psx.png)](linux-psx.png) | [![Linux · Enhanced PSX files and options](linux-enhanced.png)](linux-enhanced.png) |
+
+| World archive | World and US archives |
+| --- | --- |
+| [![Linux · World archive](linux-arcade.png)](linux-arcade.png) | [![Linux · World and US archives](linux-arcade-us.png)](linux-arcade-us.png) |
+
+| Keyboard and gamepads | Direct and relay connections |
+| --- | --- |
+| [![Linux · Keyboard and gamepads](linux-controls.png)](linux-controls.png) | [![Linux · Direct and relay connections](linux-online.png)](linux-online.png) |
+
+### During setup
+
+Choose **View log** to see the current stage of a build. Progress below uses sample data.
+
+| Windows | Linux |
+| --- | --- |
+| [![Building on Windows](windows-working.png)](windows-working.png) | [![Building on Linux](linux-working.png)](linux-working.png) |
 
 ### How these previews were made
 
-The v0.3.1 launchers rendered the 848 × 594 previews offscreen: the [Windows one](../../launcher/Launcher.cs) on the Windows machine where [GitHub built it](../../.github/workflows/packages.yml), the [Linux one](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/tools/linux/launcher.c) from its package. Preview mode supplies example installation, progress and connection states. It loads no disc or personal settings and makes no network connection.
+The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.5/tools/linux/launcher.c) launchers in the [tested packages](../releases/v0.4.0.sha256) rendered these 848 × 594 previews offscreen. The preview command supplies example settings, installation status and connection details.
 
-To reproduce them, open the extracted release folder and run the following loop, on Windows in PowerShell:
+From the extracted package on Windows, use PowerShell.
 
 ```powershell
-foreach ($state in 'setup', 'working', 'ready', 'controls', 'online') {
+foreach ($state in 'setup', 'psx', 'enhanced', 'arcade', 'arcade-us', 'working', 'ready', 'controls', 'online') {
     .\OpenEhrgeiz.exe --preview "windows-$state.png" --preview-state $state | Out-Host
 }
 ```
 
-On Linux:
+From the extracted package on Linux, run this loop.
 
 ```sh
-for state in setup ready; do ./OpenEhrgeiz --preview "linux-$state.png" --preview-state $state; done
+for state in setup psx enhanced arcade arcade-us working ready controls online
+do
+    ./OpenEhrgeiz --preview "linux-$state.png" --preview-state "$state"
+done
 ```
 
 ## Gameplay and movie captures
 
-The older images below retain their original build information. The [v0.3.1 checks](../handoff.md#release-v031-for-windows-and-linux) cover the current release.
+| [Enhanced PSX](enhanced-versus.png) | [Arcade · World](arcade-world.png) |
+| --- | --- |
+| [![Sephiroth against Cloud on a restored stage](enhanced-versus.png)](enhanced-versus.png) | [![A World EG2 match](arcade-world.png)](arcade-world.png) |
+| **[Brand New Quest](psx-quest.png)** | **[Arcade · US](arcade-us.png)** |
+| [![Dungeon exploration on the PlayStation game](psx-quest.png)](psx-quest.png) | [![Two players on the US EG3 board](arcade-us.png)](arcade-us.png) |
 
-Every gameplay and movie screenshot in this directory was captured directly from our native, device-free `OpenEhrgeiz` build running over Andrei's US `SLUS-00809` disc, via `tools/check_runs.py` against [data/runs-us.json](../../data/runs-us.json), `tools/check_online.py` for 2-player online Versus, and `ehrgeiz-headless-ez00` for the *Final Fantasy VII* roster captures, then scaled to PlayStation 4:3 CRT display aspect (`640×480`). Those marked **21 December** come from the current toolkit with all eight device models off. The others are from 17 December (`psyq-recomp` `6e0c9f5`, six models off).
+These four v0.4.0 captures come from the installed players and verified local media. Each image uses the game's 4:3 display aspect. SDL3 scaled the frames with linear filtering.
+
+| Capture | Source and inputs | Display |
+| --- | --- | --- |
+| Enhanced PSX | Linux Vulkan at 2× internal resolution, [P1](../../runs/online-p1.txt) and [P2](../../runs/online-p2.txt) replayed offline through frame 1,480 with restored geometry and textures | 1280 × 960 |
+| World | [Offline preset](../../launcher/agent.json) `arcade-fight`, frame 2,580 | 640 × 480 |
+| Brand New Quest | [Offline preset](../../launcher/agent.json) `dungeon`, frame 2,500 | 640 × 480 |
+| US | Windows host and Linux guest, [P1](../../runs/arcade-netplay-p1.txt) and [P2](../../runs/arcade-netplay-p2.txt) at frame 2,750 | 640 × 480 |
+
+### Earlier PlayStation captures
+
+The rest of the gallery documents the US console game in December 2026. [Recorded runs](../../data/runs-us.json), [two-player checks](../../tools/check_online.py) and the headless fighter provided the original frames. Images marked **21 December** used all eight PlayStation device models switched off. The 17 December captures used six models switched off with `psyq-recomp` at `6e0c9f5`. Those images also use the PlayStation display aspect at 640 × 480.
 
 The fight captures of 17 December were made by starting `EZ00.EXE` directly, without the title program's settings, so their round clocks count down from 20 ([why](../disc-notes.md#the-six-executables)).
 

@@ -1,6 +1,6 @@
 # Device-free multi-EXE port, 17 December 2026
 
-> The [table of pinned runs](#pinned-deterministic-device-free-runs-dataruns-usjson) is kept current. The rest describes the work of 17 December. Since then the interrupt controller and the timers are off as well, which makes eight device models, and the glue has changed ([handoff](handoff.md#pick-up-here-22-december-2026)).
+> The [table of pinned runs](#pinned-deterministic-device-free-runs-dataruns-usjson) is kept current. The rest describes the work of 17 December. Since then the interrupt controller and the timers are off as well, which makes eight device models, and the glue has changed ([handoff](handoff.md)).
 
 All six PS-X executables on the US *Ehrgeiz: God Bless the Ring* disc (`SLUS-00809`) — plus all eight dynamically loaded `ALLBIN.BIN` overlays for `EZ00.EXE` — now run live 480i gameplay natively with **all six PlayStation hardware device models switched off (`--disable-device sio0,cdrom,gpu,mdec,spu,dma`)**, verified deterministically by `tools/check_runs.py` against [data/runs-us.json](../data/runs-us.json) on `psyq-recomp` (`ccb6841`).
 

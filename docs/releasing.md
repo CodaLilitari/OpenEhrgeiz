@@ -1,17 +1,17 @@
 # Making a release
 
-GitHub builds the Windows and the Linux package. They are then tried with the real disc, which GitHub does not have, and published as they are.
+The [Packages workflow](../.github/workflows/packages.yml) builds both downloads without any commercial media. Local tests use the same package bytes and privately supplied files. Use dedicated profiles and keep test media outside every checkout.
 
-1. **Set the version** in [release.txt](../launcher/release.txt), in both `Start here.txt` files under [launcher/](../launcher) and in the links of the [README](../README.md), the guides and the [handoff](handoff.md). The [tests](../tests/test_packages.py) compare the first three.
-2. **Push a branch named `release-vX.Y.Z`.** The [Packages workflow](../.github/workflows/packages.yml) runs the tests, builds both packages and [tries each without a disc](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/tests/check_package.py): on Windows, and on Ubuntu, Debian, Fedora, Arch Linux and openSUSE.
-3. **Try the files with the disc.** Download `windows` and `linux` from the run's page. On each system:
-   - a new installation from the disc;
-   - an update: open the new package over an installation of the last release, without the disc;
-   - all recorded runs on the installed players: `python -B tools/check_runs.py --installed`;
-   - some play with a screen, sound and gamepads.
+1. **Prepare the candidate.** Pin a published [psyq-recomp](https://github.com/CodaLilitari/psyq-recomp) commit. Update [release.txt](../launcher/release.txt), both `Start here.txt` files under [launcher](../launcher), [README](../README.md) and the guides. Run `python -B -m unittest discover tests`.
+2. **Build on GitHub.** Push a `release-vX.Y.Z` branch. Check the Windows and Linux tests, the Windows ZIP, the Linux archive and the Linux package checks on each distribution. [The package test](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.5/tests/check_package.py) uses a synthetic program, checks the board loader and exercises launcher pages.
+3. **Test the archives locally.** Download `windows` and `linux` from that run. Verify the artifact digests, unpack them, hash the actual package files inside, and check the contents for unexpected files. Do the checks below on both systems.
+4. **Record the results.** Refresh the [screenshots](screenshots/README.md), [handoff](handoff.md) and [release directory](releases). The first line of `docs/releases/vX.Y.Z.sha256` identifies the exact Packages run as a comment. The next two lines give the SHA-256 of each download, two spaces and its filename. Write the release title as the first heading of `docs/releases/vX.Y.Z.md`, then leave a blank line before the notes. Use absolute URLs for GitHub release notes. Commit the documentation on the same branch. Rebuild and retest after any change to a package input.
+5. **Publish and verify.** Run [Release](../.github/workflows/release.yml) on that branch with the version. The workflow checks the candidate commit and hashes, assembles both source archives with the pinned submodule, tags the release and publishes it. Verify the public tag, notes, downloads and checksums. Fast-forward `main` to the released commit. Check the old and new launchers against the published update feed.
 
-   Then an online match between the two.
-4. **Name the files.** `docs/releases/vX.Y.Z.sha256` has the address of the run and the two hashes, `docs/releases/vX.Y.Z.md` the title and the text of the release. See those of [v0.3.1](releases). Commit them on the branch. Changes to pages alone do not build new packages. After a change to anything inside a package, go back to step 2.
-5. **Publish.** On the Actions page, run the [Release workflow](../.github/workflows/release.yml) on the branch, with the version. It takes the packages from the run you named, makes sure that nothing in them has changed since, compares the hashes, adds source archives with the toolkit, makes the tag and publishes. Then bring `main` up to the branch.
+## Local release checks
 
-GitHub keeps the packages of a run for 90 days.
+- Use a fresh profile. Start with the US console disc on one host and only the arcade archives on the other. Try all [four choices](../README.md#play-on-windows-or-linux). Reopen them without selecting media. Check an incorrect archive and a missing file using disposable copies.
+- Upgrade a profile created by the previous release with a real in-game save and known settings. Back up its cards and compare both slots before and after the rebuild. Add a World archive to a disc-only profile, switch back to stock and check again. Only run one packaged launcher per host at a time.
+- Run `python -B tools/check_runs.py --installed`. For a source build, run [the reference comparisons](native-port.md) and the standalone asset check. Try the [offline presets](windows-launcher.md#local-mcp-control). Keep logs and hashes, never the local media or generated programs.
+- Check an Enhanced PSX match with a console-only fighter, a shared fighter and a restored stage. Verify the selected replacements in the renderer and audio reports. Test keyboard and virtual gamepad input. Record physical-controller and listening results separately.
+- Try [compatible and incompatible online pairings](online.md#with-the-launcher). Check the full sequence of fingerprints and the final frame. Distinguish local transport, direct Internet and relay tests.

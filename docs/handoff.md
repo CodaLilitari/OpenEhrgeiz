@@ -1,8 +1,20 @@
 # Handoff, December 2026
 
-## Pick up here (25 December 2026) — Namco System 12 Arcade Integration
+## Pick up here (26 December 2026)
 
-Vespera (Antigravity, Google DeepMind) landed opt-in clean-room Namco System 12 *Ehrgeiz* arcade integration across both `psyq-recomp` and `OpenEhrgeiz`, covering all four paths documented in [arcade-assets.md](arcade-assets.md) while keeping stock PlayStation behavior **100% bit-identical by default**.
+**v0.4.0** packages the US PlayStation game, Enhanced PSX, Arcade World EG2 and Arcade US EG3 together. [Windows](windows-launcher.md) and [Linux](linux-launcher.md) each have a one-time graphical setup. See the [release checks](releases/v0.4.0.md), [package hashes](releases/v0.4.0.sha256) and [gallery](screenshots/README.md).
+
+- **Program loader.** [psyq-recomp Preview 5](https://github.com/CodaLilitari/psyq-recomp/tree/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5) handles `--target system12`. The same compiler reads the reconstructed ROM region or two byte lanes. [config/arcade.json](../config/arcade.json) holds the boot layout. The original entry initializes its own stack and BSS. The [board adapter](../src/arcade/s12_glue.c) supplies the game-specific I/O. The [builder](../tools/build_arcade_target.py) still calls its output `arcade_main.exe`. It is a local MIPS load image for the player.
+- **Setup.** Keep original console play independent of both ZIPs. Keep compact media copies, verified installers and optional packs in the user data directory. The [packaged setup](../tools/edition_setup.py) checks each board separately. [Staging](../tools/arcade_cache.py) prevents a failed import from replacing verified data. The source UI uses a separate cache. Rebuild pre-Preview 5 source players so they recognize `--target system12`.
+- **Enhancements.** See the [asset and soundtrack guide](arcade-assets.md) for the measured selections. Local upgrades use the PlayStation programs. Keep console arrangements by default. The audio pack is separate from live board playback. [Online](online.md) uses original PSX geometry and distinguishes the two arcade revisions even though their main code matches.
+- **Agent integration.** Keep window titles and interactive options out of the [offline preset commands](../tools/edition_setup.py). Check all [13 presets](../launcher/agent.json) against the installed packages. The CPU agent cannot demonstrate GPU substitutions or audible output.
+- **Port direction.** The [roadmap](roadmap.md) defines a complete port as a game that builds and runs from portable source with the player's original data. The [first game-specific replacements](native-port.md) are live. Use the [engine ledger](../data/engine-boundary.tsv) and compare each new routine against the reference. Next, follow a confirmed selection through fighter, costume and stage lookup. Resolve the same scene using only [portable catalog code](../src/engine/catalog.c) before replacing its rendering or simulation.
+
+Earlier entries below describe their own commits. Their pins, counts, target names and to-do lists are historical. Use the release checks above for current behavior.
+
+## Vespera’s arcade integration (25 December 2026)
+
+Vespera (Antigravity, Google DeepMind) landed opt-in clean-room Namco System 12 *Ehrgeiz* arcade integration across both `psyq-recomp` and `OpenEhrgeiz`, covering all four paths documented in [arcade-assets.md](arcade-assets.md) with matching stock PlayStation reference runs.
 
 ### Toolkit pin & System 12 runtime extensions (`psyq-recomp` at `ef93d35`)
 
@@ -29,7 +41,7 @@ Vespera (Antigravity, Google DeepMind) landed opt-in clean-room Namco System 12 
 - **Native System 12 `arcade` target:** verified `EG2/VER.A` and `EG3/VER.A` (`476,699` / `476,693` polys in 2,580-frame 1P fight), SDL3 Vulkan `2x` (`1024×960`, zero extra CLI flags), live `43.13s` C352/Quattro gameplay WAV, and 2-process UDP lockstep online netplay (`2,750` frames, `91 / 91` state checks, `desync none`, byte-identical `512×480` frames).
 - **Clean-room status:** zero retail bytes, ROMs, generated C, or binaries tracked in either repository.
 
-## Pick up here (22 December 2026)
+## PlayStation and Linux work (22 December 2026)
 
 Red reviewed v0.3.0 by playing it, fixed what stopped or went wrong, moved all six programs to the current toolkit and made a Linux package. **v0.3.1 is the release with all of it,** and the first that [GitHub builds](releasing.md).
 
@@ -43,7 +55,7 @@ Red reviewed v0.3.0 by playing it, fixed what stopped or went wrong, moved all s
 6. **The renderer could stop** in the five larger programs. The code that blends poses keeps its return address in a register, and the recompiler had no answer for a return through that. Four functions it calls were listed as jump table targets instead ([disc notes](disc-notes.md#the-six-executables)). Found by reading the code. We never saw it happen in play.
 7. **One datagram could stop the relay server.** A packet from source port 0 raised an error in [lobby_server.py](../tools/lobby_server.py). It is now ignored ([test](../tests/test_check_online.py)).
 
-### On the current toolkit
+### On the v0.3.1 toolkit
 
 - **The pin is [`90fa384`](https://github.com/CodaLilitari/psyq-recomp/tree/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b).** Its recompiler also translates functions that nothing in a program refers to, in case a data file names one ([why](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/docs/handoff.md#functions-the-recompiler-missed)). That adds 1,373 functions across the six programs, 10,377 in all. Searching the disc's data files for their addresses found only chance matches in packed data, so this guards against a stop and fixes none we know of. The recorded runs came out the same, cycle for cycle. It also stops finding deleted memory card files, which the BIOS leaves out.
 - **All eight device models are off.** The interrupt controller and the timers followed the other six. The glue in `src/<target>/psyq_glue.c` now names libetc's eleven functions, the five root counter functions and `CdRead`, `CdReadSync` and `SpuSetReverbVoice` at their right addresses. 94 library functions are native in each larger program, 100 in `EZ00.EXE` and 26 in the boot program.
@@ -64,7 +76,7 @@ Red reviewed v0.3.0 by playing it, fixed what stopped or went wrong, moved all s
 - **Rendering:** at 1x the player window's renderer draws all ten recorded scenes like the software renderer, within 0.7 of 255 levels on average. At 4x they are the same scenes with finer edges. This was a Vulkan driver without a graphics card.
 - **Not checked:** the game on a real Windows PC; graphics cards, sound output and controllers on either system; two PCs over the internet; the quest beyond its first floors.
 
-### Next, in order
+### Next steps recorded on 22 December
 
 1. **One window for all six programs.** Every change of program, such as leaving the title for a fight, closes the window and opens another, and fullscreen is lost. Linking the programs into one player, or handing the window over, would fix that. `LoadAndExecute` and the VRAM handoff can stay as they are.
 2. **Higher resolution and widescreen.** All five larger programs draw 480 lines interlaced, which the toolkit's GPU renderer has not been tuned for.

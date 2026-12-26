@@ -1,159 +1,119 @@
-# Namco System 12 Arcade Enhancements & Native Arcade Mode
+# Enhanced PlayStation and System 12
 
-OpenEhrgeiz supports four **opt-in, clean-room** integrations using the user's own read-only **Namco System 12 *Ehrgeiz*** arcade ROM archives alongside (or independently of) the US PlayStation disc (`SLUS-00809`).
+Choose **Enhanced PSX** to play a console-only fighter against a shared fighter with the arcade model, then return to Quest with the same memory cards. Choose **Arcade · World** or **Arcade · US** to play the corresponding coin-operated program. The console game's Arcade menu is still a PlayStation mode.
 
-By default — when no arcade flags or GUI checkboxes are enabled — OpenEhrgeiz runs **100% stock PlayStation hardware behavior** (2 MB RAM, 1 MB VRAM, bit-identical across all 11 pinned US runs in [data/runs-us.json](../data/runs-us.json)).
+[Windows setup](windows-launcher.md#first-run) · [Linux setup](linux-launcher.md#first-run) · [Media checklist](../README.md#play-on-windows-or-linux) · [Online play](online.md)
 
-## Hardware comparison
-
-| Subsystem | Retail PlayStation (`SLUS-00809`) | Namco System 12 (*Ehrgeiz* Arcade) |
-| --- | --- | --- |
-| Main CPU | R3000A + GTE + MDEC (`33.87 MHz`) | Sony CXD8661R (`50 MHz`) |
-| Main RAM | `2 MB` (`0x80000000..0x801FFFFF`) | `4 MB` (`0x80000000..0x803FFFFF`) |
-| GPU & VRAM | `1 MB` (`1024×512`) | Sony CXD8654Q `2 MB` (`1024×1024`, `tpage` bit 11 + 10-bit CLUT Y) |
-| Fighter resolution | `368×480i` (`EZ00.EXE`) | `512×480i` (native full-screen 3D combat) |
-| Audio | PS1 SPU (24-ch ADPCM) + CD-XA | Hitachi H8/3002 + Namco C352 (32-ch `88.2 kHz` PCM, Quattro Ver 2.05) |
+| Enhanced PSX | System 12 World |
+| --- | --- |
+| [![Disc, World archive and enhancement choices](screenshots/windows-enhanced.png)](screenshots/windows-enhanced.png) | [![The single World ZIP field and coin controls](screenshots/linux-arcade.png)](screenshots/linux-arcade.png) |
+| [![Enhanced console versus match](screenshots/enhanced-versus.png)](screenshots/enhanced-versus.png) | [![World arcade fight](screenshots/arcade-world.png)](screenshots/arcade-world.png) |
 
 ## Supported ROM sets
 
-All ROM verification hashes live in the clean-room manifest [data/arcade-eg2.json](../data/arcade-eg2.json). Zero copyrighted ROM bytes, audio samples, textures, or meshes are stored in this repository.
+The [board survey](../data/arcade-eg2.json) lists the original members. [The reader](../tools/arcade_rom.py) verifies the size, CRC32 and SHA-1 of the expected files and records SHA-256. The packaged launcher accepts ZIP files up to 128 MiB each.
 
-- **`ehrgeiz.zip` (`EG2/VER.A`, World — required parent set):** 12 ROMs (`42,467,328` bytes total), verified by CRC32/SHA-1/SHA-256 via [tools/arcade_rom.py](../tools/arcade_rom.py).
-- **`ehrgeizua.zip` (`EG3/VER.A`, US — optional clone set):** 2 main-program ROM overrides (`eg3vera.2e`, `eg3vera.2j`) layered cleanly over `ehrgeiz.zip` via `--clone-zip`.
+| File | Role | Required for |
+| --- | --- | --- |
+| `ehrgeiz.zip` | EG2/VER.A World parent, 12 members totaling 42,467,328 bytes | World and US arcade play, and arcade upgrades to Enhanced PSX |
+| `ehrgeizua.zip` | EG3/VER.A US program pair, `eg3vera.2l` and `eg3vera.2p` | US arcade play, together with the World archive |
 
-All builders (`tools/setup_arcade.py`, `tools/build_arcade_*.py`, `tools/build_arcade_target.py`) enforce that `--out` / `--work-dir` reside **outside** the OpenEhrgeiz git checkout and treat user ROM archives and disc images as strictly read-only.
+Keep the ZIPs intact. Setup checks private copies and caches the archives for the other editions. US reads the common board data from World. If you install US first, you can set up World later with the cached parent alone. [Edition setup](../tools/edition_setup.py) and [cache checks](../tools/arcade_cache.py) keep separate World and US directories and validate installed files before reuse.
 
----
+For either PlayStation choice, also supply the [US disc](disc-notes.md). If you only have that disc, all console modes and the disc-based texture upgrades remain available.
 
-## The four integration paths
+## Choosing enhancements
 
-### Path (a) — HD Texture Pack (`--texture-pack`)
+In **Files and options**, switch **HD textures**, **Restored geometry** and **Voices and effects** independently. The music buttons are separate. The launcher applies these options to the PlayStation fighter (`EZ00.EXE`). Boot, the title, Brand New Quest, Battle Beach and Battle Panel use their original programs. PlayStation and Enhanced PSX share `save.mcd` and `save2.mcd`. Choose **PlayStation** to return to the original presentation without removing the packs.
 
-- **Builder:** [tools/build_arcade_texpack.py](../tools/build_arcade_texpack.py) (Python stdlib only).
-- **What it does:** Extracts higher-resolution Arcade (and higher-detail PSX V2) textures, computes exact `psyq-recomp/runtime/gpu_hw.c` 64-bit FNV-1a VRAM sub-rect hashes, and writes `<16-hex-hash>_<w>x<h>.png` replacements plus `texpack-manifest.json`.
-- **Coverage (measured on `EG2/VER.A` + `SLUS-00809`):**
-  - **Arcade + PSX:** `224 / 230` (`97.4%`) fighter V1 tiles upgraded (`214` Arcade, `10` PSX V2, `5` already full-res) plus `4` 4bpp → 8bpp 2D TIM upgrades (`227` unique PNGs, `MAE <= 36.0` and `unique_colors > 2` guards).
-  - **PSX-only fallback** (omit `--arcade-zip`): `222 / 230` (`96.5%`) fighter tiles (`221` unique PNGs) using higher-detail PSX V2 assets.
-- **Runtime hotkey:** Press **`F6`** in the SDL3 GPU hardware renderer (`--renderer gpu`) to toggle HD textures on/off live.
+### Music and effects
 
-### Path (b) — C352 / Quattro Audio Pack (`--audio-pack`)
+The disc carries six `BGM` and two `RPG` XA files. The [audio builder](../tools/build_arcade_audio.py) maps **27 distinct board sequences to 40 disc music slots**. Some arrangements share the same arcade source. These numbers count mappings in the checked media, not a collection of songs distributed with OpenEhrgeiz.
 
-- **Builder:** [tools/build_arcade_audio.py](../tools/build_arcade_audio.py), compiling our Apache-2.0 clean-room C11 synthesizer [src/arcade/c352_quattro.h](../src/arcade/c352_quattro.h) / [src/arcade/c352_quattro.c](../src/arcade/c352_quattro.c) (32-voice C352 PCM mixer at `88,200 Hz` decimated 2:1 to `44,100 Hz` stereo S16, driven by a `120.0 Hz` Namco Quattro Ver 2.05 sequencer).
-- **What it generates (`171` WAVs + `audio-pack-manifest.json`):**
-  - **40 Arcade BGM tracks** (`xa_<lba>_f1_c<chan>.wav`, 44.1 kHz stereo S16): 27 unique C352 renders covering all 27 Arcade-mix and 13 Arrange channels across `BGM001.XA`–`BGM006.XA` (use `--bgm-mode arcade-only` to replace only the 27 Arcade-mix channels, or `--bgm-mode none` for SFX only).
-  - **131 uncompressed C352 SFX & voice WAVs** (`vag_<16-hex-fnv1a>_r<psx_rate>.wav`): upgrades `3.5–17.5 kHz` PSX ADPCM samples to uncompressed `16.5 / 22.8 kHz` 16-bit PCM across `VAB#00` (global SFX and fight announcer `"READY!"` / `"GO!"`) and the 9 shared Arcade fighter VABs (`#01, #03, #04, #06, #07, #08, #09, #11, #12`), with pitch/volume/pan/ADSR and `_r<psx_rate>` rate compensation handled in `psyq-recomp/runtime/{audio_pack,spu}.c`. Pass `--no-sfx` to skip VAG replacements.
-- **Runtime hotkey:** Press **`F7`** in `play` (both GPU and CPU renderers) to toggle **Arcade C352 BGM ↔ original PSX XA BGM** live mid-match.
+| Selection | Direct launch flag | Source in a fight |
+| --- | --- | --- |
+| **PSX soundtrack** | `--music psx` | Original disc music |
+| **Keep PSX arrangements** (default) | `--music mixed` | Arcade replacements for 27 arcade-mix slots, disc playback for the 13 arrangements |
+| **Arcade mixes** | `--music arcade` | Arcade replacements for all 40 mapped slots |
 
-### Path (c) — Restored Arcade Geometry & 2 MB VRAM (`--option arcade_assets=DIR`)
+Eight other `BGM` channel positions and both `RPG` files stay out of the replacement table. **F7** changes between replacement and disc playback during a mapped fight track. The [runtime](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/runtime/audio_pack.c) tracks playback position and shares the switch between threads. An unmapped channel or a launch without replacement music gives F7 nothing to change.
 
-- **Builder:** [tools/build_arcade_allbin.py](../tools/build_arcade_allbin.py) (Python stdlib only).
-- **What it generates:**
-  - `arcade-allbin.bin` (`22,450,176` bytes / `10,962` sectors): non-destructive overlay archive whose original sectors `0..9847` are **100% bit-identical** to retail `ALLBIN.BIN`, appending `35` restored entries at the tail.
-  - `arcade-allbin.toc` (`"EZAT"` v1 binary TOC, `584` bytes, `35` overrides) + `arcade-allbin-manifest.json`.
-- **Geometry & VRAM upgrades:**
-  - **11 restored Arcade stages** (`PSX_334..368`): `+42` restored stage submeshes (`+2,027` polygons), with `src/arcade_assets.c` expanding `EZ00.EXE`'s per-stage mesh buffer table (`0x80012ca8`, 26 entries ≥ 40 KB) so larger Arcade stages load without `OBJ0SIZE0BG_OVER`.
-  - **24 upgraded shared fighter combat packs** (`Ch01..Ch12`, P1/P2 costumes): `+27.9%` fighter body polygons (`22,035 → 28,176`, upgrading body/head/weapon submeshes while keeping PSX-specific effects/overlays intact) and full 256-color 2nd-MB VRAM ROBTEX fighter atlases (`P1 X=768..895 / CLUT Y=992..996`, `P2 X=896..1023 / CLUT Y=1008..1012`).
-- **Runtime bridge:** [src/arcade_assets.h](../src/arcade_assets.h) / [src/arcade_assets.c](../src/arcade_assets.c) + 4 zero-drift hooks in [config/ez00.json](../config/ez00.json) / [src/ez00/psyq_glue.c](../src/ez00/psyq_glue.c) (`0x8001b7bc`, `0x8001b7f0`, `0x8001e328`, `0x8005efcc`). Intercepts `ALLBIN.BIN` disc sectors (`LBA 1212..12173`) via `psx_disc_set_sector_hook`, patches `EZ00.EXE`'s TOC (`0x800e5b98`) only after matching the US `EZ00.EXE` signature, and automatically upgrades both the CPU renderer and SDL3 GPU hardware renderer from 1 MB to 2 MB VRAM (`512 → 1024`).
-- **Online safety:** `tools/gui.py` automatically suppresses `--vram-2mb`, `--ram-4mb`, and `--option arcade_assets=...` during PSX online netplay (`--host` / `--join` / `--relay`) so PSX online matches stay 100% lockstep-compatible with stock clients.
+**Voices and effects** supplies 131 mapped samples from the board. The builder leaves voice banks 2, 5, 10 and 13–16 outside its replacement list. The [C352 mixer and Quattro sequencer](../src/arcade/c352_quattro.c) handle 32 voices, interpolate with a widened product and output 44.1 kHz stereo. Enhanced PSX prepares sounds locally. The System 12 program drives sound live through the [board interface](../src/arcade/s12_glue.c).
 
-### Path (d) — Native Namco System 12 `arcade` Target (`512×480i` + Live C352 + 2P Online)
+### Textures and geometry
 
-- **Builder & sources:** [tools/build_arcade_target.py](../tools/build_arcade_target.py), [config/arcade.json](../config/arcade.json), [src/arcade/s12_glue.c](../src/arcade/s12_glue.c), [src/arcade/c352_quattro.c](../src/arcade/c352_quattro.c).
-- **What it is:** A clean-room static recompilation of the System 12 *Ehrgeiz* MIPS binary itself (`mainrom[0x028000..0x16D000] → 0x80010000`, `2,634` functions, `36` direct PSY-Q overrides, `12` explicit switch tables, zero overlays) — **no PSX disc is required** for pure Native Arcade mode.
-- **Features:**
-  - Native **`512×480i`** 60 fps combat resolution, 4 MB DRAM, and 2 MB CXD8654Q VRAM (`GetGraphType() == 4`), scaling cleanly to 2x/4x+ HD on SDL3 GPU (Vulkan / D3D12) with zero extra CLI flags.
-  - Real-time **`44.1 kHz` stereo Namco C352 + Quattro Ver 2.05** synthesis (`c352_quattro.c`) pumped deterministically each vblank from H8/3002 dual-port shared SRAM (`0x1F080000..0x1F083FFF`).
-  - Supports both World **`EG2/VER.A`** (`ehrgeiz.zip`) and US **`EG3/VER.A`** (`--clone-zip ehrgeizua.zip`).
-  - Deterministic **2-player Online Netplay** (`--host` / `--join` / `--relay`) verified across 2,750 frames (`91/91` full-state fingerprint checks, 0 desyncs, byte-identical `512×480` frames).
-- **JAMMA controls (mapped from `psx_pad_buttons[0..1]` in `src/arcade/s12_glue.c`):**
+**F6** toggles the external textures in the GPU renderer. The [texture builder](../tools/build_arcade_texpack.py) looks up tiles by their original VRAM contents. A missing match leaves the original visible. Texture substitution and restored geometry are different mechanisms. F6 does not swap models or undo the textures built into a model.
 
-| Arcade JAMMA input | PS1 / Keyboard / Gamepad mapping |
-| --- | --- |
-| Insert Coin (P1 / P2 chute) | **Select** (Right Shift / Backspace / Back) |
-| Start (P1 / P2) | **Start** (Enter / Right Ctrl / Start) |
-| 8-way Stick | D-pad / Arrow keys / Left stick |
-| Button 1 (Low / Confirm) | **Cross** (`Z` / South) |
-| Button 2 (High) | **Triangle** (`S` / North) |
-| Button 3 (Special) | **Square** (`A` / West) |
-| Button 4 (Guard) | **Circle** (`X` / East) or **R1** (`E` / RB) |
-| Extra / Button 5–6 | **L1** / **L2** / **R2** |
+These values come from `texpack-manifest.json` on the US disc, with and without the verified parent. Five of the 235 fighter tiles were already full size. Multiple matches can share a single output image.
 
----
+| Sources | Arcade tile matches | Higher-detail PSX matches | Unmatched | 2D TIM upgrades | Unique PNGs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| US disc | 0 | 221 | 9 | 0 | 220 |
+| US disc and World ZIP | 213 | 10 | 7 | 4 | 226 |
 
-## Quick-start commands
+The [geometry builder](../tools/build_arcade_allbin.py) adds 42 submeshes and 2,027 polygons over 11 stages. It updates 24 combat records for the first two costumes of 12 shared fighters. Those records contain 28,920 body polygons in the packaged selection, compared with 22,035 in the original V1 records. The `best` choice uses arcade V2 for Jo. His V1 arcade meshes have fewer polygons than their console counterparts. [The survey](../data/arcade-eg2.json) records counts for each variant. Counts alone cannot establish how every pose looks.
 
-### 1. Build all three PSX Arcade enhancement packs (`Paths a + b + c`)
+[The fighter bridge](../src/arcade_assets.c) uses 4 MiB of main memory and 2 MiB of video memory for the local enhanced fighter. It checks the [35 directory overrides](../src/engine/allbin.c) before use. The checked `arcade-allbin.bin` is 22,462,464 bytes (10,968 sectors), including the unmodified 9,848-sector original. The extra data is mapped to **virtual sectors beyond the end of the disc**. Extending the old range in place would overlap `RPG00.EXE` and `RPGBIN.BIN`. [Implementation and comparison tests](native-port.md)
+
+### What stays on PlayStation
+
+Sephiroth, Koji, Clair, Yuffie, Vincent, Zack and the additional console outfits retain their PlayStation geometry. The texture builder can still select a higher-detail **PlayStation** tile, including Koji's V2 texture. A console-only fighter can meet an arcade-enhanced opponent on a restored stage. This is the [Sephiroth versus Cloud check](screenshots/README.md#gameplay-and-movie-captures).
+
+For online PlayStation matches, both launchers omit restored geometry and expanded memory. Local textures and sound can differ. System 12 players must match the same board revision. [Pairing rules and checks](online.md#with-the-launcher)
+
+## System 12 controls and program
+
+The [reader](../tools/arcade_rom.py) verifies the chips and joins the even and odd program lanes. Both one-time setup and the [source builder](../tools/build_arcade_target.py) call [psyq-recomp Preview 5](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.5/docs/system12.md) with `--target system12`. The game supplies [the load addresses and entry point](../config/arcade.json). The recompiler writes a PS-X EXE load record and MIPS text to `system12.exe`. Setup keeps this file as `arcade_main.exe` next to the compiled player. It is input to the player, even on Windows.
+
+The original [build script by Vespera](https://github.com/CodaLilitari/OpenEhrgeiz/blob/551436949f15e1e6da421e941a08aa0b47020922/tools/build_arcade_target.py#L116-L135) built that load record locally. For each arcade revision, using the new target on the combined ROM and again on the separate chips reproduced the previous load image and all 25 generated C and header files byte for byte. The complete ROM hashes distinguish EG2 from EG3 even though the executable slice is the same.
+
+The player runs the 512 × 480 fighter with 4 MiB RAM and 2 MiB VRAM. The [board adapter](../src/arcade/s12_glue.c) handles banked reads, input, credits, the shared sound interface and synchronization. The [native port roadmap](roadmap.md) tracks the remaining translated code.
+
+| Arcade action | Classic P1 | WASD P1 | SDL3 gamepad |
+| --- | --- | --- | --- |
+| Insert coin | Right Shift | Tab or Right Shift | Select / Back / View |
+| Start | Enter | Enter | Start / Menu |
+| Move | Arrows | WASD or arrows | D-pad or left stick |
+| Low / confirm | Z | E or Space | Bottom |
+| High | S | C | Top |
+| Special | A | V | Left |
+| Guard | X or E | F or R | Right face button or right shoulder |
+
+For local player two, Backspace inserts credit and Right Ctrl starts. [All bindings](windows-launcher.md#controls-and-local-play)
+
+## Building from source
+
+The [packaged launchers](../README.md#play-on-windows-or-linux) perform all the steps above. For a source checkout with its submodule, use `python3 -B tools/gui.py` or add `--web`. Select the parent and optional US archive under the arcade options. Use **Build Arcade Asset Packs** for PSX enhancements or **Native Arcade** for the standalone board program. The source GUI uses its own work directory. The packaged launcher provides the independent music and effects selectors.
+
+The following shell examples use `WORLD`, `USA` and `DISC` for the local archive and raw BIN paths. Set `WORK` to an absolute path outside the checkout. Supply `--sdl` with the SDL3 development directory when needed.
+
+### Build enhancement packs
 
 ```sh
-python3 -B tools/setup_arcade.py \
-    --arcade-zip /path/to/ehrgeiz.zip \
-    --bin "/path/to/Ehrgeiz - God Bless the Ring.bin" \
-    --out ../psx-work/ehrgeiz/arcade
+python3 -B tools/setup_arcade.py --arcade-zip "$WORLD" --bin "$DISC" \
+    --out "$WORK/arcade" --fighter-variant best --bgm-mode arcade-only
 ```
 
-Add `--clone-zip /path/to/ehrgeizua.zip` to layer the US `EG3/VER.A` clone, or `--skip-texpack` / `--skip-audio` / `--skip-allbin` to build a subset. To build the PSX-only HD texture pack without an arcade ROM, pass `--skip-audio --skip-allbin` and omit `--arcade-zip`.
-
-### 2. Launch PSX OpenEhrgeiz with Arcade enhancements
+Use `--bgm-mode all` to include the arranged channels or `--bgm-mode none` for effects only. `--no-sfx` omits sample replacements. For disc-only textures omit `--arcade-zip` and add `--skip-allbin --skip-audio`. Use the [source instructions](../README.md#play-in-an-sdl3-window-single-mode-or-chained-from-cold-boot) to build `top00` and `ez00` in `$WORK`, then run the fighter.
 
 ```sh
-python3 -B tools/launch.py --play --start ez00 \
-    --exes ../psx-work/ehrgeiz/extracted \
-    --disc "/path/to/Ehrgeiz - God Bless the Ring.bin" \
+python3 -B tools/launch.py --play --start ez00 --work-dir "$WORK" \
+    --exes "$WORK/extracted" --disc "$DISC" \
     --disable-device sio0,cdrom,gpu,mdec,spu,dma,irq,timers \
-    --vram-2mb --ram-4mb \
-    --option arcade_assets=../psx-work/ehrgeiz/arcade/allbin \
-    --texture-pack ../psx-work/ehrgeiz/arcade/texpack \
-    --audio-pack ../psx-work/ehrgeiz/arcade/audio-pack \
+    --vram-2mb --ram-4mb --option "arcade_assets=$WORK/arcade/allbin" \
+    --texture-pack "$WORK/arcade/texpack" --audio-pack "$WORK/arcade/audio-pack" \
     --res-scale 4
 ```
 
-Use **`F1`** (internal resolution), **`F2`** (nearest/linear), **`F3`** (aspect ratio), **`F4`** (dither/24-bit), **`F6`** (HD textures), **`F7`** (Arcade/PSX BGM), and **`F11`** (fullscreen).
-
-### 3. Build and play Native System 12 Arcade mode (`Path d`)
+### Build the System 12 players
 
 ```sh
-# Build both headless and windowed SDL3 binaries (outside git)
-python3 -B tools/build_arcade_target.py \
-    --arcade-zip /path/to/ehrgeiz.zip \
-    --work-dir ../psx-work/ehrgeiz/arcade-target \
-    --target both
-
-# Play offline in a windowed 4x HD SDL3 GPU window (Select = Coin, Enter = Start)
-../psx-work/ehrgeiz/arcade-target/build/ehrgeiz-arcade-play \
-    ../psx-work/ehrgeiz/arcade-target/arcade_main.exe \
-    --res-scale 4
-
-# 2-player online netplay (direct UDP; --relay also supported)
-../psx-work/ehrgeiz/arcade-target/build/ehrgeiz-arcade-play \
-    ../psx-work/ehrgeiz/arcade-target/arcade_main.exe --host 0.0.0.0:7891
-../psx-work/ehrgeiz/arcade-target/build/ehrgeiz-arcade-play \
-    ../psx-work/ehrgeiz/arcade-target/arcade_main.exe --join <HOST_IP>:7891
+python3 -B tools/build_arcade_target.py --arcade-zip "$WORLD" \
+    --work-dir "$WORK/eg2" --target both
+python3 -B tools/build_arcade_target.py --arcade-zip "$WORLD" --clone-zip "$USA" \
+    --work-dir "$WORK/eg3" --target both
+"$WORK/eg2/build/ehrgeiz-arcade-play" "$WORK/eg2/arcade_main.exe" \
+    --target system12 --stick-dpad --res-scale 4
 ```
 
-Reproducible headless verification scripts are included in `runs/arcade-title.txt`, `runs/arcade-fight-1p.txt`, `runs/arcade-netplay-p1.txt`, and `runs/arcade-netplay-p2.txt`.
-
-### 4. Source GUI (Desktop Tk & Browser `--web`)
-
-Run `python3 -B tools/gui.py` (or `python3 -B tools/gui.py --web`):
-
-- Under **Arcade Enhancements (`ehrgeiz.zip`)**, pick your `ehrgeiz.zip` (and optional `ehrgeizua.zip`), click **Build Arcade Asset Packs** (`tools/setup_arcade.py`), and toggle any combination of **HD Textures**, **C352 Audio (`F7` toggles BGM)**, and **Arcade Geometry + 2 MB VRAM**.
-- Select **Native Arcade (System 12 512×480i)** as the launch mode (and click **Build Native Arcade (512×480i)** or let launch auto-build it) to play Path (d) offline or over 2P Online (`--host` / `--join` / `--relay`).
-
----
-
-## PSX-exclusive content preservation
-
-Paths (a), (b), and (c) strictly upgrade shared Arcade content while keeping **all PlayStation-exclusive content untouched**:
-
-| PSX-exclusive content | Behavior with all Arcade packs enabled |
-| --- | --- |
-| **PSX-exclusive fighters** (`Ch13` Sephiroth, `Ch14` Yuffie, `Ch15` Vincent, `Ch16` Zack, `Ch17` Koji Masuda, `Ch19` Clair Andrews) | Models, 1st-MB textures, and voice VABs (`#13..#16`, etc.) completely untouched; fight seamlessly alongside upgraded 2nd-MB Arcade fighters and restored stages (verified live: Sephiroth vs. Arcade Cloud). |
-| **3rd costumes & PSX re-voiced VABs** (`#02, #05, #10`) | Preserved verbatim from retail PSX `ALLBIN.BIN`. |
-| **Brand New Quest (`RPG00.EXE`) & `RPG001..002.XA`** | Verified **100% bit-identical** frame & audio SHA-256 against `data/runs-us.json` even with `--option arcade_assets=... --audio-pack ...` active (`0` VAG hits, `0` XA hits). |
-| **PSX-exclusive BGM tracks** (7 tracks incl. `BGM001.XA f1_c1` Aerith piano) | Unreplaced; streamed natively from the PSX disc. |
-| **Minigames & boot/menu EXEs** (`SLUS_008.09`, `TOP00.EXE`, `BATFLG00.EXE`, `BATPNL00.EXE`) | Guarded by `EZ00.EXE` TOC signature check; stock behavior preserved. |
-| **Stock PSX defaults (no flags)** | **11 / 11** pinned `tools/check_runs.py` runs verified **100% bit-identical**. |
-
-## Clean-room notice
-
-All source files (`src/arcade/c352_quattro.{h,c}`, `src/arcade/s12_glue.c`, `src/arcade_assets.{h,c}`, `tools/arcade_rom.py`, `tools/build_arcade_*.py`, `tools/setup_arcade.py`, `config/arcade.json`, `data/arcade-eg2.json`, and the `psyq-recomp` System 12 runtime extensions) are original clean-room implementations under Apache-2.0 with zero Sony SDK, Namco source, or MAME/GPL code, and zero copyrighted game data in the repository.
+The build script’s `--target both` requests headless and graphical players. The player’s `--target system12` selects the board memory profile. For the US program, use `eg3` for both paths on the last command. Add `--p2` for two local players. Keep the work folders, original media, all derived files and generated programs private. [Contributor and clean-room rules](../AGENTS.md)

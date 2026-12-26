@@ -1,48 +1,58 @@
 # OpenEhrgeiz for Windows
 
-**[Download OpenEhrgeiz-US-win64.zip](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.1/OpenEhrgeiz-US-win64.zip)** · [Release v0.3.1](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.3.1) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.3.1/SHA256SUMS.txt) · [Five launcher screens](screenshots/README.md#windows-launcher)
+**[Download OpenEhrgeiz-US-win64.zip](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.4.0/OpenEhrgeiz-US-win64.zip)** · [Release v0.4.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.4.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.4.0/SHA256SUMS.txt) · [All launcher screens](screenshots/README.md#windows-launcher)
 
 On Linux? See [the Linux guide](linux-launcher.md).
 
-Use Windows 10 or 11 x64 with .NET Framework 4.8. The launcher is unsigned. Use your own unmodified US disc (`SLUS-00809`), supplied as a raw disc image or its CUE sheet. Extract any compressed disc backup first. The ZIP includes the tools for a one-time offline build. Local play needs no internet connection, separate Python installation or PlayStation BIOS.
+Use Windows 10 or 11 x64 with .NET Framework 4.8. The launcher is unsigned. The ZIP includes Python, SDL3 and a compiler. Setup and local play work offline without a separate BIOS.
 
-## Coming from v0.3.0
+## Upgrading
 
-v0.3.1 fixes what was wrong in v0.3.0 ([details](handoff.md#faults-in-v030-fixed-in-v031)):
+Close the old game and back up your [two memory cards](#saves-and-recovery). Choose **Check now** in the old launcher or extract the new ZIP into its own folder. Keep the existing local data directory. The new package can rebuild from your installed disc and reads the older keyboard, player and update preferences. You can then add a World ZIP in **Enhanced PSX** without selecting your disc again.
 
-- **Practice mode** stopped the game as the fight loaded.
-- **Shots** could stop it in Hong Kong, the Colosseum, the Elevator and the Underground, for example Godhand's.
-- **Saving** did not finish, and the game found no saves to load. Each try left an unfinished file on the memory card. v0.3.1 deletes it when you press **Play**, so you can save.
-- **Online matches** used the wrong rules: single 20-second sets instead of the best of three over 60 seconds.
-- **Many sound effects in fights** played at a bent pitch. Where the game asks for an echo, one sound changed the pitch of the next.
+### Coming from v0.3.0
 
-Choose **Check now** in the v0.3.0 launcher, or extract the new ZIP beside the old folder. The first start builds the player again from the disc copy already on your PC, which can take a few minutes. Your saves and settings stay. For online play, both players need v0.3.1: the two versions refuse to play each other.
+v0.4.0 includes the [v0.3.1 fixes for Practice, shots, incomplete saves, online rules and sound pitch](handoff.md#faults-in-v030-fixed-in-v031). Both players should update before a match.
 
 ## First run
 
-Choose the Windows ZIP for one-time setup. If you previously used the v0.2.0 source release, download v0.3.1 and select your original disc image once. The source GUI and the Windows launcher use separate work folders. Back up any existing memory cards before changing installations.
-
-1. Download the Windows ZIP and `SHA256SUMS.txt` from the same release. Run the following PowerShell command in your download folder and compare its result with the entry for that ZIP. If they differ, download it again before opening it.
+1. Download the Windows ZIP and `SHA256SUMS.txt` from the same release. Compare the matching entry with the result of this command in your download folder.
 
    ```powershell
    Get-FileHash -Algorithm SHA256 -LiteralPath .\OpenEhrgeiz-US-win64.zip
    ```
 
-2. Extract the whole ZIP into a writable folder outside any Git checkout. Keep `app` next to `OpenEhrgeiz.exe`. Leave space under `%LOCALAPPDATA%` for the disc copy (about 698 MB), the compiled player files and temporary build files. A rebuild creates a second installation before retiring the old one.
-3. Open `OpenEhrgeiz.exe`. Drop the raw disc image or CUE onto the launcher, paste the path or choose **Browse**. Choose a player mode and click **Set up and play**. The [build progress screen](screenshots/windows-working.png) may stay open for several minutes. **View log** shows the current stage.
-4. On later launches, open `OpenEhrgeiz.exe` in the extracted folder. When you see **Ready to play**, choose **Play**. You can disconnect the original image. **Change disc** lets you select a replacement. **Use installed** takes you back.
+2. Extract the whole ZIP to a writable folder. Keep `app` beside `OpenEhrgeiz.exe`. Allow space under `%LOCALAPPDATA%` for the installed files and a temporary copy during a rebuild. With all editions installed, allow several GB of free space.
+3. Open **OpenEhrgeiz.exe**. Choose an edition, a player mode and **Files and options**. **Choose files…** opens the same page on a new installation. Use **Browse…**, drop files onto the launcher or paste paths.
+4. Choose **Set up and play** and leave the launcher open. [View log](screenshots/windows-working.png) shows the current stage. The first build can take several minutes.
+5. Next time, select the edition and choose **Play**. The launcher remembers your choices. Use **Files and options** to change them. Keep your original media for recovery.
 
-| First launch · Set up and play | Later launches · Play |
+| One-time setup | Later launches |
 | --- | --- |
-| [![OpenEhrgeiz one-time disc setup](screenshots/windows-setup.png)](screenshots/windows-setup.png) | [![OpenEhrgeiz ready to play after setup](screenshots/windows-ready.png)](screenshots/windows-ready.png) |
+| [![Choose an edition](screenshots/windows-setup.png)](screenshots/windows-setup.png) | [![Ready to play](screenshots/windows-ready.png)](screenshots/windows-ready.png) |
 
-The [launcher previews](screenshots/README.md#windows-launcher) show the two states. The installed `game` folder used about 726 MB in the v0.3.1 US disc test. Allow extra space for the extracted ZIP, temporary files and a second copy during an update.
+### Which files do I choose?
+
+| Edition | Local files |
+| --- | --- |
+| [PlayStation](screenshots/windows-psx.png) | The US disc below. Unpack a compressed disc backup first. |
+| [Enhanced PSX](screenshots/windows-enhanced.png) | Same disc. Add `ehrgeiz.zip` for arcade geometry, sound and texture sources. With only the disc, the texture builder uses higher-detail PlayStation data. |
+| [Arcade · World](screenshots/windows-arcade.png) | `ehrgeiz.zip`, the EG2 parent set |
+| [Arcade · US](screenshots/windows-arcade-us.png) | `ehrgeiz.zip` plus `ehrgeizua.zip`, the two EG3 program files |
+
+Keep both arcade ZIPs zipped. A World archive imported for any edition is available to the others. The two arcade programs keep separate installations. Neither requires the disc. [Archive requirements and enhanced options](arcade-assets.md)
+
+| Enhanced console game | US arcade game |
+| --- | --- |
+| [![Choose the disc, optional World ZIP and enhancements](screenshots/windows-enhanced.png)](screenshots/windows-enhanced.png) | [![Choose both arcade ZIPs](screenshots/windows-arcade-us.png)](screenshots/windows-arcade-us.png) |
+
+In **Enhanced PSX**, choose textures, geometry and voices/effects independently. **Keep PSX arrangements** retains the console arrangements alongside arcade replacements. **PSX soundtrack** plays disc music throughout. **Arcade mixes** replaces the mapped arrangements as well. **Apply options** returns to the main screen. Use **Apply and play** to start an installed edition with your changes.
 
 ### Disc requirements
 
 The [US BIN image](../data/disc-us.json) is one `MODE2/2352` track of **697,565,568 bytes**. A raw image named `.iso` works if its bytes match. A converted ISO with 2,048-byte sectors lacks the XA data. For a CUE, use one relative `BINARY` file under the sheet’s folder, `TRACK 01 MODE2/2352` and `INDEX 01 00:00:00`. If the sheet uses a different layout, select the raw `.bin` or `.iso` directly.
 
-[Disc setup](../launcher/disc_setup.py) verifies the image size and SHA-256 and checks the six extracted executables. The [installer](../launcher/setup_game.py) builds six native players, including the fighter with its [eight overlays](../data/overlays-ez00-us.tsv). Offline play follows the boot program to the title menu, preserving video memory and the requested stack when switching executables.
+[Disc setup](../launcher/disc_setup.py) verifies the image size and SHA-256 and checks the six extracted executables. The [installer](../launcher/setup_game.py) builds six players, including the fighter with its [eight overlays](../data/overlays-ez00-us.tsv). Offline play follows the boot program to the title menu, preserving video memory and the requested stack when switching executables.
 
 Setup reads your original files without modifying or uploading them. It runs a short startup check before promoting a new installation. On later runs, it checks the installed files against `game\ready.json`. A changed package or failed file check can trigger a rebuild from the local disc copy.
 
@@ -58,7 +68,7 @@ The [launcher](../launcher/Launcher.cs) remembers the offline mode and keyboard 
 | **Two players** | Share one keyboard or connect two gamepads. The first controls P1, the second P2. |
 | **Keyboard + pad** | P1 uses the keyboard. The first gamepad controls P2. Local P2 keys still work. |
 
-In the main fighter, **P2 presses Start at character selection** to join.
+In the PlayStation fighter, **P2 presses Start at character selection** to join. In System 12, **Select inserts a coin**. Use Right Shift, Tab on WASD, Backspace for local P2 or the corresponding gamepad button. Then press Start.
 
 | Action | P1 Classic | P1 WASD | Local P2 | Gamepad |
 | --- | --- | --- | --- | --- |
@@ -70,15 +80,15 @@ In the main fighter, **P2 presses Start at character selection** to join.
 | Start | Enter | Enter | Right Ctrl | Start or Menu |
 | Select | Right Shift | Tab or Right Shift | Backspace | Back or equivalent |
 
-**F11** toggles fullscreen. **Escape** exits. On the GPU renderer, **F1** cycles resolution, **F2** toggles filtering, **F3** changes aspect offline and **F4** toggles dithering. See the [player source](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/runtime/play.c) for the mappings.
+**F11** toggles fullscreen. **Escape** exits. On the GPU renderer, **F1** cycles resolution, **F2** toggles filtering, **F3** changes aspect offline and **F4** toggles dithering. **F6** toggles GPU texture replacements. **F7** switches replacement music and disc music during an enhanced fight. See the [player source](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/runtime/play.c) for the mappings.
 
 ### Online play
 
-Use matching builds and a trusted network or relay. On each PC choose [**Online…**](screenshots/windows-online.png), enter the connection details, choose **Use connection**, then **Play**. Each person uses P1 keys or the first gamepad on their own PC. Online play leaves local memory cards disconnected.
+Use the same release, a matching projection and a trusted network or relay. PlayStation and Enhanced PSX can pair. Both use original geometry online. Arcade World pairs with World, US with US. On each PC choose [**Online…**](screenshots/windows-online.png), enter the connection details, choose **Use connection**, then **Play**. Each person uses P1 keys or the first gamepad on their own PC. Online play leaves local memory cards disconnected.
 
 - For a direct game, one player selects **Direct host** and a UDP port (default `7845`). The other selects **Direct join** and enters the host address and port, for example `192.168.1.8:7845`.
 - Through an existing relay, choose **Relay host** and **Relay join**. Use the same server address and port (usually `7847`) and the same room number from 1 to 999999.
-- The host chooses an input delay of 1–30 frames (default 2). The online session starts directly in the fighter. The guest presses Enter or gamepad Start at character selection. A switch to another executable ends the match.
+- The host chooses an input delay of 1–30 frames (default 2). A PlayStation session starts in the fighter. The guest presses Enter or gamepad Start at character selection. Changing programs ends the session. In either arcade edition both players insert credit and press Start.
 
 The Windows release lets you enter a host or relay address. The [online guide](online.md) also describes the source launcher’s lobby browser and how to run a relay.
 
@@ -88,13 +98,17 @@ Open `%LOCALAPPDATA%\OpenEhrgeiz\us` in Windows. Close the game and any MCP sess
 
 | Item | Purpose |
 | --- | --- |
-| `save.mcd` and `save2.mcd` | Offline memory cards, 128 KiB each. Use the game’s save function and back up both files. Changing the disc keeps them. |
-| `launcher.ini` | Offline mode, keyboard layout and update preference. |
+| `save.mcd` and `save2.mcd` | Offline memory cards shared by both PlayStation editions, 128 KiB each. Use the game’s save function and back up both files. Changing the disc keeps them. |
+| `launcher.ini` | Player mode, keyboard, update preference, selected edition and enhanced options. |
 | `setup.log` | Most recent setup or play log. Save a copy before another attempt. |
 | `game` | Private player files, `ready.json` and `disc.bin`. Keep the entire folder private. |
+| `media` | Checked copies of the arcade archives. |
+| `packs` | Enhanced textures and, with the World archive, geometry and sound. |
+| `arcade-eg2` and `arcade-eg3` | Separate World and US players and board files. |
 
 - **Missing files or wrong edition** — Extract the full ZIP into a fresh folder. Keep each game’s launcher with its own `app` directory.
-- **Size, track or SHA-256 error** — Recheck the [disc requirements](#disc-requirements). If the local copy is damaged, use **Change disc** to rebuild from the original.
+- **Size, track or SHA-256 error** — Recheck the [disc requirements](#disc-requirements). If the local copy is damaged, use **Files and options** to rebuild from the original.
+- **Missing or wrong arcade set** — Check [the archive list](arcade-assets.md#supported-rom-sets). US needs the World ZIP as well. Leave both archives zipped. Select the correct files in **Files and options**.
 - **Interrupted installation** — Run `--smoke-test` once. If `game` is absent and `previous\ready.json` exists, setup restores the previous installation. If both folders exist or a receipt is missing, inspect and back up the folders before retrying. Folders named `preserved-*` can contain modified or additional files from the old installation.
 - **“Arcade Mode data is corrupted”** (or Quest Mode) — A save was cut short, for example by closing the window. Close the game and choose **Play** again. The launcher deletes the unfinished file, which never holds any progress, and you can save again.
 - **Player fails to start** — Check **View log** or `setup.log` for the last failure. Check free space, write access and the two card sizes. Close other copies of the launcher before retrying.
@@ -105,7 +119,7 @@ The **Auto update checks** option starts off. The launcher saves your choice imm
 
 A newer stable `vMAJOR.MINOR.PATCH` release prompts you before downloading. Choose **Play current** or **Back** to keep the current version. **Install and play** rechecks the offered version, downloads the ZIP, verifies the published size and SHA-256, checks the archive structure and package digest, and opens the new launcher. During first setup the buttons read **Use current** and **Install and open**.
 
-The [updater](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/tools/psxupdate.py) creates a sibling folder such as `OpenEhrgeiz-v0.3.2`. It refuses to overwrite an existing folder. Use the new EXE for future launches. Versions share the same local files and cards, so switching back can trigger another build. The updater contacts GitHub for release information and approved downloads. It sends no game files or local settings.
+The [updater](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/tools/psxupdate.py) creates a sibling folder such as `OpenEhrgeiz-v0.4.0`. It refuses to overwrite an existing folder. Use the new EXE for future launches. Versions share the same local files and cards, so switching back can trigger another build. The updater contacts GitHub for release information and approved downloads. It sends no game files or local settings.
 
 ## Command line and verification
 
@@ -113,18 +127,23 @@ Run these examples individually from the extracted folder in PowerShell. Piping 
 
 ```powershell
 .\OpenEhrgeiz.exe --setup-only --disc "D:\Discs\Ehrgeiz.bin" | Out-Host
-.\OpenEhrgeiz.exe --smoke-test | Out-Host
+.\OpenEhrgeiz.exe --edition enhanced --setup-only --arcade-zip "D:\Arcade\ehrgeiz.zip" | Out-Host
+.\OpenEhrgeiz.exe --edition arcade --setup-only --arcade-zip "D:\Arcade\ehrgeiz.zip" | Out-Host
+.\OpenEhrgeiz.exe --edition arcade-us --setup-only --arcade-zip "D:\Arcade\ehrgeiz.zip" --clone-zip "D:\Arcade\ehrgeizua.zip" | Out-Host
+.\OpenEhrgeiz.exe --edition enhanced --play --music mixed --no-sfx | Out-Host
+.\OpenEhrgeiz.exe --edition arcade-us --smoke-test | Out-Host
 .\OpenEhrgeiz.exe --verify-reference | Out-Host
 .\OpenEhrgeiz.exe --play --mode mixed --kb-layout classic | Out-Host
 ```
 
-- `--setup` reopens disc selection. `--setup-only --disc PATH` prepares the player without playing.
-- `--smoke-test` checks that the boot program requests TOP00 within 120 frames, transfers the stack and 1 MiB VRAM snapshot, then runs TOP00 for three frames. A fresh installation already runs this check.
+- `--setup` opens the selected edition’s files page. `--setup-only` prepares it without playing. Supply the relevant files the first time. Specify `--edition` on direct launches. The default with no media flags is `psx`.
+- `--music psx|mixed|arcade` selects disc music, retained arrangements or all mapped arcade mixes. `--no-textures`, `--no-geometry` and `--no-sfx` independently disable enhanced features.
+- `--smoke-test` runs five frames for either arcade edition. For PlayStation it checks that the boot program requests TOP00 within 120 frames, transfers the stack and 1 MiB VRAM snapshot, then runs TOP00 for three frames. A fresh installation already runs this check.
 - `--verify-reference` runs the [top00-fmv-900 movie case](../data/runs-us.json) for 900 frames using the CPU renderer and dummy SDL drivers. It checks the final frame hash and counters. The audio waveform, controller hardware and network play are outside this check.
 - `--play` starts directly. Select `--mode solo`, `two` or `mixed` and `--kb-layout classic` or `wasd`. Direct launches default to `solo` and `classic`. For one local player online, use `--host PORT`, `--join HOST:PORT` or `--relay HOST:PORT --room NUMBER`. The relay host adds `--relay-host`. Only hosts set `--input-delay FRAMES`.
-- `--check-updates` alone performs a manual check and prints `CURRENT` or an offer such as `UPDATE v0.3.2`. It never installs an update.
+- `--check-updates` alone performs a manual check and prints `CURRENT` or an offer such as `UPDATE v0.4.0`. It never installs an update.
 
-A successful command returns 0. Exit 10 means setup needs your disc. Exit 64 indicates invalid launcher arguments. Exit 70 can indicate an incomplete ZIP, a second running launcher or a process startup failure.
+A successful command returns 0. Exit 10 means setup needs media for this edition. Exit 64 indicates invalid launcher arguments. Exit 70 can indicate an incomplete ZIP, a second running launcher or a process startup failure.
 
 ## Local MCP control
 
@@ -144,7 +163,7 @@ Merge the `openehrgeiz` entry into your client’s `mcpServers` section, or copy
 | `screenshot` | `{}` | Sends the current game frame as a PNG to the client without advancing. `frame_sha256` hashes the source PPM bytes. |
 | `stop` | `{}` | Ends the server’s own player and removes its temporary files. Stop before starting a new session. |
 
-Use a single hold or a sequence such as `{"sequence":[{"frames":4,"p1":["start"]},{"frames":12}]}`. Each hold takes at least one frame. A call can contain up to 128 holds totaling at most 7,200 frames. The [adapter](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/tools/psxmcp.py) allows 120 seconds for player responses per call. Each pad takes up to 16 names from `up`, `left`, `down`, `right`, `cross`, `circle`, `square`, `triangle`, `l1`, `r1`, `l2`, `r2`, `l3`, `r3`, `start` and `select`.
+Use a single hold or a sequence such as `{"sequence":[{"frames":4,"p1":["start"]},{"frames":12}]}`. Each hold takes at least one frame. A call can contain up to 128 holds totaling at most 7,200 frames. The [adapter](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/tools/psxmcp.py) allows 120 seconds for player responses per call. Each pad takes up to 16 names from `up`, `left`, `down`, `right`, `cross`, `circle`, `square`, `triangle`, `l1`, `r1`, `l2`, `r2`, `l3`, `r3`, `start` and `select`.
 
 [Presets](../launcher/agent.json) replay the project’s [recorded inputs](../data/runs-us.json) where applicable. Frame numbers count vertical blanks.
 
@@ -158,8 +177,13 @@ Use a single hold or a sequence such as `{"sequence":[{"frames":4,"p1":["start"]
 | `dungeon` | `rpg00` dungeon | 2,500 |
 | `beach` | `batflg00` Battle Beach | 1,100 |
 | `panel` | `batpnl00` Battle Panel | 1,100 |
+| `enhanced` | Enhanced PSX fight | 1,600 |
+| `arcade`, `arcade-us` | World or US board startup | 1 |
+| `arcade-fight`, `arcade-us-fight` | [World or US scripted fight](../runs/arcade-fight-1p.txt) | 2,580 |
 
-MCP runs one executable at a time. A transition that requests another executable ends the session. Start the next mode by preset. It starts fresh, without the previous mode’s video memory. The fighter starts with the game’s default settings, as if the title program had just run.
+Set up the corresponding edition first. The enhanced preset uses the CPU renderer and loads restored geometry if available. It cannot show GPU texture replacements or play the selected audio. The two arcade editions can run independently of a PlayStation setup.
+
+MCP runs one executable at a time. A transition that requests another executable ends the session. Start the next mode by preset. It starts fresh, without the previous mode’s video memory. The PlayStation fighter starts with the game’s default settings, as if the title program had just run.
 
 MCP has no game window, audio output, physical controller input, online play or access to the player’s memory cards. It cannot drive an existing game window or select arbitrary disc paths. The server uses local stdio. Its client receives any requested screenshots and may forward them to a model, so choose a client you trust.
 
@@ -168,12 +192,12 @@ MCP has no game window, audio output, physical controller input, online play or 
 GitHub builds the released package, on Windows x64 ([workflow](../.github/workflows/packages.yml), [how releases are made](releasing.md)). To build one yourself, use Windows x64 with Python 3.13 and the .NET Framework 4.8 C# compiler, and run this in PowerShell:
 
 ```powershell
-git clone --branch v0.3.1 --recursive https://github.com/CodaLilitari/OpenEhrgeiz.git
+git clone --branch v0.4.0 --recursive https://github.com/CodaLilitari/OpenEhrgeiz.git
 Set-Location .\OpenEhrgeiz
 python -B psyq-recomp/tools/get_build_tools.py windows ..\downloads
 python -B tools/package_windows.py --downloads ..\downloads --out ..\OpenEhrgeiz-release
 ```
 
-The first tool [downloads](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/tools/get_build_tools.py) Python, SDL3 and the compiler from their projects and checks their SHA-256. The second builds the runtime objects, launcher and icons, checks the finished ZIP and writes `SHA256SUMS.txt`. It needs a new output folder outside Git and takes no disc. [What is in a package and why](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/docs/packaging.md).
+The first tool [downloads](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/tools/get_build_tools.py) Python, SDL3 and the compiler from their projects and checks their SHA-256. The second builds the runtime objects, launcher and icons, checks the finished ZIP and writes `SHA256SUMS.txt`. It needs a new output folder outside Git and takes no disc. [What is in a package and why](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/docs/packaging.md).
 
-If you pass a package on, pass on the clean ZIP with its checksum file. Keep the installed `game` folder, disc files, generated code, linked players and saves private. Preserve the licenses and attribution in `app\notices`, `app\python` and `app\cc`. The [compiler file list](https://github.com/CodaLilitari/psyq-recomp/blob/90fa3841c9a35a9e31217f1f7034e8a5f2b3d90b/tools/windows/llvm-mingw-files.txt) specifies what ships alongside the [LLVM-MinGW wrapper notice](https://github.com/mstorsjo/llvm-mingw/blob/20261215/wrappers/clang-target-wrapper.c). The installer and packaging workflow draw on [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF/blob/main/docs/windows-launcher.md).
+If you pass a package on, pass on the clean ZIP with its checksum file. Keep all installed data, disc files, arcade ZIPs, generated code, linked players and saves private. Preserve the licenses and attribution in `app\notices`, `app\python` and `app\cc`. The [compiler file list](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/tools/windows/llvm-mingw-files.txt) specifies what ships alongside the [LLVM-MinGW wrapper notice](https://github.com/mstorsjo/llvm-mingw/blob/20261215/wrappers/clang-target-wrapper.c). The installer and packaging workflow draw on [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF/blob/main/docs/windows-launcher.md).

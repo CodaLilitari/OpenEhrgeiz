@@ -1,6 +1,6 @@
 # Disc notes: US, SLUS-00809
 
-For [one-time Windows setup](windows-launcher.md#first-run), extract any compressed disc archive first. Select the CUE or raw 2,352-byte-sector BIN. The single data track holds all eight XA music files. A converted 2,048-byte-sector ISO loses XA data.
+For [Windows](windows-launcher.md#first-run) or [Linux](linux-launcher.md#first-run) PlayStation setup, extract any compressed disc archive first. Select the CUE or raw 2,352-byte-sector BIN. The single data track holds all eight XA music files. A converted 2,048-byte-sector ISO loses XA data. The [System 12 editions](arcade-assets.md) take their own ZIPs directly.
 
 The following data was read from Andrei's copy of the US disc on 17 December 2026 with `psyq-recomp/tools/psxdisc.py`, `psyq-recomp/tools/psxscan.py`, and clean-room disassembly of the six executables.
 
