@@ -38,6 +38,7 @@ ROOT = HERE.parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import arcade_rom as ar  # noqa: E402
+from arcade_cache import complete_pack  # noqa: E402
 
 for _cand in (ROOT / "psyq-recomp" / "tools", ROOT.parent / "psyq-recomp" / "tools"):
     if (_cand / "psxdisc.py").is_file():
@@ -48,9 +49,9 @@ try:
 except ImportError:
     sys.exit("psyq-recomp/tools/psxdisc.py not found; ensure psyq-recomp checkout is present.")
 
-# EZ00.EXE (US SLUS-00809) ALLBIN.BIN directory table offset (583 entries x 8 bytes)
+# EZ00.EXE (US SLUS-00809) ALLBIN.BIN directory table offset (576 entries x 8 bytes)
 EZ00_ALLBIN_TOC_OFF = 0xD6398
-EZ00_ALLBIN_COUNT = 583
+EZ00_ALLBIN_COUNT = 576
 
 # FNV-1a 64-bit constants matching psyq-recomp runtime audio_pack spec
 FNV1A_64_OFFSET = 0xCBF29CE484222325
@@ -299,6 +300,7 @@ def parse_psx_vabs(ez00: bytes, allbin: bytes) -> list[dict]:
     return vabs
 
 
+@complete_pack
 def build_audio_pack(
     arcade_zip: Path,
     psx_disc_path: Path,
@@ -309,6 +311,7 @@ def build_audio_pack(
     include_sfx: bool = True,
     compiler: str | None = None,
     max_bgm_sec: float = 150.0,
+    renderer: Path | None = None,
 ) -> dict:
     # Guard against accidentally writing extracted retail audio inside the git repository.
     resolved_out = out_dir.resolve()
@@ -397,10 +400,9 @@ def build_audio_pack(
         ]
         unique_seqs = sorted({(seq_id, loops) for _, _, _, seq_id, _, loops in active_map})
         print(f"[4/4] Compiling c352_quattro and rendering {len(unique_seqs)} unique Arcade BGM tracks for {len(active_map)} XA slots...")
-        cc = find_compiler(compiler)
         with tempfile.TemporaryDirectory(prefix="c352_build_") as td:
             tmp = Path(td)
-            exe = compile_c352_renderer(cc, tmp)
+            exe = renderer or compile_c352_renderer(find_compiler(compiler), tmp)
             sub_bin = tmp / "sub_h83002.bin"
             wave_bin = tmp / "c352_wave0.bin"
             sub_bin.write_bytes(roms.sub_h83002)
@@ -409,8 +411,9 @@ def build_audio_pack(
             rendered_cache: dict[tuple[int, int], tuple[Path, dict]] = {}
             for seq_id, target_loops in unique_seqs:
                 wav_tmp = tmp / f"seq_{seq_id:03d}.wav"
-                cmd = [str(exe), str(sub_bin), str(wave_bin), str(seq_id), str(wav_tmp), f"{max_bgm_sec:.1f}", str(target_loops)]
-                res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+                cmd = [str(exe), sub_bin.name, wave_bin.name, str(seq_id), wav_tmp.name, f"{max_bgm_sec:.1f}", str(target_loops)]
+                res = subprocess.run(cmd, capture_output=True, text=True, cwd=tmp, check=False,
+                                     timeout=180, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 if res.returncode != 0:
                     raise RuntimeError(f"c352_render failed for seq {seq_id}:\n{res.stderr}")
                 stats = inspect_wav(wav_tmp)

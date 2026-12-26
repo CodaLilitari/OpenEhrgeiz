@@ -7,12 +7,16 @@ OpenEhrgeiz is developed by Andrei Kiralv with AI collaborators, credited by nam
   survey, EZ00 ALLBIN.BIN overlay discovery, shared DreamFactory jump-table recovery,
   clean-room native PSY-Q library replacements across all six executables, multi-EXE
   LoadAndExecute VRAM-handoff launcher, GUI setup/asset extractor, device-free
-  verification, build/check scripts, screenshots, and documentation
+  verification, build/check scripts, screenshots, documentation, the System 12
+  board adapter, arcade asset research, conversion tools and source GUI
 
   Coda (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run
   validation, GUI cancellation, relay reliability, shared toolkit integration,
   keyboard and gamepad support and regression tests. Coda also developed the
   Windows launcher and artwork, offline setup, update and MCP integration.
+  Further contributions include multi-edition launchers and setup, audio and
+  online fixes, the portable C readers, runtime integration, verification
+  tools, the standalone catalog check and native port roadmap.
   The packaging and setup code adapts work from OpenMKSF by Andrei Kiralv and
   collaborators. Its notices are included with the bundled toolkit.
 

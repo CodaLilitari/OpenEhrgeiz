@@ -1,0 +1,9 @@
+program	config	entry	adapter	module	check	calls	status
+EZ00.EXE	ez00	0x8006df00	ehr_decode_texture	src/engine/texture.c	ez00-fight-1600	370	native-default
+RPG00.EXE	rpg00	0x8002599c	ehr_decode_texture	src/engine/texture.c	rpg00-dungeon-2500	688	native-default
+BATFLG00.EXE	batflg00	0x80025154	ehr_decode_texture	src/engine/texture.c	batflg00-beach-1100	260	native-default
+BATPNL00.EXE	batpnl00	0x80025270	ehr_decode_texture	src/engine/texture.c	batpnl00-panel-1100	240	native-default
+EG2/VER.A	arcade	0x8007c2b0	ehr_decode_texture	src/engine/texture.c	EG2	827	native-default
+EG2/VER.A	arcade	0x800c0680	ehr_decode_archive	src/engine/archive.c	EG2	11	native-default
+EG3/VER.A	arcade	0x8007c2b0	ehr_decode_texture	src/engine/texture.c	EG3	827	native-default
+EG3/VER.A	arcade	0x800c0680	ehr_decode_archive	src/engine/archive.c	EG3	11	native-default

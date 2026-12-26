@@ -35,6 +35,7 @@ from typing import Callable, Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import arcade_cache  # noqa: E402
 import build_headless as headless  # noqa: E402
 import launch  # noqa: E402
 import lobby_server as lobby_mod  # noqa: E402
@@ -181,7 +182,7 @@ def build_display_flags(cfg: dict, include_renderer: bool = True) -> list[str]:
         res_scale = int(cfg.get("res_scale") or 1)
     except (TypeError, ValueError):
         res_scale = 1
-    if res_scale > 1:
+    if res_scale >= 1:
         flags += ["--res-scale", str(max(1, min(8, res_scale)))]
     aspect = str(cfg.get("aspect") or "4:3").strip()
     if aspect in ASPECT_IDS and aspect != "4:3":
@@ -235,7 +236,8 @@ def build_arcade_launch_command(cfg: dict, work_dir: Path) -> list[str]:
     """Build the direct launch command for <work_dir>/arcade-target/build/ehrgeiz-arcade-play."""
     _, binary, exe = arcade_target_paths(work_dir)
     online_flags = build_online_flags(cfg)
-    cmd = [str(binary), str(exe), "--scale", str(cfg.get("scale", 3))]
+    title = "OpenEhrgeiz - Arcade " + ("US" if str(cfg.get("arcade_clone_zip") or "").strip() else "World")
+    cmd = [str(binary), str(exe), "--scale", str(cfg.get("scale", 3)), "--title", title, "--ram-4mb", "--vram-2mb"]
     if cfg.get("mute"):
         cmd.append("--mute")
     cmd += build_display_flags(cfg, include_renderer=True)
@@ -248,7 +250,7 @@ def build_arcade_play_commands(cfg: dict, work_dir: Path, run: bool, force_build
     """Return build (if missing or forced) + launch command(s) for Native System 12 Arcade mode."""
     _, binary, exe = arcade_target_paths(work_dir)
     cmds: list[list[str]] = []
-    if force_build or not run or not (binary.is_file() and exe.is_file()):
+    if force_build or not run or not arcade_cache.source_ready(exe.parent, binary, bool(str(cfg.get("arcade_clone_zip") or "").strip())):
         cmds.append(build_arcade_target_command(cfg, work_dir))
     if run:
         cmds.append(build_arcade_launch_command(cfg, work_dir))
@@ -289,17 +291,23 @@ def build_arcade_flags(cfg: dict, work_dir: Path, online: bool = False) -> list[
     return flags
 
 
-def discover_lobbies(relay_server: str) -> list[dict]:
+def lobby_game(cfg) -> str:
+    if cfg.get("mode") == "arcade":
+        return "EHR-EG3" if str(cfg.get("arcade_clone_zip") or "").strip() else "EHR-EG2"
+    return GAME_ID
+
+
+def discover_lobbies(relay_server: str, game_id: str = GAME_ID) -> list[dict]:
     """Combine LAN broadcast rooms (UDP 7846) and Lobby Server rooms (UDP 7847)."""
     rooms: list[dict] = []
     seen: set[tuple[str, int, int]] = set()
     if relay_server.strip():
-        for r in lobby_mod.query_lobby_server(relay_server.strip(), game_id=GAME_ID):
+        for r in lobby_mod.query_lobby_server(relay_server.strip(), game_id=game_id):
             key = (r.get("host_ip", ""), int(r.get("direct_port", 0)), int(r.get("room_code", 0)))
             if key not in seen:
                 seen.add(key)
                 rooms.append(r)
-    for r in lobby_mod.discover_lan_rooms(game_id=GAME_ID):
+    for r in lobby_mod.discover_lan_rooms(game_id=game_id):
         key = (r.get("host_ip", ""), int(r.get("direct_port", 0)), int(r.get("room_code", 0)))
         if key not in seen:
             seen.add(key)
@@ -507,7 +515,7 @@ def inspect_status(cfg: dict) -> dict:
     cc = headless.find_cc()
     sdl_ok, sdl_detail = detect_sdl3(cfg.get("sdl_dir", ""))
     suffix = ".exe" if platform.system() == "Windows" else ""
-    built_play = [t for t in headless.TARGETS if (ROOT / "build" / f"ehrgeiz-play-{t}{suffix}").exists()]
+    built_play = [t for t in headless.TARGETS if (work / "build" / f"ehrgeiz-play-{t}{suffix}").exists()]
 
     arcade_dir = work / "arcade"
     arcade_tex_ok = (arcade_dir / "texpack" / "texpack-manifest.json").is_file()
@@ -529,7 +537,7 @@ def inspect_status(cfg: dict) -> dict:
         arcade_detail = "Optional (select ehrgeiz.zip)"
 
     _, arcade_bin, arcade_exe = arcade_target_paths(work)
-    arcade_target_ok = arcade_bin.is_file() and arcade_exe.is_file()
+    arcade_target_ok = arcade_cache.source_ready(arcade_exe.parent, arcade_bin, bool(str(cfg.get("arcade_clone_zip") or "").strip()))
     if arcade_target_ok:
         arcade_target_detail = f"Ready ({arcade_bin.name}, 512x480i)"
     elif cfg.get("arcade_zip", "").strip():
@@ -647,6 +655,9 @@ def build_play_commands(
     # Online multiplayer defaults Cold Boot Chain straight into EZ00 (3D Fighter / 2P VS Mode).
     if online_flags and mode in ("chain", "top00"):
         mode = "ez00"
+    controller = build_controller_flags(cfg, online=bool(online_flags))
+    if not cfg.get("stick_dpad", True):
+        controller.append("--no-stick-dpad")
     launcher = mode == "chain" or mode in launch.NEEDS_TITLE
     targets = list(headless.TARGETS) if mode == "chain" else ["top00", mode] if launcher else [mode]
 
@@ -654,7 +665,7 @@ def build_play_commands(
     for t in targets:
         exe_path = exes_dir / disc_meta["executables"][t]["path"].lstrip("/")
         cmd = [sys.executable, "-B", str(ROOT / "tools" / "build_play.py"),
-               "--target", t, "--exe", str(exe_path), "--disc", str(disc_bin),
+               "--target", t, "--exe", str(exe_path), "--disc", str(disc_bin), "--work-dir", str(work_dir),
                "--scale", str(cfg.get("scale", 3))]
         if cfg.get("sdl_dir", "").strip():
             cmd += ["--sdl", cfg["sdl_dir"].strip()]
@@ -666,13 +677,13 @@ def build_play_commands(
             cmd.append("--mute")
         if run and not launcher:
             cmd += build_display_flags(cfg, include_renderer=True)
-            cmd += local_pad_flags(cfg) + online_flags + arcade_flags
+            cmd += controller + online_flags
             cmd.append("--run")
         cmds.append(cmd)
 
     if run and launcher:
         lcmd = [sys.executable, "-B", str(ROOT / "tools" / "launch.py"),
-                "--play", "--exes", str(exes_dir), "--disc", str(disc_bin),
+                "--play", "--exes", str(exes_dir), "--disc", str(disc_bin), "--work-dir", str(work_dir),
                 "--scale", str(cfg.get("scale", 3))]
         if mode != "chain":
             lcmd += ["--start", mode, "--no-chain"]
@@ -682,8 +693,10 @@ def build_play_commands(
             lcmd.append("--instant-cd")
         if cfg.get("mute"):
             lcmd.append("--mute")
-        lcmd += build_display_flags(cfg, include_renderer=False)
-        lcmd += local_pad_flags(cfg) + online_flags + arcade_flags
+        lcmd += build_display_flags(cfg, include_renderer=True)
+        lcmd += controller + online_flags + arcade_flags
+        if arcade_flags:
+            lcmd.append("--fighter-packs")
         cmds.append(lcmd)
     return cmds
 
@@ -781,11 +794,13 @@ class TaskManager:
             elif is_arcade_mode and action in ("build_play", "play", "setup_and_play"):
                 run_after = action in ("play", "setup_and_play")
                 cmds = build_arcade_play_commands(cfg, work_dir, run=run_after, force_build=(action == "build_play"))
-                announcer = self._start_announcer(cfg) if run_after and not self._cancel else None
+                announcer = None
                 try:
                     for cmd in cmds:
                         if self._cancel:
                             break
+                        if run_after and cmd is cmds[-1]:
+                            announcer = self._start_announcer(cfg)
                         rc = self._run_subprocess(cmd)
                         if rc != 0:
                             break
@@ -885,7 +900,7 @@ class TaskManager:
             relay_mode=(omode == "host_relay"),
             delay=max(1, min(30, int(cfg.get("input_delay") or 2))),
             lobby_server=str(cfg.get("relay_server") or ""),
-            game_id=GAME_ID,
+            game_id=lobby_game(cfg),
         )
         announcer.start()
         self.log(f"[online] announcing room '{announcer.room_name}' (code {announcer.room_code}) on LAN & lobby server")
@@ -1086,7 +1101,7 @@ WEB_HTML = f"""<!doctype html>
     <div class="actions" style="margin-top:4px">
       <button onclick="refreshLobbies()">↻ Refresh Lobbies (LAN + Server)</button>
       <button id="btnLobbySrv" onclick="toggleLobbyServer()">Start Local Lobby/Relay Server (UDP 7847)</button>
-      <span style="color:var(--muted);font-size:.82rem;margin-left:6px">Online mode launches EZ00.EXE directly (Sephiroth, Cloud, Tifa &amp; full 2P VS roster).</span>
+      <span style="color:var(--muted);font-size:.82rem;margin-left:6px">Match the same game and revision. PlayStation starts the fighter, System 12 starts the arcade game.</span>
     </div>
     <div class="lobby-list" id="lobbyList"><div class="lobby-row" style="color:var(--muted);cursor:default">No lobbies queried yet — click "Refresh Lobbies".</div></div>
   </div>
@@ -1175,7 +1190,7 @@ function updateSrvUi(st) {{
   document.getElementById('btnLobbySrv').textContent = localLobbyRunning ? 'Stop Local Lobby/Relay Server' : 'Start Local Lobby/Relay Server (UDP 7847)';
 }}
 async function refreshLobbies() {{
-  const r = await fetch('/api/lobbies', {{method:'POST', headers:{{'Content-Type':'application/json'}}, body:JSON.stringify({{relay_server: document.getElementById('relay_server').value}})}});
+  const r = await fetch('/api/lobbies', {{method:'POST', headers:{{'Content-Type':'application/json'}}, body:JSON.stringify(getCfg())}});
   const data = await r.json();
   updateSrvUi(data.local_server);
   const el = document.getElementById('lobbyList');
@@ -1326,7 +1341,7 @@ def make_web_handler(tasks: TaskManager, local_lobby: LocalLobbyManager | None =
                 self._send_json({"ok": True})
             elif parsed.path == "/api/lobbies":
                 req = self._read_json()
-                rooms = discover_lobbies(str(req.get("relay_server") or ""))
+                rooms = discover_lobbies(str(req.get("relay_server") or ""), lobby_game(req))
                 self._send_json({"rooms": rooms, "local_server": local_lobby.status()})
             elif parsed.path == "/api/lobby_server":
                 req = self._read_json()
@@ -1604,7 +1619,7 @@ def run_tk_gui() -> int:
     def refresh_lobbies_tk() -> None:
         lobby_rows.clear()
         lobby_list.delete(0, tk.END)
-        for rm in discover_lobbies(relay_var.get()):
+        for rm in discover_lobbies(relay_var.get(), lobby_game(current_cfg())):
             lobby_rows.append(rm)
             tag = "RELAY" if rm["relay_mode"] else "DIRECT"
             dest = f"Room #{rm['room_code']}" if rm["relay_mode"] else f"{rm['host_ip']}:{rm['direct_port']}"

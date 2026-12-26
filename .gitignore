@@ -7,6 +7,12 @@
 *.[eE][cC][mM]
 *.[pP][bB][pP]
 *.7[zZ]
+*.[zZ][iI][pP]
+*.[rR][oO][mM]
+/arcade-target/
+/packs/
+/media/
+/roms/
 *.[sS][tT][rR]
 *.[xX][aA]
 *.[eE][xX][eE]

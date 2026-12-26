@@ -222,6 +222,8 @@ def _read_zip_members(
             info = by_lower.get(name.lower())
             if info is None:
                 raise ArcadeROMError(f"missing {name} in {zip_path}")
+            if info.file_size != exp_size:
+                raise ArcadeROMError(f"{name}: expected exactly {exp_size} bytes")
             data = zf.read(info)
             crc = zlib.crc32(data) & 0xFFFFFFFF
             sha1 = hashlib.sha1(data).hexdigest()
@@ -284,7 +286,7 @@ def load_arcade_roms(
 
 
 def decompress_df0b(data: bytes) -> bytes:
-    """Decompress DreamFactory 0x0b block bit-RLE/cache stream (Arcade 0x8007c0a4)."""
+    """Decode DreamFactory 0x0b block bit-RLE/cache. Arcade 0x8007c0a4 only initializes a stream."""
     if len(data) < 4 or data[0] != 0x0B:
         raise ValueError("not a DF0B stream (expected leading byte 0x0b)")
     padded = data + b"\x00" * 16

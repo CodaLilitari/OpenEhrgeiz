@@ -3,6 +3,9 @@
   "roots": [
     "0x80045a5c"
   ],
+  "wrappers": {
+    "0x80025154": "ehr_decode_texture"
+  },
   "overrides": {
     "0x8003ff80": "ez_batflg00_libapi_set_rcnt",
     "0x8004001c": "ez_batflg00_libapi_get_rcnt",

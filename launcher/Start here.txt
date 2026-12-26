@@ -1,27 +1,46 @@
-OpenEhrgeiz   /   US   /   Windows x64   /   v0.3.1
+OpenEhrgeiz   /   PlayStation + System 12   /   Windows x64   /   v0.4.0
 
-Extract this entire ZIP into a writable folder. Open OpenEhrgeiz.exe.
-Select your original US Ehrgeiz disc (SLUS-00809). Use its CUE, or the
-single raw MODE2/2352 BIN. A raw image with an .iso extension also works.
-Keep all 2352 bytes per sector. A data-only ISO loses XA music and movies.
-Extract any compressed disc archive first.
+Extract the entire ZIP to a writable folder and open OpenEhrgeiz.exe.
+Select an edition and choose Files and options. You can browse, paste
+a path or drop your own files. Keep arcade archives zipped.
 
-Leave the launcher open while it verifies the disc and builds the player.
-The tools are bundled, so setup works offline. Open the same EXE to play
-again. Use the controls page for keyboard and SDL3 gamepad mappings.
+  PlayStation     US SLUS-00809 disc. Choose the CUE or the single raw
+                  MODE2/2352 BIN. A raw image named .iso works too.
+                  A data-only, 2048-byte ISO loses XA audio and movies.
+  Enhanced PSX    Same US disc. Add ehrgeiz.zip for arcade models, stages
+                  and sound. Without it you can use PSX texture upgrades.
+  Arcade World    ehrgeiz.zip (EG2). No console disc required.
+  Arcade US       ehrgeiz.zip plus ehrgeizua.zip (EG3).
 
-Setup, saves and the latest setup.log live under
+Choose Set up and play. Leave the launcher open for the first build.
+The tools are bundled and setup works offline. Next time choose Play.
+Switch editions on the main screen. Each keeps its own files. Both
+PlayStation choices share your memory cards, Quest and minigames.
+
+In Enhanced PSX choose textures, geometry, voices and music independently.
+Keep PSX arrangements replaces only the arcade mixes. F7 switches between
+the selected replacement music and the disc during a fight. Online matches
+use the original PlayStation geometry. Match the other player's edition
+for System 12. Use the same version and projection.
+
+Open Controls for keyboard and SDL3 gamepad mappings. In Arcade, insert a
+coin with Select / View, Right Shift (Classic) or Tab (WASD), then press
+Start or Enter. Both online players use P1 controls.
+
+Local files, saves and setup.log
 %LOCALAPPDATA%\OpenEhrgeiz\us
-Back up save.mcd and save2.mcd before changing machines. Keep your original
-disc as a backup. Never distribute the installed data or generated player.
+Back up save.mcd and save2.mcd before changing machines. Keep your
+original media. Never share installed files or generated programs.
 
-Auto update checks start off. Enable them for daily GitHub checks or check
-manually. Each installation requires your approval. The new release goes
-beside this folder and reuses your local disc and saves.
+Automatic update checks start off. Turn them on for daily GitHub checks,
+or use Check now. Approve each update before installation. The new folder
+goes beside this one and reuses your local files and saves.
 
-Optional checks from PowerShell in this folder
-  .\OpenEhrgeiz.exe --smoke-test
+Optional checks after setup
   .\OpenEhrgeiz.exe --verify-reference
+  .\OpenEhrgeiz.exe --edition enhanced --smoke-test
+  .\OpenEhrgeiz.exe --edition arcade --smoke-test
+  .\OpenEhrgeiz.exe --edition arcade-us --smoke-test
 
 Optional local MCP tools for a separate offline session after setup
   .\app\python\python.exe -I -B -X utf8 .\app\psxmcp.py --print-config
@@ -29,5 +48,5 @@ Add the printed entry only to a trusted client. It can receive game frames.
 No MCP service or client registration is enabled by default.
 
 Guide and source
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.3.1/docs/windows-launcher.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.4.0/docs/windows-launcher.md
 Credits and licenses are under app\notices.

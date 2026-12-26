@@ -1,0 +1,194 @@
+/* OpenEhrgeiz pages for the Linux launcher. No game files are embedded.
+ * Copyright 2026 Andrei Kiralv. See LICENSE, LICENSE-ADDENDUM.md and NOTICE. */
+
+static const char *const edition_names[] = {"PlayStation", "Enhanced PSX", "Arcade · World", "Arcade · US"};
+static const char *const mix_names[] = {"PSX soundtrack", "Keep PSX arrangements", "Arcade mixes"};
+static const char *const features[] = {"HD textures", "Restored geometry", "Voices and effects"};
+static const char *const sources[] = {"US disc    ·    SLUS-00809", "US disc   +   optional ehrgeiz.zip",
+                                      "ehrgeiz.zip    ·    EG2", "ehrgeiz.zip   +   ehrgeizua.zip    ·    EG3"};
+static const char *const local_paths[] = {"game/disc.bin", "media/ehrgeiz.zip", "media/ehrgeizua.zip"};
+static const char *const placeholders[] = {"SLUS-00809   ·   .cue or .bin", "ehrgeiz.zip", "ehrgeizua.zip"};
+static const char *const instructions[] = {
+    "Select your US CUE or raw BIN. Your original stays unchanged.",
+    "The disc works on its own. Add the optional World ZIP to enable geometry and arcade sound.",
+    "Choose the World archive. Keep the ZIP intact. Setup verifies and installs the game locally.",
+    "The US revision uses both the World archive and the smaller US archive. Keep both zipped."
+};
+static field world, usa;
+static field *const inputs[] = {&disc, &world, &usa};
+static int edition, music = 1;
+static bool effects[] = {true, true, true};
+static const char *media_error;
+
+static bool uses_file(int i) { return i == 0 ? edition < 2 : i == 1 ? edition != 0 : edition == 3; }
+static bool cached_file(int i) { return previewing ? installed : exists(in(home, local_paths[i])); }
+static bool has_selection(void) {
+    for (int i = 0; i < 3; i++) if (uses_file(i) && *inputs[i]->text) return true;
+    return false;
+}
+
+static void save_edition(FILE *f) {
+    fprintf(f, "%s\n%s\n%d\n%d\n%d\n", edition_ids[edition], music_ids[music], effects[0], effects[1], effects[2]);
+}
+
+static void load_edition(options *o, char lines[][40]) {
+    if (o->edition || !game_edition(lines[3])) return;
+    o->edition = edition_ids[game_edition(lines[3]) - 1];
+    if (!o->music && game_music(lines[4])) o->music = music_ids[game_music(lines[4]) - 1];
+    for (int i = 0; i < 3; i++) if (!strcmp(lines[5 + i], "0")) o->disabled[i] = true;
+}
+
+static void selected_edition(options *o) {
+    o->edition = edition_ids[edition];
+    o->music = music_ids[music];
+    for (int i = 0; i < 3; i++) o->disabled[i] = !effects[i];
+}
+
+static bool edition_status(void) {
+    if (online) say_status("Use matching builds and editions. Online PSX fights use original geometry.", false);
+    else if (edition >= 2) say_status(wasd ? "Tab or Select inserts a coin. Press Enter or Start to play." :
+                                          "Right Shift or Select inserts a coin. Press Enter or Start to play.", false);
+    else return false;
+    return true;
+}
+
+/* Check presence for the label. The setup helper verifies the hashes before launch. */
+static bool edition_installed(void) {
+    static const char *const targets[] = {"ehrgeiz-play-boot", "ehrgeiz-play-top00", "ehrgeiz-play-ez00",
+                                          "ehrgeiz-play-rpg00", "ehrgeiz-play-batflg00", "ehrgeiz-play-batpnl00"};
+    static const char *const board[] = {"arcade_main.exe", "ehrgeiz-play-arcade", "roms/mainrom.bin",
+                                        "roms/bankedroms_raw.bin", "roms/sub_h83002.bin", "roms/c352_wave0.bin"};
+    char root[PATH + 256];
+    snprintf(root, sizeof root, "%s/%s", home, edition == 3 ? "arcade-eg3" : edition == 2 ? "arcade-eg2" : "game");
+    if (!exists(in(root, "ready.json")) || !exists(in(root, "libSDL3.so.0"))) return false;
+    if (edition >= 2) {
+        for (size_t i = 0; i < SDL_arraysize(board); ++i) if (!exists(in(root, board[i]))) return false;
+        return cached_file(1) && (edition != 3 || cached_file(2));
+    }
+    for (size_t i = 0; i < SDL_arraysize(targets); ++i) if (!exists(in(root, targets[i]))) return false;
+    return cached_file(0) && (!edition ||
+        (exists(in(home, "packs/ready.json")) && exists(in(home, "packs/textures/ready.json")) &&
+         (!cached_file(1) || (exists(in(home, "packs/geometry/ready.json")) && exists(in(home, "packs/audio/ready.json"))))));
+}
+
+static void select_edition(int i) {
+    edition = i;
+    if (!previewing) installed = edition_installed();
+    choosing = !installed || has_selection();
+    snprintf(setup_label, sizeof setup_label, "%s", !choosing ? "Play" : has_selection() ? "Set up and play" : "Choose files…");
+    usual_status();
+}
+
+static void open_media(void) {
+    media_error = NULL;
+    show(MEDIA);
+}
+
+static void prepare_edition(const options *o) {
+    if (o->archive) set_field(&world, o->archive);
+    if (o->variant) set_field(&usa, o->variant);
+    music = game_music(o->music) ? game_music(o->music) - 1 : 1;
+    for (int i = 0; i < 3; i++) effects[i] = !o->disabled[i];
+    select_edition(SDL_max(0, game_edition(o->edition) - 1));
+    if (o->setup) open_media(); else show(MAIN);
+}
+
+static void accept_file(int i, const char *text) {
+    if (i < 0 || i > 2 || !uses_file(i)) return;
+    open_media();
+    if (!text) media_error = "No file chooser is installed. Drop the file here or paste its path.";
+    else if (strlen(text) >= sizeof disc.text) media_error = "Path too long. Choose a shorter file path.";
+    else set_field(inputs[i], text);
+}
+
+static void drop_file(const char *text) {
+    const char *ext = strrchr(text, '.');
+    if (!ext || strcasecmp(ext, ".zip")) {
+        if (edition >= 2) select_edition(0);
+        accept_file(0, text);
+        return;
+    }
+    const char *file = strrchr(text, '/');
+    bool clone = !strcasecmp(file ? file + 1 : text, "ehrgeizua.zip");
+    if (clone) select_edition(3);
+    else if (edition == 0) select_edition(disc.text[0] ? 1 : 2);
+    accept_file(clone ? 2 : 1, text);
+}
+
+static bool prepare_media(options *o) {
+    if (shown == MAIN && choosing && !has_selection()) { open_media(); return false; }
+    static char paths[3][PATH];
+    const char **out[] = {&o->disc, &o->archive, &o->variant};
+    for (int i = 0; i < 3; i++) {
+        if (!uses_file(i)) continue;
+        const char *start = inputs[i]->text;
+        start += strspn(start, " \t");
+        size_t n = strlen(start);
+        while (n && strchr(" \t", start[n - 1])) n--;
+        if (n > 1 && (start[0] == '"' || start[0] == '\'') && start[n - 1] == start[0]) { start++; n -= 2; }
+        if (!n && (cached_file(i) || (i == 1 && edition == 1))) continue;
+        char path[sizeof disc.text];
+        memcpy(path, start, n);
+        path[n] = 0;
+        if (!n || !realpath(path, paths[i])) {
+            open_media();
+            media_error = !i ? "Choose the US disc (CUE or raw BIN) to continue." :
+                            i == 1 ? "Choose ehrgeiz.zip (World) to continue." : "Choose ehrgeizua.zip (US) to continue.";
+            ui.focus = 2 + 2 * (i - (edition >= 2));
+            return false;
+        }
+        *out[i] = paths[i];
+    }
+    select_edition(edition);
+    return true;
+}
+
+static bool edition_panel(float top, int flags) {
+    rows(edition_names, 4, top + 43, edition, !busy, select_edition);
+    const char *intro = edition == 0 ? "The original PlayStation game with all fighters, Practice, Brand New Quest and minigames." :
+                        edition == 1 ? "Keep the full PlayStation roster. Add higher-detail fighters, restored stages and arcade sound." :
+                        "Play the original System 12 arcade game. Select inserts a coin. No PlayStation disc required.";
+    write_text(intro, 40, top + 110, 768, 15, 0, GAME_SOFT);
+    char source[150];
+    snprintf(source, sizeof source, "%s     /     %s", !choosing ? "Installed" : has_selection() ? "Files selected" : "SOURCE", sources[edition]);
+    write_text(source, 40, top + 144, 560, 15, 1, GAME_ACCENT);
+    if (button("Files and options", 611, top + 123, 197, 41, flags)) { open_media(); return true; }
+    return false;
+}
+
+static void select_music(int i) { music = i; }
+
+static void media_page(void) {
+    const float top = BANNER;
+    char title[96];
+    snprintf(title, sizeof title, "%s    /    %s", edition_names[edition], installed ? "Files and options" : "One-time setup");
+    write_text(title, 40, top + 18, 768, 24, 1, GAME_TEXT);
+    write_text(media_error ? media_error : instructions[edition], 40, top + 50, 768, 15, 0, media_error ? GAME_GOLD : GAME_SOFT);
+    int row = 0;
+    for (int i = 0; i < 3; i++) {
+        if (!uses_file(i)) continue;
+        float y = top + 69 + 55 * row++;
+        const char *name = !i ? "US DISC" : i == 2 ? "US PROGRAM" : edition == 1 ? "WORLD  /  OPT." : "WORLD ROM";
+        write_text(name, 40, y + 23, 118, 13, 1, GAME_ACCENT);
+        text_field(inputs[i], cached_file(i) ? "Installed locally · browse to replace" : placeholders[i], 164, y, 485, true);
+        if (button("Browse…", 659, y, 149, 46, 0)) browse_for(i);
+    }
+    if (edition == 1) {
+        for (int i = 0; i < 3; ++i)
+            if (check_box(features[i], 40 + i * 258, top + 179, 251, 34, effects[i], true)) effects[i] = !effects[i];
+        write_text("MUSIC    /    F7 switches to the disc during a fight", 40, top + 230, 768, 14, 1, GAME_ACCENT);
+        rows(mix_names, 3, top + 244, music, true, select_music);
+        if (button("Apply options", 181, top + 309, 166, 46, 0)) {
+            select_edition(edition);
+            show(MAIN);
+            if (!save_settings()) say_status("Could not save preferences.", true);
+            return;
+        }
+    } else {
+        write_text(edition ? "INSERT COIN    /    Select on a gamepad, Right Shift on Classic or Tab on WASD." :
+                   "DISC FORMAT    /    Single-track Mode 2, 2352 bytes per sector. Keep the BIN beside the CUE.",
+                   40, top + 230, 768, 14, 1, GAME_ACCENT);
+    }
+    if (button("Back", 40, top + 309, 129, 46, 0)) { select_edition(edition); show(MAIN); return; }
+    if (button(installed ? "Apply and play" : "Set up and play", 500, top + 304, 308, 53, PRIMARY)) begin_play();
+}

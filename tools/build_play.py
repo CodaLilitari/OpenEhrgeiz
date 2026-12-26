@@ -51,6 +51,7 @@ def find_sdl(given: str | None, cc: str) -> tuple[list[str], list[str], Path | N
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--work-dir", type=Path, help="external folder for generated/ and build/")
     parser.add_argument("--target", choices=headless.TARGETS, default="top00",
                         help="which executable to build (default: top00)")
     parser.add_argument("--exe", required=True, help="path to the matching extracted PS-X executable")
@@ -58,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sdl", help="the SDL3 folder (default: $SDL3_DIR, else pkg-config)")
     parser.add_argument("--cc", help="the C compiler (default: $CC, else gcc or clang, whichever compiles C11)")
     parser.add_argument("--opt", default="-O1", help="optimisation for the generated C (default -O1)")
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
+    parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 2, 4))
     parser.add_argument("--run", action="store_true", help="run it after building")
     parser.add_argument("--input", help="with --run: script the pad by frame")
     parser.add_argument("--input2", help="with --run: script Port 2 pad by frame (offline 2P)")
@@ -91,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--instant-cd", action="store_true", help="with --run: skip drive latency on non-streaming direct-disc CD reads")
     parser.add_argument("--texture-pack", help="with --run: directory of HD PNG texture replacements")
     parser.add_argument("--dump-textures", help="with --run: dump hashed VRAM textures into this directory")
-    parser.add_argument("--audio-pack", help="with --run: directory of Arcade C352 WAV replacements")
+    parser.add_argument("--audio-pack", action="append", default=[], help="with --run: directory of Arcade C352 WAV replacements")
     parser.add_argument("--dump-audio", help="with --run: dump SPU/XA audio keys into this directory")
     parser.add_argument("--vram-2mb", action="store_true", help="with --run: enable System 12 1024x1024 2 MB VRAM")
     parser.add_argument("--ram-4mb", action="store_true", help="with --run: enable System 12 4 MB main RAM")
@@ -119,9 +120,13 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"{exe}: sha256 {digest} does not match {info['path']} "
                          f"({info['sha256']}); use --force to build anyway")
     kit = headless.toolkit()
-    generated = ROOT / "generated" / target
+    work = ROOT
+    if args.work_dir:
+        import arcade_cache
+        work = arcade_cache.external(args.work_dir)
+    generated = work / "generated" / target
     config = ROOT / "config" / f"{target}.json"
-    build = ROOT / "build"
+    build = work / "build"
     objects_dir = build / f"obj-play-{target}"
     objects_dir.mkdir(parents=True, exist_ok=True)
 
@@ -146,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
              for name in RUNTIME_SOURCES]
     jobs += [(source, objects_dir / f"src_{source.parent.name}_{source.stem}.o", flags + ["-O2", "-Wall"])
              for source in headless.target_sources(target)]
-    headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h"), *(ROOT / "src").glob("*.h")]
+    headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h"), *(ROOT / "src").rglob("*.h")]
     newest_header = max(h.stat().st_mtime for h in headers)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         messages = [m for m in pool.map(lambda j: headless.compile_one(cc, j[2], j[0], j[1], newest_header), jobs) if m]
@@ -165,12 +170,12 @@ def main(argv: list[str] | None = None) -> int:
     subprocess.run(link, check=True)
     if sdl_dll and sdl_dll.exists():
         shutil.copy2(sdl_dll, binary.parent / sdl_dll.name)
-    print(f"built {binary.relative_to(ROOT)} from {len(jobs)} sources with {cc}", flush=True)
+    print(f"built {binary.relative_to(work)} from {len(jobs)} sources with {cc}", flush=True)
     if not args.run:
         return 0
 
     stack = (disc.get("system_cnf") or {}).get("STACK") or f"{int(info['s_addr'], 16) - 0xF0:08x}"
-    command = [str(binary), str(exe), "--stack", "0x" + stack, "--scale", str(args.scale)]
+    command = [str(binary), str(exe), "--stack", "0x" + stack, "--scale", str(args.scale), "--title", "OpenEhrgeiz"]
     if args.disc:
         command += ["--disc", args.disc]
     if args.input:
@@ -224,8 +229,8 @@ def main(argv: list[str] | None = None) -> int:
         command += ["--texture-pack", args.texture_pack]
     if args.dump_textures:
         command += ["--dump-textures", args.dump_textures]
-    if args.audio_pack:
-        command += ["--audio-pack", args.audio_pack]
+    for pack in args.audio_pack:
+        command += ["--audio-pack", pack]
     if args.dump_audio:
         command += ["--dump-audio", args.dump_audio]
     if args.vram_2mb:

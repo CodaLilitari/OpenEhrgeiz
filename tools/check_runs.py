@@ -74,15 +74,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exes", help="folder with the six extracted PS-X executables")
     parser.add_argument("--disc", help="your disc's .bin (raw 2352-byte sectors)")
     parser.add_argument("--installed", action="store_true", help="check the players that the launcher built instead")
+    parser.add_argument("--work-dir", type=Path, help="external folder for headless generated/ and build/")
+    parser.add_argument("--output", type=Path, help="report and capture directory, preferably outside a checkout")
     parser.add_argument("--case", help="run only this case")
     parser.add_argument("--disable-device", help="comma-separated device models to switch off (overrides manifest)")
     parser.add_argument("--update", action="store_true", help="record the produced values as the references")
     args = parser.parse_args(argv)
-    if args.installed and (args.exes or args.disc or args.disable_device or args.update):
-        parser.error("--installed goes with --case only")
+    if args.installed and (args.exes or args.disc or args.disable_device or args.update or args.work_dir):
+        parser.error("--installed goes with --case and --output only")
     if not args.installed and not (args.exes and args.disc):
         parser.error("give --exes and --disc, or --installed")
 
+    work = args.work_dir.resolve() if args.work_dir else ROOT
+    output = args.output.resolve() if args.output else work / "build" / ("check-installed" if args.installed else "check-runs")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     cases = manifest["cases"]
     if args.case:
@@ -97,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
             runs = installed_runs(cases, disc, Path(tmp) / "title.bin")
             if not runs:                                            # only the boot program was asked for
                 return 0
-            return psxruns.check_cases(MANIFEST, manifest, runs, ROOT / "build" / "check-installed", update=False)
+            return psxruns.check_cases(MANIFEST, manifest, runs, output, update=False)
 
     exes_dir = Path(args.exes)
     suffix = ".exe" if platform.system() == "Windows" else ""
@@ -114,7 +118,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"missing extracted executable for target {target}: {exe_path}")
             return 2
         build = subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "build_headless.py"),
-                                "--target", target, "--exe", str(exe_path), "--disc", args.disc])
+                                "--target", target, "--exe", str(exe_path), "--disc", args.disc,
+                                *(["--work-dir", str(work)] if args.work_dir else [])])
         if build.returncode != 0:
             return build.returncode
 
@@ -128,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
         for case in cases:
             target = case["target"]
             exe_path = exes_dir / disc["executables"][target]["path"].lstrip("/")
-            binary = ROOT / "build" / f"ehrgeiz-headless-{target}{suffix}"
+            binary = work / "build" / f"ehrgeiz-headless-{target}{suffix}"
             command = [str(binary), str(exe_path), "--stack", stack, "--disc", args.disc]
             for option in ("input", "input2"):
                 if case.get(option):
@@ -140,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
                                                     args.disc, Path(tmp) / "title.bin", disabled)
                 command += ["--vram-in", str(title)]
             runs.append((case, command))
-        return psxruns.check_cases(MANIFEST, manifest, runs, ROOT / "build" / "check-runs",
+        return psxruns.check_cases(MANIFEST, manifest, runs, output,
                                    update=args.update, exec_targets={"boot-exec": r"cdrom:\TOP00.EXE;1"})
 
 

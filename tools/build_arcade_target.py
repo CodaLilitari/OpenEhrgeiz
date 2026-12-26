@@ -56,6 +56,9 @@ PLAY_RUNTIME_SOURCES = [
 ] + ["gpu_hw.c", "png_io.c"]
 
 ARCADE_SOURCES = [
+    ROOT / "src" / "engine" / "archive.c",
+    ROOT / "src" / "engine" / "texture.c",
+    ROOT / "src" / "archive_bridge.c",
     ROOT / "src" / "arcade" / "s12_glue.c",
     ROOT / "src" / "arcade" / "c352_quattro.c",
 ]
@@ -185,6 +188,7 @@ def build_variant(
         *(kit / "runtime").glob("*.h"),
         *gen_dir.glob("*.h"),
         *(ROOT / "src" / "arcade").glob("*.h"),
+        *(ROOT / "src" / "engine").glob("*.h"),
     ]
     newest_header = max(h.stat().st_mtime for h in headers)
 
@@ -227,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sdl", help="SDL3 prefix directory (default: $SDL3_DIR, else pkg-config)")
     parser.add_argument("--cc", help="C11 compiler (default: $CC, else gcc or clang)")
     parser.add_argument("--opt", default="-O1", help="optimization level for generated C (default: -O1)")
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="parallel compile jobs")
+    parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 2, 6), help="parallel compile jobs")
     parser.add_argument("--no-verify", action="store_true", help="skip ROM CRC32/SHA-1 verification")
     args = parser.parse_args(argv)
 
@@ -238,23 +242,24 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError:
         pass
 
-    roms_dir = work_dir / "roms"
+    import arcade_cache as cache
+    if any(p and Path(p).resolve().is_relative_to(work_dir) for p in [args.arcade_zip, args.clone_zip]):
+        raise SystemExit("Use a work folder separate from the input archives.")
+    roms = arcade_rom.load_arcade_roms(args.arcade_zip, clone_zip=args.clone_zip, verify=not args.no_verify)
+    with cache.staged(work_dir) as staging:
+        cache.save_roms(staging, roms, wrap_psx_exe)
+        build_programs(staging, args)
+        cache.seal(staging, roms.variant if not args.no_verify else "unverified", "source-1")
+    print(f"Installed {roms.variant} in {work_dir}", flush=True)
+    return 0
+
+
+def build_programs(work_dir, args):
     gen_dir = work_dir / "gen"
     build_dir = work_dir / "build"
     exe_path = work_dir / "arcade_main.exe"
     config_path = ROOT / "config" / "arcade.json"
     kit = find_toolkit()
-
-    print(f"unpacking System 12 ROMs into {roms_dir}...", flush=True)
-    roms = arcade_rom.load_arcade_roms(args.arcade_zip, clone_zip=args.clone_zip, verify=not args.no_verify)
-    write_if_changed(roms_dir / "mainrom.bin", roms.mainrom)
-    write_if_changed(roms_dir / "bankedroms_raw.bin", roms.bankedroms_raw)
-    write_if_changed(roms_dir / "sub_h83002.bin", roms.sub_h83002)
-    write_if_changed(roms_dir / "c352_wave0.bin", roms.c352_wave0)
-
-    write_if_changed(exe_path, wrap_psx_exe(roms.mainrom))
-    print(f"wrote {exe_path} ({roms.variant}/VER.A, entry 0x{ARCADE_ENTRY_PC:08x})", flush=True)
-
     gen_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [

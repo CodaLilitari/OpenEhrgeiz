@@ -5,7 +5,7 @@
  *
  * When set and the loaded executable is US EZ00.EXE:
  *  - Loads DIR/arcade-allbin.toc ("EZAT" v1) and DIR/arcade-allbin.bin
- *  - Registers a Mode 2 Form 1 virtual CD-ROM sector hook serving patched ALLBIN.BIN sectors
+ *  - Registers a Mode 2 Form 1 virtual CD-ROM sector hook serving only appended data after disc end
  *  - Patches EZ00.EXE's ALLBIN TOC entries in guest RAM (0x800e5b98) before first access
  *  - Auto-enables 2 MB VRAM (1024x1024) and raises EZ00's Y<512 upload guards to Y<1024
  */

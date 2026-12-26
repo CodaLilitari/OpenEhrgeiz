@@ -1,4 +1,4 @@
-"""Build a player for this computer offline from the user's verified US disc.
+"""Build a player offline from a verified US PlayStation disc or System 12 archives.
 
 Adapted by Coda (Codex, OpenAI) from OpenMKSF launcher/setup_game.py,
 Copyright 2026 Andrei Kiralv. See NOTICE, LICENSE and LICENSE-ADDENDUM.md.
@@ -28,6 +28,9 @@ DISC = "disc.bin"
 MEDIA = (DISC,)
 TARGETS = ("boot", "top00", "ez00", "rpg00", "batflg00", "batpnl00")
 MOVIE = "top00-fmv-900"
+# Optional capabilities consumed by the shared package test.
+EDITION_PAGES = ("psx", "enhanced", "arcade", "arcade-us")
+BOARD_TARGETS = ("arcade",)
 
 
 def player(target):
@@ -40,6 +43,8 @@ def executable(manifest, target):
 
 def collect_overlays(target, disc, build):
     import build_headless
+    if target == "arcade":
+        return []
     if target == "ez00" and not (APP / "data/overlays-ez00-us.tsv").is_file():
         raise ValueError("Missing the fighter overlay table. Extract the complete launcher ZIP.")
     return build_headless.overlays(KIT, target, str(disc), build / "overlays")
@@ -77,7 +82,7 @@ def compile_target(target, disc, manifest):
     with tempfile.TemporaryDirectory(prefix="compile-", dir=disc.parent) as temp:
         build = Path(temp)
         cc = psxhost.Compiler(APP, build)
-        boot = disc.parent / executable(manifest, target)
+        boot = disc if target == "arcade" else disc.parent / executable(manifest, target)
         command = [sys.executable, "-I", "-B", "-X", "utf8", KIT / "recomp/psxrecomp.py",
                    boot, "--out", build, "--config", APP / "config" / f"{target}.json"]
         say(f"Translating {boot.name} and checking its overlays...")
@@ -104,7 +109,7 @@ def compile_target(target, disc, manifest):
 
 def player_command(directory, manifest, target, stack=None):
     # Narrow C file I/O only sees relative ASCII names, even under a Unicode profile.
-    return [directory / player(target), executable(manifest, target), "--disc", DISC,
+    return [directory / player(target), executable(manifest, target), "--disc", DISC, "--title", "OpenEhrgeiz",
             "--stack", "0x" + (stack or manifest["system_cnf"]["STACK"]),
             "--disable-device", "sio0,cdrom,gpu,mdec,spu,dma,irq,timers"]
 
@@ -121,7 +126,8 @@ def controls(args):
         if args.relay_host:
             options.append("--relay-host")
     else:
-        options += ["--card", "../save.mcd", "--card2", "../save2.mcd"]
+        if getattr(args, "edition", "psx") not in ("arcade", "arcade-us"):
+            options += ["--card", "../save.mcd", "--card2", "../save2.mcd"]
         if args.mode == "two":
             options.append("--p2")
         elif args.mode == "mixed":
@@ -129,12 +135,12 @@ def controls(args):
     return options
 
 
-def handoff(stdout, snapshot):
+def handoff(stdout, snapshot, expanded=False):
     from launch import _parse_exec_request
     target, stack = _parse_exec_request(stdout)
     if target not in TARGETS or stack is None:
         raise RuntimeError("The player requested an unknown executable or omitted its stack.")
-    if not snapshot.is_file() or snapshot.stat().st_size != 1024 * 512 * 2:
+    if not snapshot.is_file() or snapshot.stat().st_size != (2097152 if expanded else 1048576):
         raise RuntimeError("The player did not save a complete VRAM snapshot.")
     return target, stack
 
@@ -176,6 +182,9 @@ def play(directory, manifest, args):
         say("PLAYING")
         while True:
             cmd = player_command(directory, manifest, target, stack) + controls(args)
+            if target == "ez00" and args.edition == "enhanced":
+                from edition_setup import enhanced_flags
+                cmd += enhanced_flags(directory.parent, args, online)
             if previous:
                 cmd += ["--vram-in", previous]
             cmd += ["--vram-out", current]
@@ -188,7 +197,7 @@ def play(directory, manifest, args):
             if online:
                 say("The online match ended at a mode change.")
                 return
-            target, stack = handoff(result.stdout, directory / current)
+            target, stack = handoff(result.stdout, directory / current, "--vram-2mb" in cmd)
             say(f"Switching to {target} with VRAM preserved.")
             previous, current = current, previous or folder / "two.bin"
             (directory / current).unlink(missing_ok=True)
@@ -312,7 +321,9 @@ def install(source, folder, manifest, version):
 
 
 def parse_args(argv):
+    import edition_setup
     parser = argparse.ArgumentParser()
+    edition_setup.add_arguments(parser)
     parser.add_argument("--disc", type=Path, help="verify and build from your original US disc")
     parser.add_argument("--setup-only", action="store_true")
     parser.add_argument("--smoke-test", action="store_true", help="check local startup and exit")
@@ -328,6 +339,19 @@ def parse_args(argv):
     parser.add_argument("--relay-host", action="store_true")
     parser.add_argument("--input-delay", type=int, choices=range(1, 31))
     args = parser.parse_args(argv)
+    if not args.edition:
+        if args.clone_zip:
+            args.edition = "arcade-us"
+        elif args.arcade_zip:
+            args.edition = "enhanced" if args.disc else "arcade"
+        else:
+            args.edition = "psx"
+    if args.clone_zip and args.edition != "arcade-us":
+        parser.error("Use --clone-zip with the US arcade edition.")
+    if args.edition in edition_setup.NATIVE and (args.disc or args.verify_reference):
+        parser.error("Use --disc or --verify-reference with the PlayStation editions.")
+    if args.edition == "psx" and (args.arcade_zip or args.clone_zip):
+        parser.error("Select Enhanced PlayStation or Native Arcade to import arcade archives.")
     if args.mode != "solo" and (args.host or args.join or args.relay):
         parser.error("Choose solo local controls for online play.")
     if not args.relay and (args.room is not None or args.relay_host):
@@ -339,12 +363,31 @@ def parse_args(argv):
     return args
 
 
+def agent_command(folder, entry, version, cwd):
+    from edition_setup import agent_command as resolve
+    return resolve(sys.modules[__name__], folder, entry, version, cwd)
+
+
 def main(argv=None):
+    import edition_setup
     args = parse_args(argv)
     manifest = json.loads((APP / "data/disc-us.json").read_text(encoding="utf-8"))
     version = (APP / "version.txt").read_text(encoding="ascii").strip()
     folder = home()
     folder.mkdir(parents=True, exist_ok=True)
+    setup = sys.modules[__name__]
+    parent, clone = edition_setup.import_media(folder, args)
+    if args.edition in edition_setup.NATIVE:
+        arcade = edition_setup.ensure_native(setup, folder, parent, clone, version, args)
+        if arcade is None:
+            return 10
+        if not (args.setup_only or args.smoke_test):
+            cmd = edition_setup.native_command(setup, arcade) + controls(args)
+            say("PLAYING")
+            rc = subprocess.run(cmd, cwd=arcade, creationflags=NO_WINDOW).returncode
+            if rc not in (0, 5):
+                raise RuntimeError(f"Arcade stopped with exit {rc}.")
+        return 0
     current, old = folder / "game", folder / "previous"
     if not current.exists() and (old / "ready.json").is_file():
         old.rename(current)
@@ -354,6 +397,10 @@ def main(argv=None):
     rebuilt = args.disc is not None or not cached(current, manifest, version)
     if rebuilt:
         install(args.disc or current / DISC, folder, manifest, version)
+    if args.edition == "enhanced":
+        edition_setup.ensure_packs(setup, folder, parent)
+        if args.geometry and (args.host or args.join or args.relay):
+            say("Online play uses stock PlayStation geometry for synchronization.")
     if args.smoke_test and not rebuilt:
         check_player(current, manifest)
     if args.verify_reference:

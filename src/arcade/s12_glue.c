@@ -36,6 +36,7 @@
 #endif
 
 #include "runtime.h"
+#include "net.h"
 #include "devices.h"
 #include "c352_quattro.h"
 
@@ -223,7 +224,7 @@ static uint16_t pad_to_jamma(uint16_t pad) {
     if (pad & PSX_PAD_TRIANGLE) j |= 0x0100u; /* BUTTON 2 (High) */
     if (pad & PSX_PAD_SQUARE)   j |= 0x0080u; /* BUTTON 3 (Special) */
     if (pad & (PSX_PAD_CIRCLE | PSX_PAD_R1)) j |= 0x0040u; /* BUTTON 4 (Guard) */
-    if (pad & PSX_PAD_L1)       j |= 0x0008u; /* Extra -> L1 */
+    if (pad & PSX_PAD_L1)       j |= 0x0020u; /* BUTTON 5 -> L1 */
     if (pad & PSX_PAD_L2)       j |= 0x0010u; /* BUTTON 6 -> L2 */
     if (pad & PSX_PAD_R2)       j |= 0x0004u; /* Extra -> R2 */
     return j;
@@ -408,13 +409,44 @@ static void s12_on_vblank(psx_cpu *c, uint64_t frame) {
     }
 }
 
+/* Compare ROM sets before starting. These fingerprints are synchronization
+ * diagnostics only. The importer verifies each archive member separately. */
+static uint64_t mix_bytes(uint64_t h, const void *src, size_t bytes) {
+    const uint8_t *p = src;
+    for (size_t i = 0; i < bytes; ++i) h = (h ^ p[i]) * 1099511628211ull;
+    return h;
+}
+
+static uint64_t board_state(void) {
+    uint64_t h = 14695981039346656037ull;
+    /* Only fixed-width fields and arrays. Never hash a pointer or struct padding. */
+#define MIX(v) h = mix_bytes(h, &(v), sizeof(v))
+    MIX(g_sram); MIX(g_eeprom); MIX(g_bank_sel); MIX(g_prev_pad);
+    MIX(g_coin_count); MIX(g_board_latch); MIX(g_audio_samples_emitted);
+    MIX(g_quattro.global_tick); MIX(g_quattro.cmd_words); MIX(g_quattro.vars);
+    MIX(g_quattro.rng_seq); MIX(g_quattro.rng_lfo); MIX(g_quattro.chip.lfsr);
+    for (unsigned i = 0; i < QUATTRO_MAX_SLOTS; i++) {
+        const quattro_track *t = &g_quattro.tracks[i];
+        MIX(t->cmd); MIX(t->next_tick); MIX(t->pc); MIX(t->bank); MIX(t->rest_ticks);
+    }
+    for (unsigned i = 0; i < C352_NUM_VOICES; i++) {
+        const c352_voice *v = &g_quattro.chip.v[i];
+        MIX(v->flags); MIX(v->pos); MIX(v->frac); MIX(v->cur_sample);
+        MIX(v->prev_sample); MIX(v->freq); MIX(v->vol_front); MIX(v->vol_rear);
+    }
+#undef MIX
+    return h;
+}
+
 /* ---- Game init entry point called by headless.c and play.c -------------------------------------- */
+void ehr_archive_init(void);
 void psx_game_init(psx_cpu *c) {
     (void)c;
     /* System 12 capacity (safety net in case --ram-4mb/--vram-2mb flags were omitted). */
     psx_memory_set_ram_4mb(1);
     psx_gpu_set_vram_2mb(1);
     psx_overflow_wraps = 1;
+    ehr_archive_init();
 
     if (!g_s12_loaded) {
         char roms_dir[1024];
@@ -438,6 +470,15 @@ void psx_game_init(psx_cpu *c) {
         snprintf(path, sizeof path, "%s/c352_wave0.bin", roms_dir);
         g_waverom = load_file_bytes(path, &g_waverom_size);
 
+        if (g_mainrom_size != 0x400000u || g_bankedrom_size != 0x1c00000u ||
+            !g_subrom || g_subrom_size != 0x80000u || !g_waverom || g_waverom_size != 0x800000u)
+            psx_stop(PSX_STOP_ERROR, 0, "Incomplete System 12 ROM set. Repeat arcade setup.");
+        uint64_t id = mix_bytes(14695981039346656037ull, g_mainrom, g_mainrom_size);
+        id = mix_bytes(id, g_bankedrom, g_bankedrom_size);
+        id = mix_bytes(id, g_subrom, g_subrom_size);
+        id = mix_bytes(id, g_waverom, g_waverom_size);
+        id ^= 0x4548524100040001ull;  /* simulation revision, separate from local presentation */
+        psx_net_extension(id ? id : 1u, board_state);
         g_s12_loaded = 1;
     }
 

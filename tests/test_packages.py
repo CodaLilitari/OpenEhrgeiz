@@ -31,7 +31,7 @@ class WindowsPackage(unittest.TestCase):
             packaged = runtime + "".join((ROOT / "src" / name).read_text(encoding="utf-8") for name in names)
             config = json.loads((ROOT / f"config/{target}.json").read_text(encoding="utf-8"))
             overlays = config.get("overlay_overrides", {}).values()
-            for function in {f for table in (config["overrides"], *overlays) for f in table.values()}:
+            for function in {f for table in (config["overrides"], config.get("wrappers", {}), config.get("hooks", {}), *overlays) for f in table.values()}:
                 with self.subTest(target=target, function=function):
                     self.assertRegex(packaged, rf"\b{function}\b")
 
@@ -44,7 +44,7 @@ class WindowsPackage(unittest.TestCase):
         presets = json.loads((ROOT / "launcher/agent.json").read_text(encoding="utf-8"))
         for name, preset in presets.items():
             case = cases[preset["case"]] if "case" in preset else {}
-            for script in filter(None, (case.get("input"), case.get("input2"))):
+            for script in filter(None, (case.get("input"), case.get("input2"), preset.get("input"))):
                 with self.subTest(preset=name):
                     self.assertIn(script, self.extras)
 

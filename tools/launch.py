@@ -130,6 +130,7 @@ def drop_unfinished_save(card: Path) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--work-dir", type=Path, help="external folder for generated/ and build/")
     parser.add_argument("--start", choices=tuple(EXEC_MAP.values()), default="boot",
                         help="starting target executable (default: boot / SLUS_008.09)")
     parser.add_argument("--exes", required=True, help="directory containing the extracted Ehrgeiz PS-X executables")
@@ -139,10 +140,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--instant-cd", action="store_true", help="skip drive latency on direct-disc CD reads")
     parser.add_argument("--texture-pack", help="with --play: directory of HD PNG texture replacements")
     parser.add_argument("--dump-textures", help="with --play: dump hashed VRAM textures into this directory")
-    parser.add_argument("--audio-pack", help="directory of Arcade C352 WAV replacements")
+    parser.add_argument("--fighter-packs", action="store_true", help="limit enhancements to the fighter in a chain")
+    parser.add_argument("--audio-pack", action="append", default=[], help="directory of Arcade C352 WAV replacements")
     parser.add_argument("--dump-audio", help="dump SPU/XA audio keys into this directory")
     parser.add_argument("--vram-2mb", action="store_true", help="enable System 12 1024x1024 2 MB VRAM")
     parser.add_argument("--ram-4mb", action="store_true", help="enable System 12 4 MB main RAM")
+    parser.add_argument("--renderer", choices=("auto", "cpu", "gpu"))
     parser.add_argument("--res-scale", type=int, help="with --play: hardware renderer internal resolution scale (1..8)")
     parser.add_argument("--aspect", choices=("4:3", "16:9", "16:9-wide", "widescreen", "native"),
                         help="with --play: display aspect ratio mode")
@@ -188,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         if not online and drop_unfinished_save(Path(card)):
             print(f"[launch] deleted an unfinished save from {card}, so the game can save again", flush=True)
 
+    work = args.work_dir.resolve() if args.work_dir else ROOT
     disc_meta = json.loads((ROOT / "data" / "disc-us.json").read_text(encoding="utf-8"))
     boot_stack = (disc_meta.get("system_cnf") or {}).get("STACK") or "801ffff0"
     stack = boot_stack
@@ -202,15 +206,15 @@ def main(argv: list[str] | None = None) -> int:
         vram_in = None
         target = args.start
         if target in NEEDS_TITLE:
-            vram_in = title_state(ROOT / "build" / f"{prefix}top00{suffix}", exes_dir, args.disc,
+            vram_in = title_state(work / "build" / f"{prefix}top00{suffix}", exes_dir, args.disc,
                                   Path(tmpdir) / "title.bin", args.disable_device)
         for hop in range(args.max_hops + 1):
             info = disc_meta["executables"][target]
             exe_name = info["path"].lstrip("/")
             exe_path = exes_dir / exe_name
-            binary = ROOT / "build" / f"{prefix}{target}{suffix}"
+            binary = work / "build" / f"{prefix}{target}{suffix}"
             if not binary.exists():
-                raise SystemExit(f"missing {binary.relative_to(ROOT)}: build target '{target}' first")
+                raise SystemExit(f"missing {binary}: build target '{target}' first")
             if not exe_path.exists():
                 raise SystemExit(f"missing extracted executable: {exe_path}")
 
@@ -223,16 +227,19 @@ def main(argv: list[str] | None = None) -> int:
                 cmd += ["--disable-device", args.disable_device]
             if args.instant_cd:
                 cmd += ["--instant-cd"]
-            if args.vram_2mb:
+            enhance = not args.fighter_packs or target == "ez00"
+            if args.vram_2mb and enhance:
                 cmd += ["--vram-2mb"]
-            if args.ram_4mb:
+            if args.ram_4mb and enhance:
                 cmd += ["--ram-4mb"]
-            if args.audio_pack:
-                cmd += ["--audio-pack", args.audio_pack]
+            if enhance:
+                for pack in args.audio_pack:
+                    cmd += ["--audio-pack", pack]
             if args.dump_audio:
                 cmd += ["--dump-audio", args.dump_audio]
             for opt in args.option:
-                cmd += ["--option", opt]
+                if enhance or not opt.startswith("arcade_assets="):
+                    cmd += ["--option", opt]
             if args.card:
                 cmd += ["--card", args.card]
             if args.card2:
@@ -254,17 +261,19 @@ def main(argv: list[str] | None = None) -> int:
             if args.p2 and not online:
                 cmd.append("--p2")
             if args.play:
-                cmd += ["--scale", str(args.scale), "--kb-layout", args.kb_layout]
+                cmd += ["--scale", str(args.scale), "--kb-layout", args.kb_layout, "--title", "OpenEhrgeiz"]
                 if args.gamepad_port is not None:
                     cmd += ["--gamepad-port", str(args.gamepad_port)]
                 if args.stick_dpad:
                     cmd.append("--stick-dpad")
                 if args.mute:
                     cmd += ["--mute"]
-                if args.texture_pack:
+                if args.texture_pack and enhance:
                     cmd += ["--texture-pack", args.texture_pack]
                 if args.dump_textures:
                     cmd += ["--dump-textures", args.dump_textures]
+                if args.renderer:
+                    cmd += ["--renderer", args.renderer]
                 if args.res_scale is not None:
                     cmd += ["--res-scale", str(args.res_scale)]
                 if args.aspect:
@@ -295,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.no_chain:
                 print(f"[launch] {target} asked for {next_target}: ending here", flush=True)
                 return 0
-            allow_2mb_vram = args.vram_2mb or any(opt.startswith("arcade_assets=") for opt in args.option)
+            allow_2mb_vram = enhance and (args.vram_2mb or any(opt.startswith("arcade_assets=") for opt in args.option))
             expected_vram_sizes = (VRAM_BYTES, VRAM_BYTES * 2) if allow_2mb_vram else (VRAM_BYTES,)
             if not vram_out.is_file() or vram_out.stat().st_size not in expected_vram_sizes:
                 raise SystemExit(f"target '{target}' did not write a complete VRAM snapshot")

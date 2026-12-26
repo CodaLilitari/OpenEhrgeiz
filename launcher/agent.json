@@ -1,4 +1,9 @@
 {
+  "enhanced": {"target": "ez00", "edition": "enhanced", "case": "ez00-fight-1600"},
+  "arcade": {"target": "arcade", "edition": "arcade"},
+  "arcade-us": {"target": "arcade", "edition": "arcade-us"},
+  "arcade-fight": {"target": "arcade", "edition": "arcade", "input": "runs/arcade-fight-1p.txt", "frames": 2580},
+  "arcade-us-fight": {"target": "arcade", "edition": "arcade-us", "input": "runs/arcade-fight-1p.txt", "frames": 2580},
   "first": {"target": "ez00"},
   "intro": {"target": "top00", "case": "top00-fmv-900"},
   "menu": {"target": "top00", "case": "top00-menu-1100"},

@@ -13,7 +13,7 @@
   "status": "released",
   "targets": ["Windows", "Linux"],
   "toolchain": "psyq-recomp",
-  "approach": "Static recompilation, with Sony's PSY-Q libraries replaced by native code",
+  "approach": "Static recompilation with native PSY-Q replacements and portable game asset decoders",
   "maintainers": [{ "name": "Andrei Kiralv", "link": "https://github.com/CodaLilitari" }],
-  "notes": "The fights, the dungeon and both minigames run, and two players can fight online. The launcher builds it from your own disc image."
+  "notes": "One-time Windows and Linux setup for the US disc, enhanced PlayStation and World or US System 12. Original media is required. Gameplay still uses translated code. See docs/roadmap.md for the standalone engine plan."
 }

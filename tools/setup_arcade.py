@@ -47,8 +47,8 @@ def build_stage_commands(
     out_dir: Path,
     arcade_zip: Path | None = None,
     clone_zip: Path | None = None,
-    bgm_mode: str = "all",
-    fighter_variant: str = "v1",
+    bgm_mode: str = "arcade-only",
+    fighter_variant: str = "best",
     skip_texpack: bool = False,
     skip_audio: bool = False,
     skip_allbin: bool = False,
@@ -119,12 +119,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="Path to US SLUS-00809 .bin or .cue disc image (read-only)")
     parser.add_argument("--out", type=Path, required=True,
                         help="External output directory (creates texpack/, audio-pack/, allbin/)")
-    parser.add_argument("--bgm-mode", choices=("all", "arcade-only", "none"), default="all",
-                        help="Arcade BGM replacement mode for build_arcade_audio.py (default: all)")
+    parser.add_argument("--bgm-mode", choices=("all", "arcade-only", "none"), default="arcade-only",
+                        help="Arcade BGM replacement mode for build_arcade_audio.py (default: arcade-only, retain PSX arrangements)")
     parser.add_argument("--no-sfx", action="store_true",
                         help="Skip C352 SPU VAG SFX/voice replacement WAVs")
-    parser.add_argument("--fighter-variant", choices=("v1", "v2", "best"), default="v1",
-                        help="Arcade fighter mesh variant for build_arcade_allbin.py (default: v1)")
+    parser.add_argument("--fighter-variant", choices=("v1", "v2", "best"), default="best",
+                        help="Arcade fighter mesh variant for build_arcade_allbin.py (default: best)")
     parser.add_argument("--compiler", default=None,
                         help="Optional C11 compiler override for c352_quattro.c")
     parser.add_argument("--skip-texpack", action="store_true", help="Skip HD texture pack build")

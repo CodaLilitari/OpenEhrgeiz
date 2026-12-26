@@ -132,8 +132,9 @@ def overlays(kit: Path, target: str, disc_image: str | None, out: Path) -> list[
 
 
 def target_sources(target: str) -> list[Path]:
-    """Shared src/*.c plus optional per-target src/<target>/*.c."""
+    """Shared src/*.c, portable src/engine/*.c plus optional per-target src/<target>/*.c."""
     sources = sorted((ROOT / "src").glob("*.c"))
+    sources += sorted((ROOT / "src/engine").glob("*.c"))
     sub = ROOT / "src" / target
     if sub.is_dir():
         sources += sorted(sub.glob("*.c"))
@@ -142,6 +143,7 @@ def target_sources(target: str) -> list[Path]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--work-dir", type=Path, help="external folder for generated/ and build/")
     parser.add_argument("--target", choices=TARGETS, default="top00",
                         help="which executable to build (default: top00)")
     parser.add_argument("--exe", required=True, help="path to the matching extracted PS-X executable")
@@ -158,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--net-log", help="with --run: write 30-frame online state fingerprints here")
     parser.add_argument("--cc", help="the C compiler (default: $CC, else gcc or clang, whichever compiles C11)")
     parser.add_argument("--opt", default="-O1", help="optimisation for the generated C (default -O1)")
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
+    parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 2, 4))
     parser.add_argument("--run", action="store_true", help="run it after building")
     parser.add_argument("--trace", help="with --run: write every BIOS call and register access here")
     parser.add_argument("--waits", type=int, default=0, help="with --run: waits to log and run past before stopping")
@@ -174,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--instant-cd", action="store_true", help="with --run: skip drive latency on non-streaming direct-disc CD reads")
     parser.add_argument("--vram-2mb", action="store_true", help="with --run: enable System 12 1024x1024 2 MB VRAM")
     parser.add_argument("--ram-4mb", action="store_true", help="with --run: enable System 12 4 MB main RAM")
-    parser.add_argument("--audio-pack", help="with --run: directory of Arcade C352 WAV replacements")
+    parser.add_argument("--audio-pack", action="append", default=[], help="with --run: directory of Arcade C352 WAV replacements")
     parser.add_argument("--dump-audio", help="with --run: dump SPU/XA audio keys into this directory")
     parser.add_argument("--option", action="append", default=[], metavar="NAME=VALUE",
                         help="with --run: pass game-specific option (e.g. arcade_assets=DIR)")
@@ -190,9 +192,13 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"{exe}: sha256 {digest} does not match {info['path']} "
                          f"({info['sha256']}); use --force to build anyway")
     kit = toolkit()
-    generated = ROOT / "generated" / target
+    work = ROOT
+    if args.work_dir:
+        import arcade_cache
+        work = arcade_cache.external(args.work_dir)
+    generated = work / "generated" / target
     config = ROOT / "config" / f"{target}.json"
-    build = ROOT / "build"
+    build = work / "build"
     objects_dir = build / f"obj-{target}"
     objects_dir.mkdir(parents=True, exist_ok=True)
 
@@ -215,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
              for name in RUNTIME_SOURCES]
     jobs += [(source, objects_dir / f"src_{source.parent.name}_{source.stem}.o", flags + ["-O2", "-Wall"])
              for source in target_sources(target)]
-    headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h"), *(ROOT / "src").glob("*.h")]
+    headers = [*(kit / "runtime").glob("*.h"), *generated.glob("*.h"), *(ROOT / "src").rglob("*.h")]
     newest_header = max(h.stat().st_mtime for h in headers)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         messages = [m for m in pool.map(lambda j: compile_one(cc, j[2], j[0], j[1], newest_header), jobs) if m]
@@ -230,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     elif platform.system() == "Windows":
         link.append("-lws2_32")
     subprocess.run(link, check=True)
-    print(f"built {binary.relative_to(ROOT)} from {len(jobs)} sources with {cc}", flush=True)
+    print(f"built {binary.relative_to(work)} from {len(jobs)} sources with {cc}", flush=True)
     if not args.run:
         return 0
 
@@ -263,8 +269,8 @@ def main(argv: list[str] | None = None) -> int:
         command += ["--vram-2mb"]
     if args.ram_4mb:
         command += ["--ram-4mb"]
-    if args.audio_pack:
-        command += ["--audio-pack", args.audio_pack]
+    for pack in args.audio_pack:
+        command += ["--audio-pack", pack]
     if args.dump_audio:
         command += ["--dump-audio", args.dump_audio]
     for opt in args.option:

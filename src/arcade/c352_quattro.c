@@ -151,7 +151,7 @@ void c352_chip_step_stereo(c352_chip *chip, const uint8_t *sub_rom, size_t sub_s
         } else {
             /* Linear interpolation between prev_sample and cur_sample */
             int32_t diff = (int32_t)v->cur_sample - (int32_t)v->prev_sample;
-            sample = (int32_t)v->prev_sample + ((diff * (int32_t)v->frac) >> 16);
+            sample = (int32_t)v->prev_sample + ((int64_t)diff * v->frac >> 16);
         }
 
         int32_t vl = (int32_t)(v->vol_front >> 8);

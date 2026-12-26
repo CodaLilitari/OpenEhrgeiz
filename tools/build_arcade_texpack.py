@@ -45,6 +45,7 @@ for _cand in (ROOT / "psyq-recomp" / "tools", ROOT.parent / "psyq-recomp" / "too
         break
 
 import arcade_rom as ar  # noqa: E402
+from arcade_cache import complete_pack  # noqa: E402
 try:
     import psxdisc  # noqa: E402
 except ImportError:
@@ -60,7 +61,7 @@ FNV1A_PRIME = 0x100000001B3
 MASK64 = 0xFFFFFFFFFFFFFFFF
 
 EZ00_TOC_FILE_OFF = 0xD6398
-EZ00_TOC_COUNT = 583
+EZ00_TOC_COUNT = 576
 
 
 @dataclass(frozen=True)
@@ -400,6 +401,7 @@ def collect_tims(label: str, data: bytes, out: list[tuple[str, ar.TimImage]], de
             pass
 
 
+@complete_pack
 def build_texpack(
     psx_disc: Path,
     out_dir: Path,

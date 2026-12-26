@@ -56,13 +56,14 @@ for _cand in (ROOT / "psyq-recomp" / "tools", ROOT.parent / "psyq-recomp" / "too
         break
 
 import arcade_rom as ar  # noqa: E402
+from arcade_cache import complete_pack  # noqa: E402
 try:
     import psxdisc  # noqa: E402
 except ImportError:
     psxdisc = None  # type: ignore[assignment]
 
 EZ00_TOC_FILE_OFF = 0xD6398
-EZ00_TOC_COUNT = 583
+EZ00_TOC_COUNT = 576
 SECTOR_SIZE = 2048
 
 TEX_OPS = frozenset({12, 13, 14, 15, 18, 19, 28, 29, 30, 31, 34, 35})
@@ -194,6 +195,7 @@ def read_psx_ez00_and_allbin(disc_path: Path) -> tuple[bytes, bytes]:
     return _read_f1(753, 459), _read_f1(1212, 9848)
 
 
+@complete_pack
 def build_patched_allbin(
     psx_disc: Path,
     arcade_zip: Path,

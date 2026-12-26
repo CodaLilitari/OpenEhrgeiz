@@ -201,7 +201,7 @@
     "allbin_sha256": "9ce305ab267febe1c2062a1504c336e1c7fc273440e4297e6a372c98fdbd32e4",
     "ez00_toc_file_off": "0xd6398",
     "ez00_toc_ram_addr": "0x800e5b98",
-    "ez00_toc_count": 583,
+    "ez00_toc_count": 576,
     "ez00_rob_table_file_off": "0xd7750",
     "ez00_rob_table_ram_addr": "0x800e6f50",
     "arcade_rob_table_rom_off": "0x142740",

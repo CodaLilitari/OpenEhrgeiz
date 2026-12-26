@@ -9,6 +9,9 @@
     "0x8001e328": "ez_ez00_relocate_tpage_hook",
     "0x8005efcc": "ez_ez00_upload_robtex_strip_hook"
   },
+  "wrappers": {
+    "0x8006df00": "ehr_decode_texture"
+  },
   "overrides": {
     "0x800a627c": "ez_ez00_libapi_set_rcnt",
     "0x800a6318": "ez_ez00_libapi_get_rcnt",

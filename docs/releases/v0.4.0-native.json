@@ -1,0 +1,90 @@
+{
+  "EG2": {
+    "calls": {
+      "archive": 11,
+      "texture": 827
+    },
+    "cycles": 1460847104,
+    "decoded_bytes": {
+      "archive": 104992,
+      "texture": 200844
+    },
+    "frame_sha256": "3aac977b9111c9102df0cb17c40f63aee04f1f9f56253e1a901829d99ce4f7ee",
+    "frames": 2580,
+    "ram_sha256": "86cb2b5a57b55fbac621872750bcd037b3164eff6b959f283d92379f78e2160e",
+    "sound_sha256": "51d37ce644e15e6363e44f96e6e078801455c783938f0fbabeaaccf087f2481c",
+    "vram-out_sha256": "0b23377092d4e979fe8a78fd25948d375276468288d6429cfcd011827759cc02"
+  },
+  "EG3": {
+    "calls": {
+      "archive": 11,
+      "texture": 827
+    },
+    "cycles": 1460847105,
+    "decoded_bytes": {
+      "archive": 104992,
+      "texture": 200844
+    },
+    "frame_sha256": "829aab0891147e2b65a58a85f0b8c10d158c535b32bffd733fde8c97361cb9ba",
+    "frames": 2580,
+    "ram_sha256": "6a47a7742b3ba2fa5af8c0406d08ed9bfe75440a5c1445b152586de06c9245cd",
+    "sound_sha256": "a38bb4ea9eb60d7e0fecea1bbd9d330ce5714db447bbf3d20f967c228c398382",
+    "vram-out_sha256": "da1612fd8182997452a7527c217ec1134184c7d53b2371e41e228c7fcc0b6e04"
+  },
+  "batflg00-beach-1100": {
+    "calls": {
+      "texture": 260
+    },
+    "cycles": 622813381,
+    "decoded_bytes": {
+      "texture": 65140
+    },
+    "frame_sha256": "3a0e67be6926fb228ddf2c874488c523f9bf97f9e72f44789f6e7184b76c461d",
+    "frames": 1100,
+    "ram_sha256": "4d0ff4ccc380c4570c7e4edce83ea64973c2ec20150328054e43aac6a3f20521",
+    "sound_sha256": "bd0beabd9098a8f51a74465d3cb626420010b31080c4815337ec2d39b0ef3176",
+    "vram-out_sha256": "bb263d3180fde6b6d02102ed7fe48c08456e5ddc1a83b207b526125e7df4ee69"
+  },
+  "batpnl00-panel-1100": {
+    "calls": {
+      "texture": 240
+    },
+    "cycles": 622813381,
+    "decoded_bytes": {
+      "texture": 60232
+    },
+    "frame_sha256": "1130303cbe3ab7d7bed944ddc4d29523ba82d03b58805189e9b88a004506879c",
+    "frames": 1100,
+    "ram_sha256": "8b241775ee29e89715184be023176516255a47f272488ad3657ef5ed11995ad6",
+    "sound_sha256": "edccaeae7ab934a7be7ebde51c571a29fe6d5119659a464029aea6cda327a85e",
+    "vram-out_sha256": "8bb5105af695abfff54dd034a61101505e2e72e401c21bfcdd98b5038f3cf802"
+  },
+  "ez00-fight-1600": {
+    "calls": {
+      "texture": 370
+    },
+    "cycles": 905932881,
+    "decoded_bytes": {
+      "texture": 85752
+    },
+    "frame_sha256": "2d0ee583596cf4c3ee3bd6ecf56eeb282caa3947785bf5f919d268734c56f733",
+    "frames": 1600,
+    "ram_sha256": "5433531996d01c34c0e151dfceb0e094b6ed6373132a982119f2a340ccd6b5d3",
+    "sound_sha256": "2bf66950543d05bd86061ed0895d94840b805f391365eaa88cc74ced229adc31",
+    "vram-out_sha256": "e33d580035c111b8fbd8f075ef88a39fa297e8427f7867f8d40152f48f6ac650"
+  },
+  "rpg00-dungeon-2500": {
+    "calls": {
+      "texture": 688
+    },
+    "cycles": 1415547981,
+    "decoded_bytes": {
+      "texture": 174708
+    },
+    "frame_sha256": "1191b1344348e1407451cc1df1391f60f63fa8232bd7280d2acbf3cfd64d473a",
+    "frames": 2500,
+    "ram_sha256": "43d74cc3462aaeefe3d32917e5511a18bbced42d52bb00d9f4bd89dd1cfd284b",
+    "sound_sha256": "d85bc36f89058dfdc6bdb4b3643c13257fce7521437aebb91875af71b063d301",
+    "vram-out_sha256": "8ff6352a1b1085e08fb00687aa02ef4cca7989156940f88054e2c0253115a325"
+  }
+}

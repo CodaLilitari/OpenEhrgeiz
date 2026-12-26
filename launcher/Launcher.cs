@@ -48,6 +48,8 @@ namespace DiscLauncher {
         public static readonly bool Fire = false;
 #endif
         public const string Home = Name + @"\us";
+        public static readonly string[] Editions = { "psx", "enhanced", "arcade", "arcade-us" };
+        public static readonly string[] Mixes = { "psx", "mixed", "arcade" };
         public static readonly string[] Modes = { "solo", "two", "mixed" };
         public static Color Hex(int rgb) { return Color.FromArgb(255,(rgb>>16)&255,(rgb>>8)&255,rgb&255); }
         public static readonly Color Body = Hex(Fire ? 0x181315 : 0x0b1725);
@@ -68,6 +70,8 @@ namespace DiscLauncher {
     sealed class Options {
         public bool Check, Smoke, Verify, Prepare, Setup, Play, RelayHost, Help;
         public string Disc, Mode, Layout, Host, Join, Relay, Room, Delay, Preview, State = "setup";
+        public string Edition, Archive, Clone, Music;
+        public bool NoTextures, NoGeometry, NoSfx;
         public float Scale = 1;
         public bool Quiet { get { return Check || Smoke || Verify || Prepare || Play || Help; } }
         public static Options Parse(string[] args) {
@@ -75,6 +79,9 @@ namespace DiscLauncher {
             for (int i=0; i<args.Length; i++) {
                 string flag = args[i];
                 switch (flag) {
+                    case "--no-textures": o.NoTextures=true; continue;
+                    case "--no-geometry": o.NoGeometry=true; continue;
+                    case "--no-sfx": o.NoSfx=true; continue;
                     case "--setup": o.Setup = true; continue;
                     case "--setup-only": o.Prepare = true; continue;
                     case "--check-updates": o.Check = true; continue;
@@ -88,6 +95,10 @@ namespace DiscLauncher {
                     throw new ArgumentException("Invalid option or missing value for " + flag);
                 string v = args[i];
                 switch (flag) {
+                    case "--edition": o.Edition=v; break;
+                    case "--music": o.Music=v; break;
+                    case "--arcade-zip": o.Archive=Path.GetFullPath(v); break;
+                    case "--clone-zip": o.Clone=Path.GetFullPath(v); break;
                     case "--disc": o.Disc = Path.GetFullPath(v); break;
                     case "--mode": o.Mode = v; break;
                     case "--kb-layout": o.Layout = v; break;
@@ -106,6 +117,18 @@ namespace DiscLauncher {
                 }
             }
             if (o.Check && args.Length!=1) throw new ArgumentException("Run --check-updates by itself.");
+            if (o.Edition==null) {
+                if (o.Clone!=null) o.Edition="arcade-us";
+                else if (o.Archive!=null) o.Edition=o.Disc!=null ? "enhanced" : "arcade";
+                else if (o.Disc!=null) o.Edition="psx";
+            }
+            if ((o.Disc!=null && (o.Edition=="arcade" || o.Edition=="arcade-us")) ||
+                (o.Archive!=null && o.Edition=="psx") || (o.Clone!=null && o.Edition!="arcade-us"))
+                throw new ArgumentException("Choose matching files for one edition. See --help.");
+            if (o.Edition!=null && Array.IndexOf(Game.Editions,o.Edition)<0)
+                throw new ArgumentException("Choose --edition psx, enhanced, arcade or arcade-us.");
+            if (o.Music!=null && Array.IndexOf(Game.Mixes,o.Music)<0)
+                throw new ArgumentException("Choose --music psx, mixed or arcade.");
             if (o.Mode != null && Array.IndexOf(Game.Modes,o.Mode) < 0)
                 throw new ArgumentException("Choose --mode solo, two or mixed.");
             if (o.Layout != null && o.Layout != "classic" && o.Layout != "wasd")
@@ -167,6 +190,11 @@ namespace DiscLauncher {
         public static string PlayerArgs(Options o) {
             o.Validate();
             string args = "";
+            if (o.Edition!=null) args += " --edition " + o.Edition;
+            if (o.Music!=null) args += " --music " + o.Music;
+            if (o.NoTextures) args += " --no-textures";
+            if (o.NoGeometry) args += " --no-geometry";
+            if (o.NoSfx) args += " --no-sfx";
             if (o.Mode != null) args += " --mode " + o.Mode;
             if (o.Layout != null) args += " --kb-layout " + o.Layout;
             if (o.Host != null) args += " --host " + o.Host;
@@ -204,6 +232,8 @@ namespace DiscLauncher {
                 try {
                     string args = PlayerArgs(o);
                     if (!String.IsNullOrWhiteSpace(o.Disc)) args += " --disc " + Quoted(o.Disc);
+                    if (!String.IsNullOrWhiteSpace(o.Archive)) args += " --arcade-zip " + Quoted(o.Archive);
+                    if (!String.IsNullOrWhiteSpace(o.Clone)) args += " --clone-zip " + Quoted(o.Clone);
                     if (o.Prepare) args += " --setup-only";
                     if (o.Verify) args += " --verify-reference";
                     if (o.Smoke) args += " --smoke-test";
@@ -238,6 +268,9 @@ namespace DiscLauncher {
                 if (o.Help) {
                     Console.WriteLine(Game.Name + " [--setup] [--disc PATH] [--mode solo|two|mixed] [--kb-layout classic|wasd]");
                     Console.WriteLine("  --setup-only --disc PATH     Prepare without playing");
+                    Console.WriteLine("  --edition psx|enhanced|arcade|arcade-us   Choose a game");
+                    Console.WriteLine("  --arcade-zip PATH [--clone-zip PATH]      World parent and optional US archive");
+                    Console.WriteLine("  --music psx|mixed|arcade [--no-textures] [--no-geometry] [--no-sfx]");
                     Console.WriteLine("  --check-updates              Check for a release without installing");
                     Console.WriteLine("  --verify-reference           Check against the reference movie");
                     Console.WriteLine("  --smoke-test                 Verify the local player");
@@ -265,7 +298,7 @@ namespace DiscLauncher {
                             (error ? Console.Error : Console.Out).WriteLine(text);
                         });
                         using (var window = new Window(o)) {
-                            if (o.Disc != null) window.Shown += delegate { window.BeginPlay(); };
+                            if (o.Disc != null || o.Archive != null || o.Clone != null) window.Shown += delegate { window.BeginPlay(); };
                             Application.Run(window);
                             next=window.Next;
                             if (next==null) return window.Result;
@@ -506,7 +539,7 @@ namespace DiscLauncher {
                     g.DrawLine(p,47,28,47,48);
                     g.DrawLine(p,37,38,57,38);
                 }
-                Tracked(g,"US EDITION    /    " + Game.Serial,69,29,2,13,Game.Accent);
+                Tracked(g,Game.Fire ? "PLAYSTATION    /    SYSTEM 12" : "US EDITION    /    " + Game.Serial,69,29,2,13,Game.Accent);
                 using (var word=new GraphicsPath())
                 using (var family=new FontFamily(Game.Fire?"Georgia":"Segoe UI"))
                 using (var face=new LinearGradientBrush(new Point(0,72),new Point(0,136),Color.White,
@@ -612,7 +645,16 @@ namespace DiscLauncher {
         Label heading, intro, hint, status, addressLabel, netHint, netError, keyMap;
         TextBox disc, address, delay, room, details;
         MenuButton browse, start, close, controls, apply;
-        Panel pathField;
+        readonly Panel media=new Panel();
+        readonly MenuButton[] editions=new MenuButton[4], mixes=new MenuButton[3];
+        readonly UpdateCheckBox[] effects=new UpdateCheckBox[3];
+        readonly Label[] fileLabels=new Label[3];
+        readonly MenuButton[] fileButtons=new MenuButton[3];
+        TextBox[] fields;
+        Label mediaTitle,mediaHint,local,optionLabel;
+        MenuButton finish;
+        int edition,music=1;
+        bool Native { get { return edition>=2; } }
         string lastError;
         public int Result { get; private set; }
 
@@ -661,9 +703,9 @@ namespace DiscLauncher {
             }
         }
         void ShowPage(Panel page) {
-            foreach (Panel p in new[]{main,network,history,help,updates}) p.Visible=p==page;
+            foreach (Panel p in new[]{main,network,history,help,updates,media}) p.Visible=p==page;
             page.BringToFront();
-            AcceptButton=page==main ? start : page==network ? apply : null;
+            AcceptButton=page==main ? start : page==network ? apply : page==media ? finish : null;
             AutoScrollPosition=Point.Empty;
         }
 
@@ -703,19 +745,23 @@ namespace DiscLauncher {
             close=ButtonAt(this,"×",798,14,32,29,delegate { Close(); });
             min.AccessibleName="Minimize"; close.AccessibleName="Close";
             min.TabStop=close.TabStop=false;
-            foreach (var panel in new[]{main,network,history,help,updates}) {
+            foreach (var panel in new[]{main,network,history,help,updates,media}) {
                 panel.Visible=false;
                 Place(this,panel,0,Art.Banner,Art.W,Art.H-Art.Banner);
             }
             if (preview) installed=o.State!="setup" && o.State!="working";
             else {
                 string home=Game.DataFolder();
-                installed=File.Exists(Path.Combine(home,"game","ready.json"));
                 settings=Path.Combine(home,"launcher.ini");
                 try {
                     string[] saved=File.ReadAllLines(settings);
                     if (saved.Length>=2) {
-                        automatic.Checked=saved.Length==3 && saved[2]=="check-updates";
+                        if (saved.Length>=8 && o.Edition==null) {
+                            o.Edition=saved[3];
+                            if (o.Music==null) o.Music=saved[4];
+                            o.NoTextures|=saved[5]=="0"; o.NoGeometry|=saved[6]=="0"; o.NoSfx|=saved[7]=="0";
+                        }
+                        automatic.Checked=saved.Length>=3 && saved[2]=="check-updates";
                         if (o.Mode==null && Array.IndexOf(Game.Modes,saved[0])>=0) o.Mode=saved[0];
                         if (o.Layout==null && saved[1]=="wasd") o.Layout="wasd";
                     }
@@ -723,25 +769,34 @@ namespace DiscLauncher {
             }
             mode=Math.Max(0,Array.IndexOf(Game.Modes,o.Mode));
             wasd=o.Layout=="wasd";
+            edition=Math.Max(0,Array.IndexOf(Game.Editions,o.Edition));
+            music=Array.IndexOf(Game.Mixes,o.Music);
+            if (music<0) music=1;
             MainPage();
+            MediaPage(o);
             UpdatePage();
             NetworkPage();
             HelpPage();
             LogPage();
             ShowPage(main);
-            DiscMode(o.Setup || !installed || o.Disc!=null);
-            if (o.Disc!=null) disc.Text=o.Disc;
+            if (preview && Array.IndexOf(Game.Editions,o.State)>=0) {
+                edition=Array.IndexOf(Game.Editions,o.State);
+                installed=false;
+            }
+            SelectEdition(edition);
+            if (o.Setup) OpenMedia();
             SetMode(mode);
             if (preview) {
                 if (o.State=="online") { SetRole(2); address.Text="relay.example:7847"; ShowPage(network); }
                 else if (o.State=="controls") ShowPage(help);
-                else if (o.State=="update") Offer("v0.3.1");
+                else if (o.State=="update") Offer("v0.4.1");
+                else if (Array.IndexOf(Game.Editions,o.State)>=0) OpenMedia();
                 else if (o.State=="working") { SetBusy(true); Report("Compiling player (42 of 75)...",false); }
                 else if (o.State!="setup" && o.State!="ready") throw new ArgumentException("Invalid preview state.");
             }
             ResumeLayout(true);
             if (!preview) Shown+=delegate {
-                if (choosing) disc.Focus(); else start.Focus();
+                if (media.Visible) fields[Native?1:0].Focus(); else start.Focus();
                 if (automatic.Checked && o.Disc==null && !o.Setup) Check(false);
             };
         }
@@ -773,6 +828,7 @@ namespace DiscLauncher {
         protected override bool ProcessCmdKey(ref Message m,Keys key) {
             if (key==Keys.Escape && !main.Visible && !installing) {
                 if (network.Visible && online!=null) RestoreRole();
+                if (media.Visible) SelectEdition(edition);
                 ShowPage(main);
                 return true;
             }
@@ -796,6 +852,8 @@ namespace DiscLauncher {
             var o=online ?? new Options();
             o.Mode=online==null ? Game.Modes[mode] : "solo";
             o.Layout=wasd ? "wasd" : "classic";
+            o.Edition=Game.Editions[edition]; o.Music=Game.Mixes[music];
+            o.NoTextures=!effects[0].Checked; o.NoGeometry=!effects[1].Checked; o.NoSfx=!effects[2].Checked;
             return o;
         }
         bool SaveSettings() {
@@ -803,7 +861,10 @@ namespace DiscLauncher {
             try {
                 Directory.CreateDirectory(Game.DataFolder());
                 File.WriteAllLines(settings,new[]{Game.Modes[mode],wasd ? "wasd" : "classic",
-                                                   automatic.Checked ? "check-updates" : "offline"});
+                                                   automatic.Checked ? "check-updates" : "offline",
+                                                   Game.Editions[edition],Game.Mixes[music],
+                                                   effects[0].Checked?"1":"0", effects[1].Checked?"1":"0",
+                                                   effects[2].Checked?"1":"0"});
                 return true;
             } catch (IOException) {} catch (UnauthorizedAccessException) {}
             return false;
@@ -824,7 +885,7 @@ namespace DiscLauncher {
             check=ButtonAt(main,"Check now",684,0,124,36,delegate {
                 if (offer==null) Check(true); else Offer(offer);
             });
-            checkStatus=Caption(main,"",262,146,546,25,14,Game.Soft);
+            checkStatus=Caption(main,"",242,171,566,24,14,Game.Soft);
             checkStatus.TextAlign=ContentAlignment.TopRight;
             updateTitle=Caption(updates,"",38,0,760,43,25,Game.Text,true);
             updateText=Caption(updates,"",40,60,768,205,17,Game.Soft);
@@ -843,7 +904,7 @@ namespace DiscLauncher {
             updateText.Text="Install the new release in a separate folder next to this one?"+
                 "\n\nThis downloads the Windows package and checks it before opening the new launcher. "+
                 "Your current version stays in its folder. Both versions use the same local game files and saves."+
-                (choosing ? "\n\nSelect your disc in the new launcher to finish setup." : "");
+                (choosing ? "\n\nSelect your media in the new launcher to finish setup." : "");
             stay.Text=choosing ? "Use current" : "Play current";
             install.Text=choosing ? "Install and open" : "Install and play";
             ShowPage(updates);
@@ -922,75 +983,163 @@ namespace DiscLauncher {
 
 
         void MainPage() {
-            heading=Caption(main,"",38,0,366,38,25,Game.Text,true);
-            intro=Caption(main,"",39,41,772,28,15,Game.Soft);
-            disc=Field(main,"Disc image",40,78,601);
-            pathField=(Panel)disc.Parent.Parent;
-            browse=ButtonAt(main,"",653,78,155,46,delegate {
-                if (installed) DiscMode(!choosing);
-                else Choose();
-            });
-            var select=ButtonAt(main,"&Browse…",500,78,141,46,delegate { Choose(); });
-            select.Name="find";
-            select.BringToFront();
-            var badge=Caption(main,"●    Local installation     /     " + Game.Serial + "     /     US retail",42,90,590,30,16,Game.Accent,true);
-            badge.Name="local";
-            Caption(main,"PLAYERS",40,147,220,22,13,Game.Accent,true);
-            Row(modes,main,176,new[]{"Solo","Two players","Keyboard + pad","Online…"},delegate(int index) {
+            heading=Caption(main,"",38,0,435,38,25,Game.Text,true);
+            Row(editions,main,43,new[]{"PlayStation","Enhanced PSX","Arcade · World","Arcade · US"},SelectEdition);
+            intro=Caption(main,"",40,98,767,26,15,Game.Soft);
+            local=Caption(main,"",40,132,550,29,16,Game.Accent,true);
+            browse=ButtonAt(main,"&Files and options",611,123,197,41,delegate { OpenMedia(); });
+            Caption(main,"PLAYERS",40,172,180,22,13,Game.Accent,true);
+            Row(modes,main,196,new[]{"Solo","Two players","Keyboard + pad","Online…"},delegate(int index) {
                 if (index==3) { netError.Text=""; ShowPage(network); address.Focus(); }
                 else SetMode(index);
             });
-            hint=Caption(main,"",40,232,771,30,15,Game.Soft);
-            status=Caption(main,"",40,260,771,29,15,Game.Text);
-            Place(main,progress,40,287,768,7);
+            hint=Caption(main,"",40,246,771,23,15,Game.Soft);
+            status=Caption(main,"",40,267,771,24,15,Game.Text);
+            Place(main,progress,40,293,768,5);
             progress.Visible=false;
             controls=ButtonAt(main,"&Controls",40,306,129,47,delegate { ShowPage(help); });
             ButtonAt(main,"View &log",178,306,123,47,delegate { ShowPage(history); });
             start=ButtonAt(main,"",510,302,298,54,delegate { BeginPlay(); },true);
-
             AllowDrop=true;
             DragEnter+=delegate(object sender,DragEventArgs e) {
-                if (!busy && main.Visible && e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect=DragDropEffects.Copy;
+                if (!busy && (main.Visible || media.Visible) && e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect=DragDropEffects.Copy;
             };
             DragDrop+=delegate(object sender,DragEventArgs e) {
                 var files=e.Data.GetData(DataFormats.FileDrop) as string[];
-                if (!busy && main.Visible && files!=null && files.Length==1) {
-                    DiscMode(true);
-                    disc.Text=files[0];
+                if (busy || (!main.Visible && !media.Visible) || files==null) return;
+                foreach (var file in files) {
+                    int id=String.Equals(Path.GetFileName(file),"ehrgeizua.zip",StringComparison.OrdinalIgnoreCase) ? 2 :
+                           String.Equals(Path.GetExtension(file),".zip",StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                    fields[id].Text=file;
+                    if (id==2) edition=3;
+                    else if (id==1 && edition==0) edition=1;
+                    else if (id==0 && Native) edition=1;
                 }
+                SelectEdition(edition);
+                OpenMedia();
             };
         }
 
         [DllImport("user32.dll",CharSet=CharSet.Unicode)]
         static extern IntPtr SendMessage(IntPtr handle,int msg,IntPtr showWhileFocused,string text);
         static void Cue(TextBox field,string text) {
-            SendMessage(field.Handle,0x1501,new IntPtr(1),text); // EM_SETCUEBANNER
+            SendMessage(field.Handle,0x1501,new IntPtr(1),text);
         }
-        void DiscMode(bool setup) {
-            choosing=setup;
-            heading.Text=setup ? installed ? "Change your disc" : "One-time setup" : "Ready to play";
-            intro.Text=setup ? Game.Need : "Your disc is installed on this PC. Choose your players, then press Play.";
-            start.Text=setup ? "Set up and &play" : "&Play";
-            browse.Text=installed ? setup ? "Use installed" : "Change disc" : "&Browse…";
-            pathField.Visible=setup;
-            main.Controls["find"].Visible=setup && installed;
-            main.Controls["local"].Visible=!setup;
-            if (setup) {
-                int w=installed ? 450 : 601;
-                pathField.Width=S(w); disc.Parent.Width=S(w-2); disc.Width=S(w-26);
-                if (preview) {
-                    disc.Text=Game.Drop;
-                    disc.ForeColor=Game.Soft;
-                } else Cue(disc,Game.Drop);
-                disc.Focus();
+        static string Clean(TextBox field) {
+            string path=field.Text.Trim().Trim('"');
+            return path.Length==0 ? null : Path.GetFullPath(path);
+        }
+        bool Required(int n) { return n==0 ? !Native : n==1 ? Native : edition==3; }
+        bool Uses(int n) { return Required(n) || (n==1 && edition==1); }
+        bool HasSelection() {
+            for (int i=0;i<3;i++) if (Uses(i) && !String.IsNullOrWhiteSpace(fields[i].Text)) return true;
+            return false;
+        }
+        bool Cached(int i) {
+            if (preview) return installed;
+            return File.Exists(Path.Combine(Game.DataFolder(),new[]{@"game\disc.bin",@"media\ehrgeiz.zip",@"media\ehrgeizua.zip"}[i]));
+        }
+        string FileDescription(int i) {
+            return i==0 ? "your US disc (CUE or raw BIN)" : i==1 ? "ehrgeiz.zip (World)" : "ehrgeizua.zip (US)";
+        }
+        void SelectEdition(int index) {
+            edition=index;
+            Mark(editions,index);
+            if (!preview) {
+                string home=Game.DataFolder();
+                // Quick presence check for the label. Python verifies file hashes before launching.
+                string root=Path.Combine(home,Native ? edition==3 ? "arcade-eg3" : "arcade-eg2" : "game");
+                installed=File.Exists(Path.Combine(root,"ready.json")) && File.Exists(Path.Combine(root,"SDL3.dll"));
+                if (Native) {
+                    installed=installed && Cached(1) && (edition==2 || Cached(2)) &&
+                        File.Exists(Path.Combine(root,"arcade_main.exe")) && File.Exists(Path.Combine(root,"ehrgeiz-play-arcade.exe"));
+                    foreach (string bank in new[]{"mainrom","bankedroms_raw","sub_h83002","c352_wave0"})
+                        installed=installed && File.Exists(Path.Combine(root,"roms",bank+".bin"));
+                } else {
+                    installed=installed && Cached(0);
+                    foreach (string target in new[]{"boot","top00","ez00","rpg00","batflg00","batpnl00"})
+                        installed=installed && File.Exists(Path.Combine(root,"ehrgeiz-play-"+target+".exe"));
+                    if (index==1) installed=installed && File.Exists(Path.Combine(home,"packs","ready.json")) &&
+                        File.Exists(Path.Combine(home,"packs","textures","ready.json")) &&
+                        (!Cached(1) || (File.Exists(Path.Combine(home,"packs","geometry","ready.json")) &&
+                                        File.Exists(Path.Combine(home,"packs","audio","ready.json"))));
+                }
             }
+            choosing=!installed || HasSelection();
+            heading.Text=choosing ? "One-time setup" : "Ready to play";
+            intro.Text=edition==0 ? "The original PlayStation game with all fighters, Practice, Brand New Quest and minigames." :
+                       edition==1 ? "Keep the full PlayStation roster. Add higher-detail fighters, restored stages and arcade sound." :
+                       "Play the original System 12 arcade game. Select inserts a coin. No PlayStation disc required.";
+            local.Text=(!choosing ? "●   Installed     /     " : HasSelection() ? "●   Files selected     /     " : "SOURCE     /     ")+
+                (edition==0 ? "US disc    ·    SLUS-00809" : edition==1 ? "US disc   +   optional ehrgeiz.zip" :
+                 edition==2 ? "ehrgeiz.zip    ·    EG2" : "ehrgeiz.zip   +   ehrgeizua.zip    ·    EG3");
+            start.Text=choosing ? HasSelection() ? "Set up and &play" : "Choose &files…" : "&Play";
             Info();
         }
-        void Choose() {
-            using (var picker=new OpenFileDialog { Title="Select your " + Game.Name + " disc", Filter=Game.Filter,
-                    RestoreDirectory=true,CheckFileExists=true }) {
-                if (picker.ShowDialog(this)==DialogResult.OK) disc.Text=picker.FileName;
+        void MediaPage(Options o) {
+            mediaTitle=Caption(media,"",38,0,771,35,24,Game.Text,true);
+            mediaHint=Caption(media,"",40,38,771,26,15,Game.Soft);
+            fields=new TextBox[3];
+            for (int i=0;i<3;i++) {
+                int n=i;
+                fileLabels[i]=Caption(media,"",40,78,157,37,14,Game.Accent,true);
+                fields[i]=Field(media,FileDescription(i),198,68,477);
+                fields[i].Text=new[]{o.Disc,o.Archive,o.Clone}[i] ?? "";
+                fileButtons[i]=ButtonAt(media,"Browse…",687,68,121,46,delegate {
+                    using (var picker=new OpenFileDialog {Title="Select "+FileDescription(n),
+                           Filter=n==0 ? Game.Filter : "System 12 ZIP (*.zip)|*.zip",RestoreDirectory=true,CheckFileExists=true}) {
+                        if (picker.ShowDialog(this)==DialogResult.OK) fields[n].Text=picker.FileName;
+                    }
+                });
+                fileButtons[i].AccessibleName="Browse for "+FileDescription(i);
             }
+            disc=fields[0];
+            for (int i=0;i<3;i++) {
+                effects[i]=new UpdateCheckBox { Text=new[]{"HD textures","Restored geometry","Voices and effects"}[i],
+                    Checked=!new[]{o.NoTextures,o.NoGeometry,o.NoSfx}[i], Font=FontAt(16,false), ForeColor=Game.Text,Cursor=Cursors.Hand };
+                Place(media,effects[i],40+i*258,179,251,34);
+            }
+            optionLabel=Caption(media,"",40,217,773,28,14,Game.Accent,true);
+            Row(mixes,media,244,new[]{"PSX soundtrack","Keep PSX arrangements","Arcade mixes"},delegate(int i) {
+                music=i; Mark(mixes,i);
+            });
+            Mark(mixes,music);
+            ButtonAt(media,"&Back",40,309,129,46,delegate { SelectEdition(edition); ShowPage(main); });
+            ButtonAt(media,"Apply &options",181,309,166,46,delegate {
+                SelectEdition(edition);
+                ShowPage(main);
+                if (!SaveSettings()) status.Text="Could not save preferences.";
+            }).Name="apply-effects";
+            finish=ButtonAt(media,"Set up and &play",500,304,308,53,delegate { BeginPlay(); },true);
+        }
+        void OpenMedia() {
+            mediaTitle.Text=editions[edition].Text+"    /    "+(installed ? "Files and options" : "One-time setup");
+            mediaHint.Text=edition==0 ? "Select your US CUE or raw BIN. Your original stays unchanged." :
+                edition==1 ? "The disc works on its own. Add the optional World ZIP to enable geometry and arcade sound." :
+                edition==2 ? "Choose the World archive. Keep the ZIP intact. Setup verifies and installs the game locally." :
+                "The US revision uses both the World archive and the smaller US archive. Keep both zipped.";
+            int row=0;
+            for (int i=0;i<3;i++) {
+                bool show=Uses(i);
+                var container=fields[i].Parent.Parent;
+                fileLabels[i].Visible=container.Visible=fileButtons[i].Visible=show;
+                if (!show) continue;
+                int y=69+row++*55;
+                fileLabels[i].Top=S(y+12); container.Top=fileButtons[i].Top=S(y);
+                fileLabels[i].Text=i==0 ? "US DISC" : i==2 ? "US PROGRAM" : Native ? "WORLD ROM" : "WORLD  /  OPT.";
+                string text=Cached(i) ? "Installed locally · browse to replace" : i==0 ? "SLUS-00809   ·   .cue or .bin" : i==1 ? "ehrgeiz.zip" : "ehrgeizua.zip";
+                if (preview) { fields[i].Text=text; fields[i].ForeColor=Game.Soft; }
+                else Cue(fields[i],text);
+            }
+            foreach (var x in effects) x.Visible=edition==1;
+            foreach (var x in mixes) x.Visible=edition==1;
+            media.Controls["apply-effects"].Visible=edition==1;
+            optionLabel.Text=edition==1 ? "MUSIC    /    F7 switches to the disc during a fight" : Native ?
+                "INSERT COIN    /    Select on a gamepad, Right Shift on Classic or Tab on WASD." :
+                "DISC FORMAT    /    Single-track Mode 2, 2352 bytes per sector. Keep the BIN beside the CUE.";
+            finish.Text=installed ? "Apply and &play" : "Set up and &play";
+            ShowPage(media);
+            fields[Native?1:0].Focus();
         }
         void SetMode(int index) {
             if (index<3) { mode=index; online=null; }
@@ -1005,7 +1154,8 @@ namespace DiscLauncher {
         void Info() {
             status.ForeColor=Game.Text;
             tips.SetToolTip(status,"");
-            status.Text=online!=null ? "Use matching builds. Network play is experimental." :
+            status.Text=online!=null ? "Use matching builds and editions. Online PSX fights use original geometry." :
+                        Native ? (wasd ? "Tab" : "Right Shift") + " or Select inserts a coin. Press Enter or Start to play." :
                         mode!=0 ? Game.Join : choosing ? "The first build may take a few minutes." :
                         (wasd ? "WASD" : "Arrow keys") + " for movement. Press Enter or Start to begin.";
         }
@@ -1104,7 +1254,8 @@ namespace DiscLauncher {
             progress.Visible=active;
             progress.Style=ProgressBarStyle.Marquee;
             foreach (var button in modes) button.Enabled=!busy;
-            close.Enabled=start.Enabled=controls.Enabled=browse.Enabled=main.Controls["find"].Enabled=!busy;
+            close.Enabled=start.Enabled=controls.Enabled=browse.Enabled=!busy;
+            foreach (var button in editions) button.Enabled=!busy;
             disc.ReadOnly=busy;
             check.Enabled=!busy && !checking;
             automatic.Enabled=!busy;
@@ -1132,14 +1283,33 @@ namespace DiscLauncher {
             if (details.TextLength>64000) details.Clear();
             details.AppendText(line+Environment.NewLine);
         }
+        Options SessionOptions() {
+            var o=SelectedOptions();
+            o.Disc=Native ? null : Clean(disc);
+            o.Archive=edition==0 ? null : Clean(fields[1]);
+            o.Clone=edition==3 ? Clean(fields[2]) : null;
+            return o;
+        }
         public void BeginPlay() {
             if (busy || preview || installing) return;
-            if (choosing && String.IsNullOrWhiteSpace(disc.Text)) {
-                Choose();
-                if (String.IsNullOrWhiteSpace(disc.Text)) return;
+            if (main.Visible && choosing && !HasSelection()) { OpenMedia(); return; }
+            for (int i=0;i<3;i++) {
+                if (Required(i) && !Cached(i) && String.IsNullOrWhiteSpace(fields[i].Text)) {
+                    OpenMedia();
+                    mediaHint.Text="Choose " + FileDescription(i) + " to continue.";
+                    fields[i].Focus();
+                    return;
+                }
             }
-            var o=SelectedOptions();
-            o.Disc=choosing ? disc.Text.Trim().Trim('"') : null;
+            Options o;
+            try {
+                o=SessionOptions();
+            } catch (Exception error) {
+                OpenMedia();
+                mediaHint.Text="Check your file paths. "+error.Message;
+                return;
+            }
+            ShowPage(main);
             SaveSettings();
             SetBusy(true);
             var worker=new BackgroundWorker();
@@ -1156,10 +1326,10 @@ namespace DiscLauncher {
                 if (!Visible) Show();
                 ShowPage(main);
                 if (e.Error!=null) Report(e.Error.Message,true);
-                if (Result==10 && !choosing) { installed=false; DiscMode(true); }
+                if (Result==10) { installed=false; choosing=true; }
                 start.Text=choosing ? "Set up and &play" : "Try &again";
                 status.ForeColor=Game.Gold;
-                status.Text=lastError ?? (Result==10 ? "Choose your disc again to restore the local installation." :
+                status.Text=lastError ?? (Result==10 ? "Choose the missing files to restore this installation." :
                                                        "Could not start the game. See the log for details.");
                 tips.SetToolTip(status,status.Text);
             };

@@ -1,6 +1,9 @@
 {
   "comment": "Recompiler settings for RPG00.EXE (US Brand New Quest / Forsaken Dungeon). Addresses are the game's own; nothing here is game data.",
   "roots": [],
+  "wrappers": {
+    "0x8002599c": "ehr_decode_texture"
+  },
   "overrides": {
     "0x8006c768": "ez_rpg00_cd_st_set_ring",
     "0x8006c798": "ez_rpg00_cd_init",

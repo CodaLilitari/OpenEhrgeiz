@@ -9,24 +9,21 @@
 
 #include "arcade_assets.h"
 #include "devices.h"
+#include "engine/allbin.h"
+#include "engine/catalog.h"
 
 enum {
     EZ00_TOC_RAM_ADDR = 0x800e5b98u,
-    EZ00_TOC_MAX_ENTRIES = 576u,
+    EZ00_DISC_SECTORS = 296584u, /* First virtual LBA after the US disc. */
     EZ00_STAGE_BUFSIZE_TABLE = 0x80012ca8u,
     EZ00_STAGE_BUFSIZE_MAX_ENTRIES = 32u,
     EZ00_STAGE_MIN_ARCADE_BUF = 0x0000A000u, /* 40 KB (>34.5 KB largest restored Arcade stage) */
-    EZAT_HEADER_BYTES = 24u,
-    EZAT_ENTRY_BYTES = 16u,
-    EZAT_VERSION = 1u,
 };
 
 static int g_active;
 static FILE *g_allbin_fp;
-static uint32_t g_allbin_lba;
-static uint32_t g_original_sectors;
-static uint32_t g_total_sectors;
-static uint32_t g_patched_count;
+static ehr_allbin_index g_index;
+static uint8_t g_seen[EHR_ALLBIN_ENTRIES];
 static uint64_t g_sectors_served;
 static uint64_t g_vram_2mb_uploads;
 
@@ -82,10 +79,11 @@ static void close_allbin_file(void) {
 /* Virtual disc sector hook serving patched ALLBIN.BIN sectors wrapped in valid Mode 2 Form 1
  * 2,352-byte CD-ROM sector framing (sync + BCD MSF + mode 2 + Form 1 data subheader + 2048 B payload). */
 static int arcade_allbin_sector_hook(uint32_t lba, uint8_t out[2352]) {
-    if (!g_allbin_fp || lba < g_allbin_lba || lba >= g_allbin_lba + g_total_sectors) {
-        return 0;
-    }
-    uint32_t rel = lba - g_allbin_lba;
+    /* The physical disc's RPG00 and RPGBIN immediately follow ALLBIN.
+     * Only serve the appended records, beyond the last real disc LBA. */
+    if (!g_allbin_fp || lba < EZ00_DISC_SECTORS ||
+        lba - EZ00_DISC_SECTORS >= g_index.sectors - g_index.original) return 0;
+    uint32_t rel = g_index.original + (lba - EZ00_DISC_SECTORS);
     if (fseek(g_allbin_fp, (long)((uint64_t)rel * 2048ull), SEEK_SET) != 0) {
         return 0;
     }
@@ -105,6 +103,14 @@ static int arcade_allbin_sector_hook(uint32_t lba, uint8_t out[2352]) {
     /* Mode 2 Form 1 Data subheader + duplicate copy (submode 0x08 = Data, non-XA-audio). */
     out[16] = 0x00u; out[17] = 0x00u; out[18] = 0x08u; out[19] = 0x00u;
     out[20] = 0x00u; out[21] = 0x00u; out[22] = 0x08u; out[23] = 0x00u;
+    for (uint32_t i = 0; i < g_index.count; ++i) {
+        const ehr_allbin_entry *e = &g_index.entries[i];
+        if (e->sector == rel && !g_seen[i]) {
+            g_seen[i] = 1;
+            fprintf(stderr, "[arcade_assets] read TOC entry %u (%u bytes) at sector %u\n",
+                    e->id, e->size, rel);
+        }
+    }
     g_sectors_served++;
     return 1;
 }
@@ -115,14 +121,30 @@ static void join_path(char *out, size_t cap, const char *dir, const char *name) 
     snprintf(out, cap, "%s%s%s", dir, sep ? "" : "/", name);
 }
 
+/* Check member boundaries in the locally generated fighter and stage packs
+ * before handing them to the game. Only the extension needs this second read. */
+static int valid_members(FILE *file) {
+    for (uint32_t i = 0; i < g_index.count; ++i) {
+        const ehr_allbin_entry *e = &g_index.entries[i];
+        if (e->size > 4u * 1024u * 1024u || fseek(file, (long)e->sector * EHR_ALLBIN_SECTOR, SEEK_SET))
+            return 0;
+        uint8_t *bytes = malloc(e->size);
+        if (!bytes) return 0;
+        ehr_pack pack;
+        int ok = fread(bytes, 1, e->size, file) == e->size &&
+                 ehr_pack_open((ehr_bytes){bytes, e->size}, &pack);
+        free(bytes);
+        if (!ok) return 0;
+    }
+    return 1;
+}
+
 void ez_arcade_assets_init(psx_cpu *c) {
     (void)c;
     close_allbin_file();
     g_active = 0;
-    g_allbin_lba = 0;
-    g_original_sectors = 0;
-    g_total_sectors = 0;
-    g_patched_count = 0;
+    memset(g_seen, 0, sizeof g_seen);
+    psx_disc_set_sector_hook(NULL);
     g_sectors_served = 0;
     g_vram_2mb_uploads = 0;
 
@@ -147,88 +169,30 @@ void ez_arcade_assets_init(psx_cpu *c) {
         return;
     }
 
-    uint8_t hdr[EZAT_HEADER_BYTES];
-    if (fread(hdr, 1u, sizeof hdr, tf) != sizeof hdr || memcmp(hdr, "EZAT", 4u) != 0) {
-        fprintf(stderr, "arcade_assets: invalid EZAT header in %s\n", toc_path);
-        fclose(tf);
-        psx_game_option_reject("arcade_assets");
-        return;
-    }
-
-    uint32_t version = rd_le32(hdr + 4u);
-    uint32_t allbin_lba = rd_le32(hdr + 8u);
-    uint32_t orig_sectors = rd_le32(hdr + 12u);
-    uint32_t total_sectors = rd_le32(hdr + 16u);
-    uint32_t override_count = rd_le32(hdr + 20u);
-
-    if (version != EZAT_VERSION || override_count > EZ00_TOC_MAX_ENTRIES ||
-        total_sectors < orig_sectors || total_sectors == 0u) {
-        fprintf(stderr, "arcade_assets: unsupported TOC metadata (v=%u, overrides=%u, sectors=%u/%u)\n",
-                version, override_count, total_sectors, orig_sectors);
-        fclose(tf);
-        psx_game_option_reject("arcade_assets");
-        return;
-    }
-
-    uint8_t *entries = NULL;
-    if (override_count > 0u) {
-        entries = (uint8_t *)malloc((size_t)override_count * EZAT_ENTRY_BYTES);
-        if (!entries || fread(entries, EZAT_ENTRY_BYTES, override_count, tf) != override_count) {
-            fprintf(stderr, "arcade_assets: truncated TOC entries in %s\n", toc_path);
-            free(entries);
-            fclose(tf);
-            psx_game_option_reject("arcade_assets");
-            return;
-        }
-    }
+    uint8_t toc[EHR_ALLBIN_MAX_TOC + 1];
+    size_t length = fread(toc, 1, sizeof toc, tf);
+    int read_ok = !ferror(tf);
     fclose(tf);
-
     FILE *bf = fopen(bin_path, "rb");
-    if (!bf) {
-        fprintf(stderr, "arcade_assets: cannot open %s\n", bin_path);
-        free(entries);
+    long bin_len = bf && fseek(bf, 0L, SEEK_END) == 0 ? ftell(bf) : -1;
+    /* Reject the entire index before touching a single guest table entry.
+     * 99:59:74 is the last two-digit BCD minute, with a 150-sector lead-in. */
+    if (!read_ok || bin_len < 0 || !ehr_allbin_parse(&g_index, toc, length, (uint64_t)bin_len) ||
+        g_index.start != 1212u || g_index.original != 9848u ||
+        g_index.sectors - g_index.original > 450000u - 150u - EZ00_DISC_SECTORS || !valid_members(bf)) {
+        fprintf(stderr, "arcade_assets: invalid or incomplete geometry pack in %s\n", dir);
+        if (bf) fclose(bf);
         psx_game_option_reject("arcade_assets");
         return;
     }
-    if (fseek(bf, 0L, SEEK_END) != 0) {
-        fprintf(stderr, "arcade_assets: cannot seek %s\n", bin_path);
-        fclose(bf);
-        free(entries);
-        psx_game_option_reject("arcade_assets");
-        return;
-    }
-    long bin_len = ftell(bf);
-    if (bin_len < 0 || (uint64_t)bin_len < (uint64_t)total_sectors * 2048ull) {
-        fprintf(stderr, "arcade_assets: %s too short (%ld B, expected >= %llu B)\n",
-                bin_path, bin_len, (unsigned long long)((uint64_t)total_sectors * 2048ull));
-        fclose(bf);
-        free(entries);
-        psx_game_option_reject("arcade_assets");
-        return;
-    }
-    fseek(bf, 0L, SEEK_SET);
 
-    /* Patch EZ00.EXE's ALLBIN TOC (0x800e5b98) with ALLBIN-relative sector offsets and sizes.
-     * EZ00's own init loop at 0x80063380 adds (allbin_lba << 8) to all 576 entries before reading. */
-    for (uint32_t i = 0u; i < override_count; i++) {
-        const uint8_t *e = entries + (size_t)i * EZAT_ENTRY_BYTES;
-        uint32_t id = rd_le32(e + 0u);
-        uint32_t sector = rd_le32(e + 4u);
-        uint32_t byte_size = rd_le32(e + 8u);
-        uint32_t type_flag = rd_le32(e + 12u);
-        if (id >= EZ00_TOC_MAX_ENTRIES || sector >= total_sectors || type_flag > 0xFFu) {
-            fprintf(stderr, "arcade_assets: invalid TOC override #%u (id=%u, sec=%u, flag=%u)\n",
-                    i, id, sector, type_flag);
-            fclose(bf);
-            free(entries);
-            psx_game_option_reject("arcade_assets");
-            return;
-        }
-        uint32_t w0 = (sector << 8) | (type_flag & 0xFFu);
-        write_guest_u32(EZ00_TOC_RAM_ADDR + id * 8u, w0);
-        write_guest_u32(EZ00_TOC_RAM_ADDR + id * 8u + 4u, byte_size);
+    /* EZ00 adds the ALLBIN base LBA at startup. Relocate only the overrides. */
+    for (uint32_t i = 0; i < g_index.count; ++i) {
+        const ehr_allbin_entry *e = &g_index.entries[i];
+        uint32_t sector = EZ00_DISC_SECTORS - g_index.start + (e->sector - g_index.original);
+        write_guest_u32(EZ00_TOC_RAM_ADDR + e->id * 8u, (sector << 8) | e->flags);
+        write_guest_u32(EZ00_TOC_RAM_ADDR + e->id * 8u + 4u, e->size);
     }
-    free(entries);
 
     /* Expand EZ00's per-stage background mesh buffer table (0x80012ca8, read by 0x800628a8)
      * so the 11 restored Arcade stages (+42 submeshes, up to 34.5 KB total) never trip
@@ -248,20 +212,17 @@ void ez_arcade_assets_init(psx_cpu *c) {
     psx_gpu_set_vram_2mb(1);
 
     g_allbin_fp = bf;
-    g_allbin_lba = allbin_lba;
-    g_original_sectors = orig_sectors;
-    g_total_sectors = total_sectors;
-    g_patched_count = override_count;
     g_active = 1;
     psx_disc_set_sector_hook(arcade_allbin_sector_hook);
-    atexit(close_allbin_file);
+    /* This read-only stream lives for the player process. Reinitialization
+     * closes it above. The packaged Linux startup has no CRT atexit shim. */
 
-    psx_trace_event(0, "arcade_assets: active (%u TOC overrides, %u stage bufs >=%uKB, %u sectors @ LBA %u..%u, 2MB VRAM on)",
-                    g_patched_count, stage_bufs_bumped, EZ00_STAGE_MIN_ARCADE_BUF / 1024u,
-                    g_total_sectors, g_allbin_lba, g_allbin_lba + g_total_sectors - 1u);
-    fprintf(stderr, "[arcade_assets] active: %u EZ00 TOC overrides, %u stage bufs >=%uKB, %u patched ALLBIN sectors (LBA %u..%u), 2 MB VRAM\n",
-            g_patched_count, stage_bufs_bumped, EZ00_STAGE_MIN_ARCADE_BUF / 1024u,
-            g_total_sectors, g_allbin_lba, g_allbin_lba + g_total_sectors - 1u);
+    uint32_t added = g_index.sectors - g_index.original;
+    psx_trace_event(0, "arcade_assets: active (%u TOC overrides, %u stage bufs, %u virtual sectors)",
+                    g_index.count, stage_bufs_bumped, added);
+    fprintf(stderr, "[arcade_assets] active: %u EZ00 TOC overrides, %u stage bufs >=%uKB, %u virtual sectors (LBA %u..%u), 2 MB VRAM\n",
+            g_index.count, stage_bufs_bumped, EZ00_STAGE_MIN_ARCADE_BUF / 1024u,
+            added, EZ00_DISC_SECTORS, EZ00_DISC_SECTORS + added - 1u);
 }
 
 int ez_arcade_assets_active(void) {

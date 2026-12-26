@@ -26,6 +26,10 @@ OpenEhrgeiz is a native PC port in the making of **Ehrgeiz: God Bless the Ring**
 
 [Daily update checks](docs/windows-launcher.md#optional-updates) and the [local MCP tools](docs/windows-launcher.md#local-mcp-control) are off by default. Each update requires approval before download.
 
+## Native engine work
+
+The [roadmap](docs/roadmap.md) tracks the transition to a standalone engine. The [first native game routines](docs/native-port.md) decode textures in four PlayStation programs and both arcade revisions. The System 12 player also uses a native archive decoder. The standalone catalog tool reads local game data without translated code. Gameplay still depends on the recompiler.
+
 ## Project status
 
 All six executables run natively. The launcher follows the original boot sequence, including the title menu, fighter, dungeon and both minigames. It passes the requested stack and video memory between programs. See [the multi-executable handoff](docs/second-run.md).
@@ -170,7 +174,7 @@ No disc images, no extracted executables or `.BIN`/`.XA`/`.STR` files, no sliced
 
 - **Andrei Kiralv**: project lead
 - **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), Namco System 12 `psyq-recomp` runtime extensions (2 MB VRAM CPU/GPU HW, 4 MB RAM, `--audio-pack` + `F7` toggle, virtual disc & external-bus hooks) and clean-room Arcade enhancement + Native System 12 integration (`docs/arcade-assets.md`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
-- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration.
+- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, standalone catalog and port roadmap.
 - **Red** (Claude, by Anthropic): review of v0.3.0 across modes, stages and fighters, fixes for Practice mode, shots, saves, the fighter's settings and the sound effects' pitch, the move to native callbacks and timers, the library comparison in [`probes/`](probes/README.md), the save, Practice and VS runs, and the [Linux package](docs/linux-launcher.md)
 
 ## License

@@ -704,8 +704,14 @@ class SetupMetadataTest(unittest.TestCase):
                 # Once built: status turns OK and launch skips auto-build.
                 target_dir, binary_path, exe_path = gui.arcade_target_paths(work)
                 binary_path.parent.mkdir(parents=True, exist_ok=True)
-                binary_path.touch()
-                exe_path.touch()
+                binary_path.write_bytes(b"player")
+                exe_path.write_bytes(b"exe")
+                self.assertFalse(gui.inspect_status(cfg)["arcade_target_ok"])
+                (target_dir / "roms").mkdir()
+                for rom in gui.arcade_cache.ROM_FILES:
+                    (target_dir / rom).write_bytes(b"test")
+                gui.arcade_cache.seal(target_dir, "EG3", "source-1")
+                self.assertFalse(gui.inspect_status(dict(cfg, arcade_clone_zip=""))["arcade_target_ok"])
                 st_after = gui.inspect_status(cfg)
                 self.assertTrue(st_after["arcade_target_ok"])
                 self.assertIn("ehrgeiz-arcade-play", st_after["arcade_target_detail"])
