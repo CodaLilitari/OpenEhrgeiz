@@ -22,6 +22,7 @@ class WindowsPackage(unittest.TestCase):
         with mock.patch.object(psxpackage, "main") as main:
             runpy.run_path(str(ROOT / "tools/package_windows.py"), run_name="__main__")
         _, _, _, self.runtime, self.sources, self.extras = main.call_args.args
+        self.programs = main.call_args.kwargs["programs"]
 
     def test_every_native_function_the_configs_name_is_in_a_packaged_source(self):
         """Setup links what the config names against the objects in the ZIP, on the player's PC."""
@@ -37,7 +38,19 @@ class WindowsPackage(unittest.TestCase):
 
     def test_every_source_in_src_is_packaged(self):
         packaged = {name for names in self.sources.values() for name in names}
+        packaged.update(name for _, paths, _ in self.programs for name in paths)
         self.assertEqual(packaged, {p.relative_to(ROOT / "src").as_posix() for p in (ROOT / "src").rglob("*.c")})
+
+    def test_viewer_is_independent_of_game_and_runtime_objects(self):
+        (name, files, flag), = self.programs
+        self.assertEqual((name, flag), ("ehrgeiz-fighter", "EHR_WINDOW"))
+        self.assertIn("viewer/window.c", files)
+        self.assertIn("engine/rig.c", files)
+        self.assertTrue(all(p.startswith(("engine/", "viewer/")) for p in files))
+        for source in self.sources.values():
+            self.assertFalse(any(p.startswith("viewer/") for p in source))
+            self.assertFalse({"engine/rig.c", "engine/blend.c", "engine/raster.c",
+                              "engine/motion.c", "engine/combat.c"}.intersection(source))
 
     def test_optional_fighter_support_is_in_both_setup_paths(self):
         self.assertIn("tools/build_fighter_detail.py", self.extras)
@@ -57,6 +70,7 @@ class WindowsPackage(unittest.TestCase):
     def test_the_linux_package_has_the_same_contents(self):
         with mock.patch.object(psxpackage_linux, "main") as main:
             runpy.run_path(str(ROOT / "tools/package_linux.py"), run_name="__main__")
+        self.assertEqual(main.call_args.kwargs["programs"], self.programs)
         self.assertEqual(main.call_args.args[2:], (self.runtime, self.sources, self.extras))
 
     def test_the_linux_launcher_has_its_look_and_texts(self):

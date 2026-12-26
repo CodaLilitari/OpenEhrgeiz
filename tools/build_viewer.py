@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Build the independent US fighter viewer. Only a C11 compiler and optionally SDL3 are required."""
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+ENGINE = ("catalog", "texture", "fighter", "motion", "rig", "blend", "combat", "pose", "raster")
+VIEWER = ("main", "disc", "player", "scene", "overlay")
+
+
+def sources(window: bool) -> list[str]:
+    """Sources relative to src. Keep this list independent of the translated player."""
+    return [*(f"engine/{unit}.c" for unit in ENGINE), *(f"viewer/{unit}.c" for unit in VIEWER),
+            *(["viewer/window.c"] if window else [])]
+
+
+def compiler() -> str | None:
+    if os.environ.get("CC"):
+        return os.environ["CC"]
+    cc = shutil.which("clang")
+    if not cc and os.name == "nt":
+        installed = Path(r"C:\Program Files\LLVM\bin\clang.exe")
+        if installed.is_file():
+            return str(installed)
+    return cc or shutil.which("gcc") or shutil.which("cc")
+
+
+def sdl_flags(path: Path | None) -> tuple[list[str], Path | None]:
+    if not path:
+        if os.name == "nt":
+            raise ValueError("Pass --sdl with the extracted SDL3 VC development folder.")
+        flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "sdl3"], text=True, timeout=20)
+        return shlex.split(flags), None
+    if not (path / "include/SDL3/SDL.h").is_file():
+        raise ValueError(f"Missing SDL3 headers under {path / 'include'}")
+    flags = ["-I", str(path / "include")]
+    if os.name == "nt":
+        win = path / "lib/x64"
+        return [*flags, str(win / "SDL3.lib")], win / "SDL3.dll"
+    return [*flags, "-L", str(path / "lib"), "-lSDL3"], None
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, required=True, help="Build directory, preferably outside the checkout")
+    p.add_argument("--cc", default=compiler(), help="C11 compiler with clang or gcc command line")
+    p.add_argument("--sdl", type=Path, default=os.environ.get("SDL3_DIR"), help="SDL3 installation or VC archive root")
+    p.add_argument("--headless", action="store_true", help="Build just the CPU renderer, media check and frame export")
+    a = p.parse_args()
+    if not a.cc:
+        p.error("Install clang or gcc, or select one with --cc.")
+    folder = a.out.resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    app = folder / ("ehrgeiz-fighter" + ("-cli" if a.headless else "") + (".exe" if os.name == "nt" else ""))
+    flags = ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "src")]
+    if os.name == "nt":
+        flags.append("-D_CRT_SECURE_NO_WARNINGS")
+    libs, dll = [], None
+    if not a.headless:
+        flags.append("-DEHR_WINDOW")
+        libs, dll = sdl_flags(a.sdl.resolve() if a.sdl else None)
+        if dll:
+            triple = subprocess.check_output([a.cc, "-dumpmachine"], text=True, timeout=15)
+            flags.append("-Wl,/subsystem:windows" if "msvc" in triple else "-mwindows")
+            target = folder / dll.name
+            if target.exists() and target.read_bytes() != dll.read_bytes():
+                p.error("Another SDL3.dll is already in --out. Choose a fresh build directory.")
+    files = [ROOT / "src" / path for path in sources(not a.headless)]
+    if os.name != "nt":
+        libs.append("-lm")
+    subprocess.run([a.cc, *flags, *files, *libs, "-o", app], cwd=folder, check=True, timeout=180)
+    if dll and not (folder / dll.name).exists():
+        shutil.copyfile(dll, folder / dll.name)
+    print(app)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"Viewer build failed with exit code {error.returncode}.")
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        sys.exit(f"Viewer build failed. {error}")

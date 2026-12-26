@@ -5,8 +5,10 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_play  # noqa: E402
+import build_viewer  # noqa: E402
 
 TITLE = "OpenEhrgeiz"
+PROGRAMS = [("ehrgeiz-fighter", build_viewer.sources(True), "EHR_WINDOW")]
 HELPERS = [("c352_render", "arcade/c352_quattro.c", "C352_STANDALONE_MAIN")]
 EXTRAS = ["tools/edition_setup.py", "runs/arcade-fight-1p.txt", "tools/arcade_cache.py", "data/arcade-eg2.json", "tools/arcade_rom.py", "tools/build_arcade_target.py",
           "tools/build_arcade_texpack.py", "tools/build_fighter_detail.py", "tools/build_arcade_allbin.py", "tools/build_arcade_audio.py",
@@ -26,4 +28,5 @@ def sources():
 if __name__ == "__main__":
     sys.path.insert(0, str(build_play.headless.toolkit() / "tools"))
     import psxpackage
-    psxpackage.main(ROOT, TITLE, "EHRGEIZ", build_play.RUNTIME_SOURCES, sources(), EXTRAS, helpers=HELPERS)
+    psxpackage.main(ROOT, TITLE, "EHRGEIZ", build_play.RUNTIME_SOURCES, sources(), EXTRAS,
+                    helpers=HELPERS, programs=PROGRAMS)

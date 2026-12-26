@@ -1,0 +1,64 @@
+/* Standalone combat skeleton. Copyright 2026 Andrei Kiralv. See NOTICE. */
+#ifndef EHR_RIG_H
+#define EHR_RIG_H
+
+#include "fighter.h"
+#include "motion.h"
+
+enum { EHR_BIND_POINTS = 38, EHR_BONES = 70 };
+
+typedef struct ehr_vec { int32_t x, y, z; } ehr_vec;
+typedef struct ehr_axes { int16_t row[3][3]; } ehr_axes;
+typedef struct ehr_joint {
+    ehr_axes axes; /* local to parent, 4096 == 1 */
+    ehr_vec origin;
+} ehr_joint;
+
+typedef struct ehr_rig {
+    ehr_vec bind[EHR_BIND_POINTS], standard[20];
+    unsigned height;
+    uint8_t used[EHR_BONES];
+} ehr_rig;
+
+/* The isolated viewer uses the rotations stored in the clip. An actor in a
+ * bout can instead aim independently, with or without a locked opponent. */
+typedef enum ehr_aim { EHR_AUTHORED, EHR_FREE, EHR_LOCKED } ehr_aim;
+
+typedef struct ehr_actor {
+    ehr_vec origin;
+    int yaw, look_z, look_y; /* signed angles, 4096 units per revolution */
+    int twist;
+    ehr_aim aim;
+} ehr_actor;
+
+typedef struct ehr_targets {
+    ehr_vec point[6]; /* pelvis, ankles, neck, wrists in world coordinates */
+    int16_t rotation[EHR_CHANNELS - 18];
+} ehr_targets;
+
+typedef struct ehr_skeleton {
+    ehr_joint bone[EHR_BONES]; /* command -3 indices, in world space */
+} ehr_skeleton;
+
+/* Combat body layout used by Koji. Supply the same data slice as for
+ * ehr_motion_read_tables and the decompressed body and PACK member 4. */
+int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig *out);
+
+/* Pose is a convenience wrapper for place + solve. Keeping these separate
+ * lets a clip transition interpolate world targets before the IK pass. */
+int ehr_rig_place(const ehr_sample *sample, const ehr_actor *actor, ehr_targets *out);
+int ehr_rig_solve(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,
+                  ehr_skeleton *out);
+int ehr_rig_pose(const ehr_rig *rig, const ehr_sample *sample, const ehr_actor *actor,
+                 ehr_skeleton *out);
+
+/* Construct an inspection T-pose from the bind dimensions. The pelvis
+ * is at the origin. The viewer chooses the axes for inspection. */
+int ehr_rig_reference(const ehr_rig *rig, ehr_skeleton *out);
+
+/* Apply an optional camera to the world transforms, then transform all local
+ * vertices. Post is a world displacement applied after solving the skeleton. */
+int ehr_rig_vertices(const ehr_rig *rig, const ehr_skeleton *pose, const ehr_part *part,
+                     const ehr_joint *camera, ehr_vec post, float (*points)[3], unsigned capacity);
+
+#endif

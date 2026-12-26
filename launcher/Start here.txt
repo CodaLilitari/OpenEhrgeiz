@@ -1,4 +1,4 @@
-OpenEhrgeiz   /   PlayStation + System 12   /   Windows x64   /   v0.5.0
+OpenEhrgeiz   /   PlayStation + System 12   /   Windows x64   /   v0.6.0
 
 Extract the entire ZIP to a writable folder and open OpenEhrgeiz.exe.
 Select an edition and choose Files and options. You can browse, paste
@@ -16,6 +16,12 @@ Choose Set up and play. Leave the launcher open for the first build.
 The tools are bundled and setup works offline. Next time choose Play.
 Switch editions on the main screen. Each keeps its own files. Both
 PlayStation choices share your memory cards, Quest and minigames.
+
+To see Koji without building the game, choose PlayStation or Enhanced PSX
+and click Native fighter. Drop your US BIN or data ISO on the viewer.
+It reuses an installed US disc. Press V for bind view, J for joints, C to
+change outfit or F1 / gamepad Start for controls. Space pauses the move.
+The viewer runs separately and leaves your game and cards alone.
 
 In Enhanced PSX, try Files and options. Fighter detail adds shading and
 uses new materials when HD textures is on. Smooth fighters stabilizes
@@ -54,5 +60,6 @@ Add the printed entry only to a trusted client. It can receive game frames.
 No MCP service or client registration is enabled by default.
 
 Guide and source
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.5.0/docs/windows-launcher.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.6.0/docs/windows-launcher.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.6.0/docs/native-fighter.md
 Credits and licenses are under app\notices.

@@ -164,6 +164,19 @@ static bool edition_panel(float top, int flags) {
     char source[150];
     snprintf(source, sizeof source, "%s     /     %s", !choosing ? "Installed" : has_selection() ? "Files selected" : "SOURCE", sources[edition]);
     write_text(source, 40, top + 144, 560, 15, 1, GAME_ACCENT);
+    if (edition < 2 && button("Native fighter", 310, top + 306, 191, 47, flags)) {
+        if (busy || installing || previewing) return true;
+        static char viewer[PATH + 256];
+        snprintf(viewer, sizeof viewer, "%s/app/engine/ehrgeiz-fighter", base);
+        if (access(viewer, X_OK)) {
+            say_status("Native viewer missing. Extract the complete release archive.", true);
+            return true;
+        }
+        next_program[0] = viewer;
+        next_program[1] = NULL;
+        quit = true;
+        return true;
+    }
     if (button("Files and options", 611, top + 123, 197, 41, flags)) { open_media(); return true; }
     return false;
 }

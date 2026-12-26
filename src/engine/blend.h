@@ -1,0 +1,22 @@
+/* Combat motion transitions. Copyright 2026 Andrei Kiralv. See NOTICE. */
+#ifndef EHR_BLEND_H
+#define EHR_BLEND_H
+
+#include "rig.h"
+
+typedef struct ehr_transition {
+    ehr_vec initial[6], step[6];
+    int16_t rotation[EHR_CHANNELS - 18];
+} ehr_transition;
+
+/* For the final seven ticks, ease the attack's local targets back toward
+ * idle. Keep the attack's travel. This precedes ehr_rig_place. */
+void ehr_recover(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
+                 ehr_sample *sample);
+
+/* Start once with the outgoing and first incoming world targets. Apply to
+ * fresh targets at ticks 0, 1 and 2 of the new clip before ehr_rig_solve. */
+int ehr_transition_begin(const ehr_targets *from, const ehr_targets *to, ehr_transition *out);
+void ehr_transition_apply(const ehr_transition *change, unsigned tick, ehr_targets *targets);
+
+#endif

@@ -649,7 +649,7 @@ namespace DiscLauncher {
         Options online;
         Label heading, intro, hint, status, addressLabel, netHint, netError, keyMap;
         TextBox disc, address, delay, room, details;
-        MenuButton browse, start, close, controls, apply;
+        MenuButton browse, start, close, controls, apply, fighter;
         readonly Panel media=new Panel();
         readonly MenuButton[] editions=new MenuButton[4], mixes=new MenuButton[3];
         readonly UpdateCheckBox[] effects=new UpdateCheckBox[5];
@@ -1010,6 +1010,16 @@ namespace DiscLauncher {
             progress.Visible=false;
             controls=ButtonAt(main,"&Controls",40,306,129,47,delegate { ShowPage(help); });
             ButtonAt(main,"View &log",178,306,123,47,delegate { ShowPage(history); });
+            fighter=ButtonAt(main,"&Native fighter",310,306,191,47,delegate {
+                if (preview || busy || installing) return;
+                string exe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"app\engine\ehrgeiz-fighter.exe");
+                if (!File.Exists(exe)) {
+                    status.Text="Native viewer missing. Extract the complete release ZIP.";
+                    return;
+                }
+                Next=new ProcessStartInfo(exe) { WorkingDirectory=Path.GetDirectoryName(exe), UseShellExecute=false };
+                Close();
+            });
             start=ButtonAt(main,"",510,302,298,54,delegate { BeginPlay(); },true);
             AllowDrop=true;
             DragEnter+=delegate(object sender,DragEventArgs e) {
@@ -1076,6 +1086,7 @@ namespace DiscLauncher {
                                         File.Exists(Path.Combine(home,"packs","audio","ready.json"))));
                 }
             }
+            fighter.Visible=edition<2;
             choosing=!installed || HasSelection();
             heading.Text=choosing ? "One-time setup" : "Ready to play";
             intro.Text=edition==0 ? "The original PlayStation game with all fighters, Practice, Brand New Quest and minigames." :
@@ -1277,7 +1288,7 @@ namespace DiscLauncher {
             progress.Visible=active;
             progress.Style=ProgressBarStyle.Marquee;
             foreach (var button in modes) button.Enabled=!busy;
-            close.Enabled=start.Enabled=controls.Enabled=browse.Enabled=!busy;
+            close.Enabled=start.Enabled=controls.Enabled=browse.Enabled=fighter.Enabled=!busy;
             foreach (var button in editions) button.Enabled=!busy;
             disc.ReadOnly=busy;
             check.Enabled=!busy && !checking;

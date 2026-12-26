@@ -132,9 +132,10 @@ def overlays(kit: Path, target: str, disc_image: str | None, out: Path) -> list[
 
 
 def target_sources(target: str) -> list[Path]:
-    """Shared src/*.c, portable src/engine/*.c plus optional per-target src/<target>/*.c."""
+    """Only link the portable units used by the translated player and its native bridges."""
     sources = sorted((ROOT / "src").glob("*.c"))
-    sources += sorted((ROOT / "src/engine").glob("*.c"))
+    engine = ("allbin", "archive", "catalog", "fighter", "pose", "texture")
+    sources += [ROOT / "src/engine" / f"{name}.c" for name in engine]
     sub = ROOT / "src" / target
     if sub.is_dir():
         sources += sorted(sub.glob("*.c"))
