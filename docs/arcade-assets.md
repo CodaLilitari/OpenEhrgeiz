@@ -1,10 +1,10 @@
-# Enhanced PlayStation and System 12
+# Enhanced and System 12
 
-Choose **Enhanced PSX** to play a console-only fighter against a shared fighter with the arcade model, then return to Quest with the same memory cards. Choose **Arcade · World** or **Arcade · US** to play the corresponding coin-operated program. The console game's Arcade menu is still a PlayStation mode.
+Choose **Enhanced** to play a console-only fighter against a shared fighter with the arcade model, then return to Quest with the same memory cards. Choose **Arcade · World** or **Arcade · US** to play the corresponding coin-operated program. The console game's Arcade menu is still a PlayStation mode.
 
 [Windows setup](windows-launcher.md#first-run) · [Linux setup](linux-launcher.md#first-run) · [Media checklist](../README.md#play-on-windows-or-linux) · [Online play](online.md)
 
-| Enhanced PSX | System 12 World |
+| Enhanced | System 12 World |
 | --- | --- |
 | [![Disc, World archive and enhancement choices](screenshots/windows-enhanced.png)](screenshots/windows-enhanced.png) | [![The single World ZIP field and coin controls](screenshots/linux-arcade.png)](screenshots/linux-arcade.png) |
 | [![Enhanced console versus match](screenshots/enhanced-versus.png)](screenshots/enhanced-versus.png) | [![World arcade fight](screenshots/arcade-world.png)](screenshots/arcade-world.png) |
@@ -15,7 +15,7 @@ The [board survey](../data/arcade-eg2.json) lists the original members. [The rea
 
 | File | Role | Required for |
 | --- | --- | --- |
-| `ehrgeiz.zip` | EG2/VER.A World parent, 12 members totaling 42,467,328 bytes | World and US arcade play, and arcade upgrades to Enhanced PSX |
+| `ehrgeiz.zip` | EG2/VER.A World parent, 12 members totaling 42,467,328 bytes | World and US arcade play, and arcade upgrades to Enhanced |
 | `ehrgeizua.zip` | EG3/VER.A US program pair, `eg3vera.2l` and `eg3vera.2p` | US arcade play, together with the World archive |
 
 Keep the ZIPs intact. Setup checks private copies and caches the archives for the other editions. US reads the common board data from World. If you install US first, you can set up World later with the cached parent alone. [Edition setup](../tools/edition_setup.py) and [cache checks](../tools/arcade_cache.py) keep separate World and US directories and validate installed files before reuse.
@@ -24,7 +24,7 @@ For either PlayStation choice, also supply the [US disc](disc-notes.md). If you 
 
 ## Choosing enhancements
 
-In **Files and options**, switch **HD textures**, **Restored geometry** and **Voices and effects** independently. The two [fighter options](fighter-detail.md) and the music buttons are separate. The launcher applies these options to the PlayStation fighter (`EZ00.EXE`). Boot, the title, Brand New Quest, Battle Beach and Battle Panel use their original programs. PlayStation and Enhanced PSX share `save.mcd` and `save2.mcd`. Choose **PlayStation** to return to the original presentation without removing the packs.
+In **Files and options**, switch **HD textures**, **Restored geometry** and **Voices and effects** independently. The two [fighter options](fighter-detail.md) and the music buttons are separate. The launcher applies these options to the PlayStation fighter (`EZ00.EXE`). Boot, the title, Brand New Quest, Battle Beach and Battle Panel use their original programs. PlayStation and Enhanced share `save.mcd` and `save2.mcd`. Choose **PlayStation** to return to the original presentation without removing the packs.
 
 ### Music and effects
 
@@ -38,7 +38,7 @@ The disc carries six `BGM` and two `RPG` XA files. The [audio builder](../tools/
 
 Eight other `BGM` channel positions and both `RPG` files stay out of the replacement table. **F7** changes between replacement and disc playback during a mapped fight track. The [runtime](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/runtime/audio_pack.c) tracks playback position and shares the switch between threads. An unmapped channel or a launch without replacement music gives F7 nothing to change.
 
-**Voices and effects** supplies 131 mapped samples from the board. The builder leaves voice banks 2, 5, 10 and 13–16 outside its replacement list. The [C352 mixer and Quattro sequencer](../src/arcade/c352_quattro.c) handle 32 voices, interpolate with a widened product and output 44.1 kHz stereo. Enhanced PSX prepares sounds locally. The System 12 program drives sound live through the [board interface](../src/arcade/s12_glue.c).
+**Voices and effects** supplies 131 mapped samples from the board. The builder leaves voice banks 2, 5, 10 and 13–16 outside its replacement list. The [C352 mixer and Quattro sequencer](../src/arcade/c352_quattro.c) handle 32 voices, interpolate with a widened product and output 44.1 kHz stereo. Enhanced prepares sounds locally. The System 12 program drives sound live through the [board interface](../src/arcade/s12_glue.c).
 
 ### Textures and geometry
 

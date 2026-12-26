@@ -20,7 +20,8 @@ OpenEhrgeiz is developed by Andrei Kiralv with AI collaborators, credited by nam
   the fighter mesh reader, material matching, pose lighting, joint refinement
   and optional GPU presentation path in collaboration with Andrei. Coda also
   developed the motion reader, pose solver, transitions, software renderer,
-  standalone fighter viewer and reference comparisons.
+  standalone fighter viewer and reference comparisons. Native Versus work
+  includes match logic, controls, rendering and two-fighter comparisons.
   The packaging and setup code adapts work from OpenMKSF by Andrei Kiralv and
   collaborators. Its notices are included with the bundled toolkit.
 

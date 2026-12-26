@@ -649,7 +649,7 @@ namespace DiscLauncher {
         Options online;
         Label heading, intro, hint, status, addressLabel, netHint, netError, keyMap;
         TextBox disc, address, delay, room, details;
-        MenuButton browse, start, close, controls, apply, fighter;
+        MenuButton browse, start, close, controls, apply, fighter, versus;
         readonly Panel media=new Panel();
         readonly MenuButton[] editions=new MenuButton[4], mixes=new MenuButton[3];
         readonly UpdateCheckBox[] effects=new UpdateCheckBox[5];
@@ -993,11 +993,49 @@ namespace DiscLauncher {
         }
 
 
+        void LaunchNative(bool match) {
+            if (preview || busy || installing || Native) return;
+            if (match && online!=null) {
+                status.Text="Native Versus is local. Select Solo, Two players or Keyboard + pad.";
+                return;
+            }
+            string exe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"app\engine\ehrgeiz-fighter.exe");
+            if (!File.Exists(exe)) {
+                status.Text="Native player missing. Extract the complete release ZIP.";
+                return;
+            }
+            string image;
+            try {
+                image=Clean(disc);
+            } catch (Exception) {
+                status.Text="Check the disc path in Files and options.";
+                return;
+            }
+            if (image!=null && !File.Exists(image)) {
+                status.Text="Disc image missing. Check Files and options.";
+                return;
+            }
+            if (match && image==null && Cached(0))
+                image=Path.Combine(Game.DataFolder(),"game","disc.bin");
+            string args=match ? "--versus" : "";
+            if (image!=null) args+=(match ? " " : "")+"--disc "+Launcher.Quoted(image);
+            if (match) {
+                if (mode==1 || mode==2) args+=" --local";
+                if (mode==2) args+=" --pad2";
+                if (wasd) args+=" --wasd";
+                if (!effects[0].Checked) args+=" --no-textures";
+            }
+            Next=new ProcessStartInfo(exe,args) {
+                WorkingDirectory=Path.GetDirectoryName(exe), UseShellExecute=false
+            };
+            Close();
+        }
+
         void MainPage() {
             heading=Caption(main,"",38,0,435,38,25,Game.Text,true);
-            Row(editions,main,43,new[]{"PlayStation","Enhanced PSX","Arcade · World","Arcade · US"},SelectEdition);
+            Row(editions,main,43,new[]{"PlayStation","Enhanced","Arcade · World","Arcade · US"},SelectEdition);
             intro=Caption(main,"",40,98,767,26,15,Game.Soft);
-            local=Caption(main,"",40,132,550,29,16,Game.Accent,true);
+            local=Caption(main,"",40,132,390,29,15,Game.Accent,true);
             browse=ButtonAt(main,"&Files and options",611,123,197,41,delegate { OpenMedia(); });
             Caption(main,"PLAYERS",40,172,180,22,13,Game.Accent,true);
             Row(modes,main,196,new[]{"Solo","Two players","Keyboard + pad","Online…"},delegate(int index) {
@@ -1010,29 +1048,10 @@ namespace DiscLauncher {
             progress.Visible=false;
             controls=ButtonAt(main,"&Controls",40,306,129,47,delegate { ShowPage(help); });
             ButtonAt(main,"View &log",178,306,123,47,delegate { ShowPage(history); });
-            fighter=ButtonAt(main,"&Native fighter",310,306,191,47,delegate {
-                if (preview || busy || installing) return;
-                string exe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"app\engine\ehrgeiz-fighter.exe");
-                if (!File.Exists(exe)) {
-                    status.Text="Native viewer missing. Extract the complete release ZIP.";
-                    return;
-                }
-                string image;
-                try {
-                    image=Clean(disc);
-                } catch (Exception) {
-                    status.Text="Check the disc path in Files and options.";
-                    return;
-                }
-                if (image!=null && !File.Exists(image)) {
-                    status.Text="Disc image missing. Check Files and options.";
-                    return;
-                }
-                Next=new ProcessStartInfo(exe, image==null ? "" : "--disc "+Launcher.Quoted(image)) {
-                    WorkingDirectory=Path.GetDirectoryName(exe), UseShellExecute=false
-                };
-                Close();
-            });
+            fighter=ButtonAt(main,"&Native fighter",438,123,164,41,delegate { LaunchNative(false); });
+            versus=ButtonAt(main,"Native &Versus",310,306,191,47,delegate { LaunchNative(true); });
+            tips.SetToolTip(fighter,"Inspect Koji's motions and bind pose from your US disc.");
+            tips.SetToolTip(versus,"Play a local match on the native engine. The US image is read directly.");
             start=ButtonAt(main,"",510,302,298,54,delegate { BeginPlay(); },true);
             AllowDrop=true;
             DragEnter+=delegate(object sender,DragEventArgs e) {
@@ -1099,14 +1118,14 @@ namespace DiscLauncher {
                                         File.Exists(Path.Combine(home,"packs","audio","ready.json"))));
                 }
             }
-            fighter.Visible=edition<2;
+            fighter.Visible=versus.Visible=edition<2;
             choosing=!installed || HasSelection();
             heading.Text=choosing ? "One-time setup" : "Ready to play";
             intro.Text=edition==0 ? "The original PlayStation game with all fighters, Practice, Brand New Quest and minigames." :
                        edition==1 ? "Keep the full PlayStation roster. Add higher-detail fighters, restored stages and arcade sound." :
                        "Play the original System 12 arcade game. Select inserts a coin. No PlayStation disc required.";
             local.Text=(!choosing ? "●   Installed     /     " : HasSelection() ? "●   Files selected     /     " : "SOURCE     /     ")+
-                (edition==0 ? "US disc    ·    SLUS-00809" : edition==1 ? "US disc   +   optional ehrgeiz.zip" :
+                (edition==0 ? "US disc    ·    SLUS-00809" : edition==1 ? "US disc + optional ehrgeiz.zip" :
                  edition==2 ? "ehrgeiz.zip    ·    EG2" : "ehrgeiz.zip   +   ehrgeizua.zip    ·    EG3");
             start.Text=choosing ? HasSelection() ? "Set up and &play" : "Choose &files…" : "&Play";
             Info();
@@ -1301,7 +1320,7 @@ namespace DiscLauncher {
             progress.Visible=active;
             progress.Style=ProgressBarStyle.Marquee;
             foreach (var button in modes) button.Enabled=!busy;
-            close.Enabled=start.Enabled=controls.Enabled=browse.Enabled=fighter.Enabled=!busy;
+            close.Enabled=start.Enabled=controls.Enabled=browse.Enabled=fighter.Enabled=versus.Enabled=!busy;
             foreach (var button in editions) button.Enabled=!busy;
             disc.ReadOnly=busy;
             check.Enabled=!busy && !checking;

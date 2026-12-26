@@ -9,7 +9,7 @@
 
 | First player | Compatible second player | Room ID in the source launcher | Start a match |
 | --- | --- | --- | --- |
-| PlayStation or Enhanced PSX | PlayStation or Enhanced PSX | `SLUS-00809` | The guest presses Enter or gamepad Start at character selection. |
+| PlayStation or Enhanced | PlayStation or Enhanced | `SLUS-00809` | The guest presses Enter or gamepad Start at character selection. |
 | Arcade · World | Arcade · World | `EHR-EG2` | Both players insert a credit, then press Start. |
 | Arcade · US | Arcade · US | `EHR-EG3` | Both players insert a credit, then press Start. |
 

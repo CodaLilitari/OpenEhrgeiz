@@ -1,15 +1,27 @@
 # OpenEhrgeiz screenshots
 
+## Native Versus on main
+
+These captures show the [source build](../native-versus.md). The v0.6.0 downloads below have **Native fighter** and use the earlier **Enhanced PSX** label.
+
+| Windows launcher | Linux launcher |
+| --- | --- |
+| [![Windows native launch buttons](windows-native.png)](windows-native.png) | [![Linux native launch buttons](linux-native.png)](linux-native.png) |
+| Match setup | Two-hit sequence |
+| [![Select both fighters and choose the win count](native-versus-setup.png)](native-versus-setup.png) | [![Koji against Inoba in the ring](native-versus.png)](native-versus.png) |
+
+The two launchers were built from this revision and rendered with `--preview FILE --preview-state ready`. The last two images are window captures from the Windows SDL3 OpenGL build using the US disc and locally prepared textures. Run `ehrgeiz-fighter --versus --disc US.bin --window --textures DIR --frames 65 --shot setup.ppm` for setup. For the hit, use `--demo --quick --frames 113` in place of `--frames 65` and change the output filename. The two PPMs were saved as PNGs at their original 1280 × 720 resolution.
+
 ## Launcher
 
 [Download v0.6.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.6.0.md)
 
-Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Later, choose the installed edition and **Play**. To preview Koji straight from the disc, choose **Native fighter** under PlayStation or Enhanced PSX. See [how the viewer works](../native-fighter.md).
+Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Later, choose the installed edition and **Play**. To preview Koji straight from the disc, choose **Native fighter** under PlayStation or Enhanced. See [how the viewer works](../native-fighter.md).
 
 | Edition | Files to select the first time |
 | --- | --- |
 | PlayStation | US `SLUS-00809` CUE and raw BIN or the raw BIN alone |
-| Enhanced PSX | The same disc. For arcade upgrades, add `ehrgeiz.zip`. |
+| Enhanced | The same disc. For arcade upgrades, add `ehrgeiz.zip`. |
 | Arcade · World | `ehrgeiz.zip` |
 | Arcade · US | `ehrgeiz.zip` and `ehrgeizua.zip` |
 
@@ -21,9 +33,9 @@ Both console editions use the same cards. Both arcade programs start from the ar
 | --- | --- |
 | [![Windows · Pick an edition](windows-setup.png)](windows-setup.png) | [![Windows · Play an installed edition](windows-ready.png)](windows-ready.png) |
 
-| PlayStation disc | Enhanced PSX files and options |
+| PlayStation disc | Enhanced files and options |
 | --- | --- |
-| [![Windows · PlayStation disc](windows-psx.png)](windows-psx.png) | [![Windows · Enhanced PSX files and options](windows-enhanced.png)](windows-enhanced.png) |
+| [![Windows · PlayStation disc](windows-psx.png)](windows-psx.png) | [![Windows · Enhanced files and options](windows-enhanced.png)](windows-enhanced.png) |
 
 | World archive | World and US archives |
 | --- | --- |
@@ -39,9 +51,9 @@ Both console editions use the same cards. Both arcade programs start from the ar
 | --- | --- |
 | [![Linux · Pick an edition](linux-setup.png)](linux-setup.png) | [![Linux · Play an installed edition](linux-ready.png)](linux-ready.png) |
 
-| PlayStation disc | Enhanced PSX files and options |
+| PlayStation disc | Enhanced files and options |
 | --- | --- |
-| [![Linux · PlayStation disc](linux-psx.png)](linux-psx.png) | [![Linux · Enhanced PSX files and options](linux-enhanced.png)](linux-enhanced.png) |
+| [![Linux · PlayStation disc](linux-psx.png)](linux-psx.png) | [![Linux · Enhanced files and options](linux-enhanced.png)](linux-enhanced.png) |
 
 | World archive | World and US archives |
 | --- | --- |
@@ -98,7 +110,7 @@ The [standalone viewer](../native-fighter.md) drew these frames from a locally s
 
 ## Fighter comparisons
 
-Both pictures in each pair use **Enhanced PSX** with **HD textures** and **Restored geometry** on. Cloud uses his World arcade model. On the right, the two [fighter options](../fighter-detail.md) are on as well. Select a picture to see it at full size.
+Both pictures in each pair use **Enhanced** with **HD textures** and **Restored geometry** on. Cloud uses his World arcade model. On the right, the two [fighter options](../fighter-detail.md) are on as well. Select a picture to see it at full size.
 
 ### Zack Fair
 
@@ -106,7 +118,7 @@ Look at the highlights along the shoulder plates and the belt. The new lighting 
 
 | Zack in guard · Both off | Fighter detail and Smooth fighters on |
 | --- | --- |
-| [![Zack in guard with the standard Enhanced PSX settings](fighter-zack-before.png)](fighter-zack-before.png) | [![Zack in guard with lighting and smoothing enabled](fighter-zack-after.png)](fighter-zack-after.png) |
+| [![Zack in guard with the standard Enhanced settings](fighter-zack-before.png)](fighter-zack-before.png) | [![Zack in guard with lighting and smoothing enabled](fighter-zack-after.png)](fighter-zack-after.png) |
 
 ### Koji Masuda
 
@@ -114,7 +126,7 @@ Look along the bent knee and the inside of the elbow. Koji is the only fighter w
 
 | Koji attacking · Both off | Fighter detail and Smooth fighters on |
 | --- | --- |
-| [![Koji attacking with the standard Enhanced PSX settings](fighter-koji-before.png)](fighter-koji-before.png) | [![Koji attacking with lighting and smoothing enabled](fighter-koji-after.png)](fighter-koji-after.png) |
+| [![Koji attacking with the standard Enhanced settings](fighter-koji-before.png)](fighter-koji-before.png) | [![Koji attacking with lighting and smoothing enabled](fighter-koji-after.png)](fighter-koji-after.png) |
 
 ### Sephiroth
 
@@ -122,7 +134,7 @@ The lighting follows the changing angle of the hair and coat. The original costu
 
 | Sephiroth in motion · Both off | Fighter detail and Smooth fighters on |
 | --- | --- |
-| [![Sephiroth in motion with the standard Enhanced PSX settings](fighter-sephiroth-before.png)](fighter-sephiroth-before.png) | [![Sephiroth in motion with lighting and smoothing enabled](fighter-sephiroth-after.png)](fighter-sephiroth-after.png) |
+| [![Sephiroth in motion with the standard Enhanced settings](fighter-sephiroth-before.png)](fighter-sephiroth-before.png) | [![Sephiroth in motion with lighting and smoothing enabled](fighter-sephiroth-after.png)](fighter-sephiroth-after.png) |
 
 ### Reproducing the pairs
 
@@ -136,7 +148,7 @@ The slot selections are only for repeatable tests. The launcher leaves the game'
 
 ## Gameplay and movie captures
 
-| [Enhanced PSX](enhanced-versus.png) | [Arcade · World](arcade-world.png) |
+| [Enhanced](enhanced-versus.png) | [Arcade · World](arcade-world.png) |
 | --- | --- |
 | [![Sephiroth against Cloud on a restored stage](enhanced-versus.png)](enhanced-versus.png) | [![A World EG2 match](arcade-world.png)](arcade-world.png) |
 | **[Brand New Quest](psx-quest.png)** | **[Arcade · US](arcade-us.png)** |
@@ -146,7 +158,7 @@ These four v0.5.0 captures come from the installed players and verified local me
 
 | Capture | Source and inputs | Display |
 | --- | --- | --- |
-| Enhanced PSX | Linux Vulkan at 2× internal resolution, [P1](../../runs/online-p1.txt) and [P2](../../runs/online-p2.txt) replayed offline through frame 1,480 with restored geometry and textures | 1280 × 960 |
+| Enhanced | Linux Vulkan at 2× internal resolution, [P1](../../runs/online-p1.txt) and [P2](../../runs/online-p2.txt) replayed offline through frame 1,480 with restored geometry and textures | 1280 × 960 |
 | World | [Offline preset](../../launcher/agent.json) `arcade-fight`, frame 2,580 | 640 × 480 |
 | Brand New Quest | [Offline preset](../../launcher/agent.json) `dungeon`, frame 2,500 | 640 × 480 |
 | US | Windows host and Linux guest, [P1](../../runs/arcade-netplay-p1.txt) and [P2](../../runs/arcade-netplay-p2.txt) at frame 2,750 | 640 × 480 |

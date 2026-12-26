@@ -77,10 +77,11 @@ int ehr_costume_load(const ehr_catalog *assets, ehr_bytes data, unsigned record,
     ehr_asset item;
     ehr_pack pack;
     ehr_bytes model, tiles, properties, expanded;
-    if (!out || (record != 204 && record != 207) ||
+    if (!out || (record != 204 && record != 207 && record != 144 && record != 147) ||
         !ehr_catalog_read(assets, record, &item) || !ehr_pack_open(item.bytes, &pack) ||
         !ehr_pack_at(&pack, 0, &model) || !ehr_pack_at(&pack, 2, &tiles) ||
-        !ehr_pack_at(&pack, 4, &properties)) return 0;
+        !ehr_pack_at(&pack, 4, &properties) || properties.length < 16 ||
+        ehr_u32(properties.data) != (record - 120)/6) return 0;
     uint8_t *scratch = malloc(SCRATCH);
     if (!scratch) return 0;
     memset(out, 0, sizeof *out);

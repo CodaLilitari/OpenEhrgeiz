@@ -1,4 +1,4 @@
-/* Portable reader for the combat model subset used by Enhanced PSX.
+/* Portable reader for the combat model subset used by Enhanced.
  * Copyright 2026 Andrei Kiralv. See docs/fighter-detail.md and NOTICE. */
 #include "fighter.h"
 #include <string.h>

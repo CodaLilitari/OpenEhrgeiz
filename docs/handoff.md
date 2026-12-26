@@ -2,11 +2,17 @@
 
 ## Pick up here (26 December 2026)
 
+**On main** · [Native Versus](native-versus.md) runs Koji and Inoba in one ring through selection, a match and rematch without translation. The full games still use the translated players. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus-on-main)
+
+Reproduce the eight [reference cases](../tools/check_versus.py) before expanding the roster. Keep the three remaining look and torso values visible separately from the 86 matched values. The next checks are those discrepancies, untested attacks and additional costume rigs. Keep unsupported outfits out of the selector until their full meshes, actions and contacts have passed.
+
+### Latest release
+
 **v0.6.0** adds [Native fighter](native-fighter.md) to both [Windows](windows-launcher.md) and [Linux](linux-launcher.md). The four full games remain available. See the [release notes](releases/v0.6.0.md), [package hashes](releases/v0.6.0.sha256), [checks](releases/v0.6.0-checks.json) and [screenshots](screenshots/README.md).
 
 - The [viewer build](../tools/build_viewer.py) runs independently. See the [motion reader](../src/engine/motion.c), [solver](../src/engine/rig.c) and [playback](../src/viewer/player.c). The [reference test](../tools/check_fighter.py) compares two Koji outfits. Keep reference observations separate from the viewer.
 - The [toolkit pin](https://github.com/CodaLilitari/psyq-recomp/tree/9768e420671e3415d8ab076cc3177f7234740beb) adds standalone SDL3 programs to the package builders. Follow the [release checks](releasing.md) with private media and test saves outside the checkout.
-- For the next [native milestone](roadmap.md), follow both character choices to their spawn positions. Compare a second rig and both actors through contact in one camera. The [ledger](../data/engine-boundary.tsv) covers live replacements in the translated players.
+- The [ledger](../data/engine-boundary.tsv) covers live replacements in the translated players. Track independent programs separately in the [roadmap](roadmap.md).
 
 ### v0.5.0 checkpoint
 

@@ -3,10 +3,11 @@
 #define EHR_VIEWER_DISC_H
 
 #include "engine/combat.h"
+#include "engine/contact.h"
 #include <stdio.h>
 
 typedef struct viewer_disc {
-    uint8_t data[EHR_EZ_DATA_BYTES], allbin[9848*2048];
+    uint8_t data[EHR_MATCH_DATA_BYTES], allbin[9848*2048];
     ehr_catalog assets;
     ehr_motion_tables tables;
 } viewer_disc;

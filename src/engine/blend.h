@@ -7,7 +7,16 @@
 typedef struct ehr_transition {
     ehr_vec initial[6], step[6];
     int16_t rotation[EHR_CHANNELS - 18];
+    unsigned duration;
 } ehr_transition;
+
+/* In a bout, a transition may hold an ankle in place. Use point 0 for
+ * the pelvis, 1 or 2 for an ankle, or -1 to blend in world space.
+ * Durations include the destination tick and range from 1 to 16. */
+int ehr_blend_begin(const ehr_targets *from, const ehr_targets *to, unsigned duration,
+                    int anchor, ehr_transition *out);
+void ehr_blend_recover(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
+                       unsigned duration, int anchor, ehr_sample *sample);
 
 /* For the final seven ticks, ease the attack's local targets back toward
  * idle. Keep the attack's travel. This precedes ehr_rig_place. */

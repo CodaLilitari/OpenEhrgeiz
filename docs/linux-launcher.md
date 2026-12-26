@@ -6,7 +6,7 @@ Use x86-64 Linux with glibc 2.35 or newer and your own media. The package includ
 
 ## Native fighter
 
-Select **PlayStation** or **Enhanced PSX** and choose **Native fighter** on the main screen, even before first setup. The viewer opens a selected image or installed US disc automatically. You can also choose or drop a US BIN, single-track CUE or 2,048-byte data ISO on the viewer. This viewer only reads the data it needs. For normal play, keep the full raw image with XA audio and movies.
+Select **PlayStation** or **Enhanced** and choose **Native fighter** on the main screen, even before first setup. The viewer opens a selected image or installed US disc automatically. You can also choose or drop a US BIN, single-track CUE or 2,048-byte data ISO on the viewer. This viewer only reads the data it needs. For normal play, keep the full raw image with XA audio and movies.
 
 Press **V** for bind view, **C** to change outfits, **J** for joints, **Space** to pause and **F1** or gamepad **Start** for controls. You can also run `app/engine/ehrgeiz-fighter` directly. [Controls, frame export and how the native viewer works](native-fighter.md)
 
@@ -32,11 +32,11 @@ Press **V** for bind view, **C** to change outfits, **J** for joints, **Space** 
 | First launch | Ready to play |
 | --- | --- |
 | [![Four edition choices](screenshots/linux-setup.png)](screenshots/linux-setup.png) | [![Press Play on a later launch](screenshots/linux-ready.png)](screenshots/linux-ready.png) |
-| **Enhanced PSX** | **Arcade · US** |
+| **Enhanced** | **Arcade · US** |
 | [![Disc and optional World ZIP, enhancements and music](screenshots/linux-enhanced.png)](screenshots/linux-enhanced.png) | [![World parent and US program files](screenshots/linux-arcade-us.png)](screenshots/linux-arcade-us.png) |
 
 - **[PlayStation](screenshots/linux-psx.png)** uses the [US SLUS-00809 CUE or raw BIN](windows-launcher.md#disc-requirements). Unpack a compressed disc backup first.
-- **Enhanced PSX** uses that same disc and shares the same memory cards. For arcade geometry and audio, add `ehrgeiz.zip`. With the disc alone, texture upgrades come from the PlayStation files. [Music, voices, textures and geometry](arcade-assets.md)
+- **Enhanced** uses that same disc and shares the same memory cards. For arcade geometry and audio, add `ehrgeiz.zip`. With the disc alone, texture upgrades come from the PlayStation files. [Music, voices, textures and geometry](arcade-assets.md)
   - In **Files and options**, **Fighter detail** adds pose lighting and materials with **HD textures**. **Smooth fighters** steadies edges and rounds Koji’s elbows and knees. These [local GPU options](fighter-detail.md) start off, work with the disc alone and apply only to selected outfits. Choose **Apply options** to save them.
 - **[Arcade · World](screenshots/linux-arcade.png)** needs `ehrgeiz.zip`. **Arcade · US** uses that plus `ehrgeizua.zip`. Keep the archives zipped. Neither arcade edition needs a disc. Press Right Shift, Tab on WASD, or Select / View to insert credit, then Enter or Start.
 

@@ -1,7 +1,7 @@
 /* OpenEhrgeiz pages for the Linux launcher. No game files are embedded.
  * Copyright 2026 Andrei Kiralv. See LICENSE, LICENSE-ADDENDUM.md and NOTICE. */
 
-static const char *const edition_names[] = {"PlayStation", "Enhanced PSX", "Arcade · World", "Arcade · US"};
+static const char *const edition_names[] = {"PlayStation", "Enhanced", "Arcade · World", "Arcade · US"};
 static const char *const mix_names[] = {"PSX soundtrack", "Keep PSX arrangements", "Arcade mixes"};
 static const char *const features[] = {"HD textures", "Restored geometry", "Voices and effects",
                                        "Fighter detail", "Smooth fighters"};
@@ -12,7 +12,7 @@ static const char *const feature_help[] = {
     "Light selected outfits in local play. Enable HD textures for the matching materials.",
     "Steady selected fighters and round Koji's elbows and knees in local play."
 };
-static const char *const sources[] = {"US disc    ·    SLUS-00809", "US disc   +   optional ehrgeiz.zip",
+static const char *const sources[] = {"US disc    ·    SLUS-00809", "US disc + optional ehrgeiz.zip",
                                       "ehrgeiz.zip    ·    EG2", "ehrgeiz.zip   +   ehrgeizua.zip    ·    EG3"};
 static const char *const local_paths[] = {"game/disc.bin", "media/ehrgeiz.zip", "media/ehrgeizua.zip"};
 static const char *const placeholders[] = {"SLUS-00809   ·   .cue or .bin", "ehrgeiz.zip", "ehrgeizua.zip"};
@@ -168,13 +168,18 @@ static bool edition_panel(float top, int flags) {
     write_text(intro, 40, top + 110, 768, 15, 0, GAME_SOFT);
     char source[150];
     snprintf(source, sizeof source, "%s     /     %s", !choosing ? "Installed" : has_selection() ? "Files selected" : "SOURCE", sources[edition]);
-    write_text(source, 40, top + 144, 560, 15, 1, GAME_ACCENT);
-    if (edition < 2 && button("Native fighter", 310, top + 306, 191, 47, flags)) {
+    write_text(source, 40, top + 144, edition < 2 ? 390 : 560, 15, 1, GAME_ACCENT);
+    bool match = edition < 2 && button("Native Versus", 310, top + 306, 191, 47, flags);
+    if (match || (edition < 2 && button("Native fighter", 438, top + 123, 164, 41, flags))) {
         if (busy || installing || previewing) return true;
+        if (match && online) {
+            say_status("Native Versus is local. Select Solo, Two players or Keyboard + pad.", true);
+            return true;
+        }
         static char viewer[PATH + 256];
         snprintf(viewer, sizeof viewer, "%s/app/engine/ehrgeiz-fighter", base);
         if (access(viewer, X_OK)) {
-            say_status("Native viewer missing. Extract the complete release archive.", true);
+            say_status("Native player missing. Extract the complete release archive.", true);
             return true;
         }
         static char image[sizeof disc.text];
@@ -183,10 +188,22 @@ static bool edition_panel(float top, int flags) {
             say_status("Disc image missing. Check Files and options.", true);
             return true;
         }
-        next_program[0] = viewer;
-        next_program[1] = *image ? "--disc" : NULL;
-        next_program[2] = *image ? image : NULL;
-        next_program[3] = NULL;
+        int n = 0;
+        next_program[n++] = viewer;
+        if (match) {
+            next_program[n++] = "--versus";
+            if (mode == 1 || mode == 2) next_program[n++] = "--local";
+            if (mode == 2) next_program[n++] = "--pad2";
+            if (wasd) next_program[n++] = "--wasd";
+            if (!effects[0]) next_program[n++] = "--no-textures";
+        }
+        if (*image || (match && cached_file(0))) {
+            static char cache[PATH + 64];
+            if (!*image) snprintf(cache, sizeof cache, "%s/%s", home, local_paths[0]);
+            next_program[n++] = "--disc";
+            next_program[n++] = *image ? image : cache;
+        }
+        next_program[n] = NULL;
         quit = true;
         return true;
     }

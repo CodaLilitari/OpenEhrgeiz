@@ -11,7 +11,7 @@ typedef struct options {
     int sequence, binding, paused, hud, bones, orbit, check, stream;
 } options;
 
-int viewer_choose(viewer_disc **result);
+int viewer_choose(viewer_disc **result, char **picked_path);
 int viewer_window(viewer *v, const options *op);
 
 #endif

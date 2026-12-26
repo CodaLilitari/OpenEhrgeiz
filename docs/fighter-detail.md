@@ -4,13 +4,13 @@
 
 | Koji attacking · Both off | Fighter detail and Smooth fighters on |
 | --- | --- |
-| [![Koji attacking with the standard Enhanced PSX settings](screenshots/fighter-koji-before.png)](screenshots/fighter-koji-before.png) | [![Koji attacking with lighting and smoothing enabled](screenshots/fighter-koji-after.png)](screenshots/fighter-koji-after.png) |
+| [![Koji attacking with the standard Enhanced settings](screenshots/fighter-koji-before.png)](screenshots/fighter-koji-before.png) | [![Koji attacking with lighting and smoothing enabled](screenshots/fighter-koji-after.png)](screenshots/fighter-koji-after.png) |
 
 [Compare Zack, Koji and Sephiroth at full size](screenshots/README.md#fighter-comparisons). Both sides keep the same HD textures setting and restored arcade opponent. Look at Koji’s bent knee and elbow.
 
 ## Turn it on or off
 
-1. In the [Windows](windows-launcher.md#first-run) or [Linux](linux-launcher.md#first-run) launcher, select **Enhanced PSX** and open **Files and options**.
+1. In the [Windows](windows-launcher.md#first-run) or [Linux](linux-launcher.md#first-run) launcher, select **Enhanced** and open **Files and options**.
 2. Leave **HD textures** on for the material changes. Check **Fighter detail**, **Smooth fighters** or both. Both start off on a new profile. If you used v0.5.0, the launcher keeps your saved choices.
 3. Choose **Set up and play** on first use. If the edition is installed, choose **Apply and play**, or **Apply options** to save the choices for later. The first setup after an upgrade regenerates the packs from your installed files.
 4. Start a local fight with a supported outfit. Compare the two looks by clearing the switches and reopening the game. The options do not change your saves.
@@ -44,7 +44,7 @@ The selection covers 14 combat outfits. The record numbers below are local PlayS
 
 ## How it works
 
-The [builder](../tools/build_fighter_detail.py) reads the verified US combat records during Enhanced PSX setup. It writes a local `detail/fighters.bin` table containing the original mesh data, texture rectangles and an identifying hash of the first tile for each outfit. The [native reader](../src/engine/fighter.c) checks the table, parts, transform counts, indices and texture bounds. The local `detail/fighters.json` records the source of each texture. Keep these files private with the rest of the installation.
+The [builder](../tools/build_fighter_detail.py) reads the verified US combat records during Enhanced setup. It writes a local `detail/fighters.bin` table containing the original mesh data, texture rectangles and an identifying hash of the first tile for each outfit. The [native reader](../src/engine/fighter.c) checks the table, parts, transform counts, indices and texture bounds. The local `detail/fighters.json` records the source of each texture. Keep these files private with the rest of the installation.
 
 A small list of known pairs controls which higher-resolution pieces may transfer. Each must be larger, have a normalized correlation of at least 0.93 and a mean absolute error of at most 10 after resizing for comparison. The builder keeps the original tile when any check fails. It processes 140 tiles across the 14 outfits, preserving transparency and applying individual color adjustments. The US disc provides 12 larger matches. With the World archive, the total is 35. The ordinary HD pack remains separate.
 

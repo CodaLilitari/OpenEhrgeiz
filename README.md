@@ -2,6 +2,17 @@
 
 Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayStation disc, Namco System 12 archives, or both. Choose the original console game, keep its extra fighters and Quest with selected arcade upgrades, or put a coin into the World or US arcade game.
 
+## Recomp tracker
+
+[Project manifest](.recomp.json) for [recomp.board](https://recomp.fyi/) · [Native port roadmap](docs/roadmap.md) · [Functions replaced in the full game](data/engine-boundary.tsv)
+
+| Where to play | What runs without translated game logic |
+| --- | --- |
+| **[v0.6.0 downloads](#play-on-windows-or-linux)** | [Native fighter](docs/native-fighter.md) reads and animates Koji directly from the US disc. **Play** launches one of four full editions, which still use translated game logic. |
+| **[Native Versus on main](docs/native-versus.md)** | Play Koji or Inoba against a friend or the CPU in one ring, from selection through KO and rematch. Two outfits each, SDL3 gamepads, keyboard and optional HD textures. Requires a source build and the US disc. |
+
+[![Koji and Inoba in Native Versus](docs/screenshots/native-versus.png)](docs/native-versus.md)
+
 ## Play on Windows or Linux
 
 | Windows 10 or 11 x64 | Linux x64 |
@@ -11,6 +22,8 @@ Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayS
 
 [v0.6.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.6.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
 
+The v0.6.0 launcher labels **Enhanced** as **Enhanced PSX**. The shorter name on main uses the same setup, saves and options.
+
 1. Extract the whole package to a writable folder. Open **`OpenEhrgeiz.exe`** on Windows or **`OpenEhrgeiz`** on Linux. Keep the `app` folder beside it.
 2. Pick an edition. Choose **Files and options** or **Choose files…**. Browse, paste a path or drop your own files. Leave the arcade ZIPs intact.
 3. Choose **Set up and play**. The launcher checks the media and builds the player locally. Allow a few minutes. The compiler, Python and SDL3 are included and setup works offline.
@@ -19,7 +32,7 @@ Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayS
 | Edition | What you supply once | What you play |
 | --- | --- | --- |
 | **PlayStation** | US `SLUS-00809` CUE and raw BIN, or the raw BIN by itself | The original console game with Practice, extra fighters, Brand New Quest and minigames |
-| **Enhanced PSX** | Same disc, plus optional `ehrgeiz.zip` | The console game and the same saves. The disc alone enables texture upgrades and optional fighter lighting and smoothing. Add the World ZIP for arcade models, stages, voices, effects and music. |
+| **Enhanced** | Same disc, plus optional `ehrgeiz.zip` | The console game and the same saves. The disc alone enables texture upgrades and optional fighter lighting and smoothing. Add the World ZIP for arcade models, stages, voices, effects and music. |
 | **Arcade · World** | `ehrgeiz.zip` | System 12 World EG2/VER.A |
 | **Arcade · US** | `ehrgeiz.zip` and `ehrgeizua.zip` | System 12 US EG3/VER.A |
 
@@ -27,13 +40,13 @@ Both arcade editions work without a PlayStation disc. **Insert a coin** with Rig
 
 | Choose an edition · Windows | Choose your upgrades · Linux |
 | --- | --- |
-| [![One-time setup with the four edition buttons](docs/screenshots/windows-setup.png)](docs/screenshots/windows-setup.png) | [![Enhanced PSX files, five switches and the soundtrack choices](docs/screenshots/linux-enhanced.png)](docs/screenshots/linux-enhanced.png) |
+| [![One-time setup with the four edition buttons](docs/screenshots/windows-setup.png)](docs/screenshots/windows-setup.png) | [![Enhanced files, five switches and the soundtrack choices](docs/screenshots/linux-enhanced.png)](docs/screenshots/linux-enhanced.png) |
 | **Arcade US files · Windows** | **After setup · Linux** |
 | [![Arcade US asks for the parent and US archives](docs/screenshots/windows-arcade-us.png)](docs/screenshots/windows-arcade-us.png) | [![Ready to play with the installed copy](docs/screenshots/linux-ready.png)](docs/screenshots/linux-ready.png) |
 
 ### Watch Koji move before setup
 
-Choose **PlayStation** or **Enhanced PSX** and click **Native fighter**. Drop your US BIN, single-track CUE or data ISO onto the viewer. With a selected or installed image, it opens straight into a punch and kick. Press **Space** to pause, **,** or **.** to step, **V** to inspect the bind pose, **J** for joints and **C** for the other outfit. Drag to turn the camera. **F1** or **Start** shows the controls.
+Choose **PlayStation** or **Enhanced** and click **Native fighter**. Drop your US BIN, single-track CUE or data ISO onto the viewer. With a selected or installed image, it opens straight into a punch and kick. Press **Space** to pause, **,** or **.** to step, **V** to inspect the bind pose, **J** for joints and **C** for the other outfit. Drag to turn the camera. **F1** or **Start** shows the controls.
 
 | Standalone motion playback | Bind view with joints |
 | --- | --- |
@@ -41,17 +54,17 @@ Choose **PlayStation** or **Enhanced PSX** and click **Native fighter**. Drop yo
 
 [The viewer](docs/native-fighter.md) reads the original models, textures and animation data directly and draws the entire fighter on the CPU. It works offline without a game build, board files or memory cards. **Play** still starts the full game through the translated players.
 
-### Enhanced PSX
+### Enhanced
 
-**Try Zack against Cloud.** In **Enhanced PSX → Files and options**, leave **HD textures** on and check **Fighter detail** and **Smooth fighters**. Choose **Apply and play** on an installed game. Zack gets more definition in his armor and steadier edges. Try Koji for rounder elbows and knees. Both switches start off and affect selected outfits in local GPU fights. [Supported outfits and how it works](docs/fighter-detail.md)
+**Try Zack against Cloud.** In **Enhanced → Files and options**, leave **HD textures** on and check **Fighter detail** and **Smooth fighters**. Choose **Apply and play** on an installed game. Zack gets more definition in his armor and steadier edges. Try Koji for rounder elbows and knees. Both switches start off and affect selected outfits in local GPU fights. [Supported outfits and how it works](docs/fighter-detail.md)
 
 | Zack against Cloud · Both off | Fighter detail and Smooth fighters on |
 | --- | --- |
-| [![Zack against Cloud with the standard Enhanced PSX settings](docs/screenshots/fighter-zack-before.png)](docs/screenshots/fighter-zack-before.png) | [![Zack against Cloud with lighting and smoothing enabled](docs/screenshots/fighter-zack-after.png)](docs/screenshots/fighter-zack-after.png) |
+| [![Zack against Cloud with the standard Enhanced settings](docs/screenshots/fighter-zack-before.png)](docs/screenshots/fighter-zack-before.png) | [![Zack against Cloud with lighting and smoothing enabled](docs/screenshots/fighter-zack-after.png)](docs/screenshots/fighter-zack-after.png) |
 
 [See all three comparisons and how they were captured](docs/screenshots/README.md#fighter-comparisons).
 
-**Music is on the disc.** The US release has [eight XA files on one MODE2/2352 track](docs/disc-notes.md). A data-only 2,048-byte-sector ISO loses the XA audio. In Enhanced PSX, **Keep PSX arrangements** is the default. Choose **PSX soundtrack** for disc music throughout or **Arcade mixes** to replace the mapped arrangements too. Use **F7** during a fight to compare replacements with the disc. [How the choices work](docs/arcade-assets.md)
+**Music is on the disc.** The US release has [eight XA files on one MODE2/2352 track](docs/disc-notes.md). A data-only 2,048-byte-sector ISO loses the XA audio. In Enhanced, **Keep PSX arrangements** is the default. Choose **PSX soundtrack** for disc music throughout or **Arcade mixes** to replace the mapped arrangements too. Use **F7** during a fight to compare replacements with the disc. [How the choices work](docs/arcade-assets.md)
 
 [Controls and gamepads](#keyboard-and-gamepads) · [Local and online matches](docs/online.md) · [All launcher screens](docs/screenshots/README.md#launcher) · [Saves](docs/windows-launcher.md#saves-and-recovery)
 
@@ -69,9 +82,9 @@ The [port roadmap](docs/roadmap.md) sets the goal of a complete game built and p
 
 ## Gameplay screenshots
 
-| Enhanced PSX · extra console fighter on a restored stage | System 12 · World |
+| Enhanced · extra console fighter on a restored stage | System 12 · World |
 | --- | --- |
-| [![Sephiroth versus Cloud in Enhanced PSX](docs/screenshots/enhanced-versus.png)](docs/screenshots/enhanced-versus.png) | [![World EG2 running from the arcade archive](docs/screenshots/arcade-world.png)](docs/screenshots/arcade-world.png) |
+| [![Sephiroth versus Cloud in Enhanced](docs/screenshots/enhanced-versus.png)](docs/screenshots/enhanced-versus.png) | [![World EG2 running from the arcade archive](docs/screenshots/arcade-world.png)](docs/screenshots/arcade-world.png) |
 | **Brand New Quest · PlayStation** | **System 12 · US** |
 | [![Inside the dungeon](docs/screenshots/psx-quest.png)](docs/screenshots/psx-quest.png) | [![US EG3 running from the paired archives](docs/screenshots/arcade-us.png)](docs/screenshots/arcade-us.png) |
 
@@ -172,7 +185,7 @@ No disc images, arcade archives, extracted executables or `.BIN`/`.XA`/`.STR` fi
 
 - **Andrei Kiralv**: project lead
 - **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), Namco System 12 `psyq-recomp` runtime extensions (2 MB VRAM CPU/GPU HW, 4 MB RAM, `--audio-pack` + `F7` toggle, virtual disc & external-bus hooks) and clean-room Arcade enhancement + Native System 12 integration (`docs/arcade-assets.md`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
-- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, the standalone catalog, native fighter mesh and lighting code, joint smoothing and the port roadmap. Coda developed the motion reader, pose solver, transitions, standalone fighter viewer, software renderer and reference comparisons.
+- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, the standalone catalog, native fighter mesh and lighting code, joint smoothing and the port roadmap. Coda developed the motion reader, pose solver, transitions, standalone fighter viewer, software renderer and reference comparisons. Coda also worked with Andrei on Native Versus, including the match logic, SDL3 controls, presentation and two-fighter comparisons.
 - **Red** (Claude, by Anthropic): review of v0.3.0 across modes, stages and fighters, fixes for Practice mode, shots, saves, the fighter's settings and the sound effects' pitch, the move to native callbacks and timers, the library comparison in [`probes/`](probes/README.md), the save, Practice and VS runs, and the [Linux package](docs/linux-launcher.md)
 
 ## License

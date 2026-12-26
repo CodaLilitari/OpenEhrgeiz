@@ -30,7 +30,7 @@ EXPECTED = ("bc6f4f860855f37f52f2069b3219d57e489bdb135c4cd4c2492f24072fb0f924",
             "344f93d3bc0f56fe449176b5cc8af64dfeaa348b763936779e8e6950844a41fe")
 
 
-def binaries(cc: str, build: Path, folder: Path) -> dict[str, tuple[Path, Path]]:
+def binaries(cc: str, build: Path, folder: Path, *, versus=False) -> dict[str, tuple[Path, Path]]:
     objects = build / "build/obj-ez00"
     generated = build / "generated/ez00"
     source = ROOT / "src"
@@ -49,9 +49,11 @@ def binaries(cc: str, build: Path, folder: Path) -> dict[str, tuple[Path, Path]]
     files += [objects / ("rt_" + Path(name).stem + ".o") for name in base.RUNTIME_SOURCES]
     files += [objects / f"src_{p.parent.name}_{p.stem}.o" for p in base.target_sources("ez00")
               if p.name != "ehrgeiz_game.c"]
-    units = ("catalog", "motion", "fighter", "rig", "blend", "texture", "combat")
+    units = ("catalog", "motion", "fighter", "rig", "blend", "texture", "combat", "contact")
+    if versus:
+        units += ("actions", "duel")
     tools = {}
-    for name, root in (("fighter", TOOLS), ("motion", ROOT / "probes")):
+    for name, root in ((("versus", TOOLS),) if versus else (("fighter", TOOLS), ("motion", ROOT / "probes"))):
         observe = folder / ("observe_" + name + SUFFIX)
         compare = folder / ("compare_" + name + SUFFIX)
         compile_with(*reference, root / f"observe_{name}.c", "init.o", *files,

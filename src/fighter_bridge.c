@@ -365,7 +365,7 @@ void ehr_fighter_init(int us_fighter) {
         return;
     }
     if (!path || !*path || !(cast = calloc(1, sizeof *cast)) || !load_models(path)) {
-        fprintf(stderr, "[fighters] missing or invalid fighter_pack, rebuild Enhanced PSX\n");
+        fprintf(stderr, "[fighters] missing or invalid fighter_pack, rebuild Enhanced\n");
         psx_game_option_reject(path ? "fighter_pack" : "fighter_style");
         release_models();
         return;

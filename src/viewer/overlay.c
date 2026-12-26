@@ -5,25 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/.+-:<>[]";
-static const uint8_t glyphs[][7] = {
-    {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{15,16,16,16,16,16,15},
-    {30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},
-    {15,16,16,23,17,17,15},{17,17,17,31,17,17,17},{14,4,4,4,4,4,14},
-    {7,2,2,2,2,18,12},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},
-    {17,27,21,21,17,17,17},{17,25,25,21,19,19,17},{14,17,17,17,17,17,14},
-    {30,17,17,30,16,16,16},{14,17,17,17,21,18,13},{30,17,17,30,20,18,17},
-    {15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},
-    {17,17,17,17,17,10,4},{17,17,17,21,21,21,10},{17,17,10,4,10,17,17},
-    {17,17,10,4,4,4,4},{31,1,2,4,8,16,31},
-    {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{30,1,1,14,16,16,31},
-    {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
-    {14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},
-    {14,17,17,15,1,1,14},{1,1,2,4,8,16,16},{0,0,0,0,0,12,12},
-    {0,4,4,31,4,4,0},{0,0,0,31,0,0,0},{0,12,12,0,12,12,0},
-    {2,4,8,16,8,4,2},{8,4,2,1,2,4,8},{14,8,8,8,8,8,14},{14,2,2,2,2,2,14}
-};
-_Static_assert(sizeof glyphs / sizeof glyphs[0] == sizeof chars - 1, "font mismatch");
+#include "font.h"
 
 typedef struct canvas { uint32_t *data; int width, height; } canvas;
 static const uint32_t ivory = 0xfffff4e3, amber = 0xffffa254, muted = 0xffb8c2d2;
@@ -171,7 +153,7 @@ static void centered(canvas a, int y, int size, const char *s, uint32_t color) {
 
 /* First use on a machine without the US install. The floor rings and type
  * use the same palette as the playback view. */
-void start_screen(uint32_t *pixels, const char *error, int hover) {
+void start_screen(uint32_t *pixels, const char *error, int hover, int versus) {
     canvas a = {pixels, START_WIDTH, START_HEIGHT};
     for (int y = 0; y < a.height; ++y) {
         for (int x = 0; x < a.width; ++x) {
@@ -185,17 +167,25 @@ void start_screen(uint32_t *pixels, const char *error, int hover) {
         }
     }
     box(a, 48, 38, 6, 14, amber);
-    label(a, 64, 38, 2, "OPEN EHRGEIZ  /  NATIVE FIGHTER", ivory);
+    label(a, 64, 38, 2, versus ? "OPEN EHRGEIZ  /  NATIVE VERSUS" : "OPEN EHRGEIZ  /  NATIVE FIGHTER", ivory);
     right(a, 912, 38, 2, "SLUS-00809", aqua);
-    print(a, 217, 112, 8, "KOJI MASUDA", ink, 1);
-    print(a, 215, 106, 8, "KOJI", ivory, 1);
-    print(a, 455, 106, 8, "MASUDA", amber, 1);
+    if (versus) {
+        print(a, 168, 112, 8, "NATIVE VERSUS", ink, 1);
+        print(a, 166, 106, 8, "NATIVE", ivory, 1);
+        print(a, 502, 106, 8, "VERSUS", amber, 1);
+    } else {
+        print(a, 217, 112, 8, "KOJI MASUDA", ink, 1);
+        print(a, 215, 106, 8, "KOJI", ivory, 1);
+        print(a, 455, 106, 8, "MASUDA", amber, 1);
+    }
     centered(a, 214, 3, "DROP YOUR US PLAYSTATION IMAGE HERE", ivory);
     centered(a, 254, 2, "RAW BIN    /    SINGLE TRACK CUE + BIN    /    DATA ISO", muted);
     box(a, 312, 306, 336, 58, hover ? ivory : amber);
     print(a, 347, 328, 2, "CHOOSE IMAGE   [ENTER]", ink, 0);
     if (error) centered(a, 392, 2, error, amber);
-    else centered(a, 392, 2, "THE VIEWER READS YOUR IMAGE IN PLACE", aqua);
-    label(a, 48, 488, 2, "PRESS F1 DURING PLAYBACK FOR CONTROLS", muted);
+    else centered(a, 392, 2, versus ? "REMEMBERS THE PATH. READS YOUR IMAGE IN PLACE." :
+                                    "THE VIEWER READS YOUR IMAGE IN PLACE", aqua);
+    label(a, 48, 488, 2, versus ? "PRESS F1 DURING A MATCH FOR CONTROLS" :
+                                  "PRESS F1 DURING PLAYBACK FOR CONTROLS", muted);
     right(a, 912, 488, 2, "ESC  CLOSE", ivory);
 }

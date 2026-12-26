@@ -1,4 +1,4 @@
-"""Build the optional Enhanced PSX fighter pack from the player's verified US data.
+"""Build the optional Enhanced fighter pack from the player's verified US data.
 
 The ordinary HD pack remains independently selectable. The packaged launcher
 calls build() inside its staging directory. No third-party image library.

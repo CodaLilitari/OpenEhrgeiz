@@ -13,7 +13,11 @@
   "status": "released",
   "targets": ["Windows", "Linux"],
   "toolchain": "psyq-recomp",
-  "approach": "Static recompilation with native PSY-Q replacements and portable game asset decoders",
+  "approach": "Static recompilation with PSY-Q replacements, moving gameplay and rendering into standalone C with SDL3",
   "maintainers": [{ "name": "Andrei Kiralv", "link": "https://github.com/CodaLilitari" }],
-  "notes": "One-time Windows and Linux setup for the US disc, enhanced PlayStation and World or US System 12. Original media is required. Gameplay still uses translated code. See docs/roadmap.md for the standalone engine plan."
+  "links": [
+    { "label": "Native port roadmap", "url": "https://github.com/CodaLilitari/OpenEhrgeiz/blob/main/docs/roadmap.md" },
+    { "label": "Native Versus progress and checks", "url": "https://github.com/CodaLilitari/OpenEhrgeiz/blob/main/docs/native-versus.md" }
+  ],
+  "notes": "v0.6.0 has one-time setup for PlayStation, Enhanced and the World and US System 12 editions. These full games use translated logic. On main, Native Versus runs Koji and Inoba in one ring without translated code. Original media required."
 }

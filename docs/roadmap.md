@@ -18,12 +18,12 @@ Next, map how a confirmed character choice becomes fighter, costume and stage re
 
 ## 2. Replace one system at a time
 
-| System | Evidence in v0.6.0 | Next acceptance check |
+| System | Evidence through main | Next acceptance check |
 | --- | --- | --- |
 | Game data | [Portable directory and PACK views](../src/engine/catalog.h), [DF0B](../src/engine/texture.h), [LZSS](../src/engine/archive.h) and [local geometry index](../src/engine/allbin.h) | Resolve a complete scene from IDs on disc and board media. Match member boundaries, palette and texture data before drawing. |
 | Menu, settings and saves | [Launcher handoffs](../launcher/setup_game.py) preserve the title settings and local cards | Replace the menu state transfer with a typed settings model. Round-trip each card in a copy and compare after reopening in the reference. |
-| Fighter rendering | [Mesh reader](../src/engine/fighter.h) and [pose processing](../src/engine/pose.h) drive [optional GPU enhancements](fighter-detail.md) during local console fights. The [native viewer](native-fighter.md) solves and draws both Koji costumes from the disc | Extend the [standalone Koji viewer](native-fighter.md) to a second fighter with a different rig. Match both fighters in one camera, including their positions through contact. |
-| Fighter | [Scripted matches](../runs/online-p1.txt) and the [offline controller](../launcher/agent.json) provide repeatable inputs | Compare spawn, facing, input buffers, move transitions, collision and hit response frame by frame. Extend through round and score rules. |
+| Fighter rendering | [Native Versus](native-versus.md) draws two independent rigs and [The Ring](../src/engine/ring.c). The [viewer](native-fighter.md) still supports pose inspection. | Resolve the remaining look and torso differences. Check more rigs, costume parts and camera behavior against the reference. |
+| Fighter | [Eight input cases](../tools/check_versus.py) compare both fighters through movement, attacks, contact and two KOs. The [native game](../src/versus/play.c) handles scores and rematches. | Check specials and throws. Extend the reference comparisons through round transitions, score and rematch. |
 | Quest and minigames | Native textures already run in each of these programs | Compare dungeon movement, rooms, drops, inventory, persistence and each minigame's score and return path separately. |
 | Arcade | [Board services](../src/arcade/s12_glue.c) and [sound](../src/arcade/c352_quattro.c) bridge two revisions | Move credit, service, selection and game rules out of the board address space. Check both regions and two-player joins. |
 
@@ -37,10 +37,10 @@ The [agent interface](windows-launcher.md) should eventually drive the native ga
 
 ## 4. Run without translated code
 
-The [standalone catalog check](native-port.md#standalone-catalog) is the first executable in this stage. It reads real local media and decodes data. The [native fighter viewer](native-fighter.md) adds the first independent 3D scene. It reads one fighter from disc, solves motion and draws the textured result with its own camera. It has no opponent, stage data or match rules yet.
+The [standalone catalog check](native-port.md#standalone-catalog) reads local media. The [native fighter viewer](native-fighter.md) added the first independent 3D scene in v0.6.0. On main, [Native Versus](native-versus.md) now plays a local match without the toolkit, including both fighters, stage, input, collision, timer and rematch. The four complete editions still require translation.
 
-1. Load a stage and the two selected fighters directly from those catalogs. Draw the scene using the engine's own geometry, animation and camera data.
-2. Play one deterministic round from character select through KO and rematch. Verify the same input trace with the reference. Then expand to all matchups, stages and rules.
+1. **Working for one ring and four outfit choices.** Load the stage and both selected fighters directly from disc and render the scene with the engine's own camera.
+2. **In progress.** The [comparison](native-versus.md#compare-against-the-us-player) reaches KO for two cases. Extend it through rematch, then expand to all matchups, stages and rules.
 3. Run the full menus and progression, Quest, saves, movies, both minigames and both arcade revisions. Retest local and online play across Windows and Linux.
 4. Build and test a clean distribution without the translator, generated game code, guest state or per-user compiler. Setup must still validate original media, preserve saves and make a repeat launch work offline. Keep the comparison builds available separately for developers.
 

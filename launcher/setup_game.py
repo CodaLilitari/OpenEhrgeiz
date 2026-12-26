@@ -359,7 +359,7 @@ def parse_args(argv):
     if args.edition in edition_setup.NATIVE and (args.disc or args.verify_reference):
         parser.error("Use --disc or --verify-reference with the PlayStation editions.")
     if args.edition == "psx" and (args.arcade_zip or args.clone_zip):
-        parser.error("Select Enhanced PlayStation or Native Arcade to import arcade archives.")
+        parser.error("Select Enhanced, Arcade World or Arcade US to import arcade archives.")
     if args.edition != "enhanced" and (args.fighter_detail or args.smooth_fighters):
         parser.error("Fighter detail and smoothing require --edition enhanced.")
     if args.mode != "solo" and (args.host or args.join or args.relay):

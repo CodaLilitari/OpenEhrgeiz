@@ -1,5 +1,6 @@
 /* Standalone native fighter viewer. Copyright 2026 Andrei Kiralv. See NOTICE. */
 #include "viewer.h"
+#include "versus/play.h"
 #include <errno.h>
 #include <math.h>
 #include <stdlib.h>
@@ -14,6 +15,7 @@
 
 static void usage(void) {
     puts("OpenEhrgeiz native fighter viewer\n"
+         "       ehrgeiz-fighter --versus [--help]  Native local matches and controls\n"
          "Usage: ehrgeiz-fighter [--disc] US-disc.bin [options]\n"
          "Use a US BIN, single-track CUE or data ISO. Omit for the installed US disc.\n"
          "  --sequence       Loop idle, punch and kick (default unless --clip or --bank)\n"
@@ -202,6 +204,7 @@ static int pictures(viewer *v, const options *op) {
 }
 
 int viewer_command(int argc, char **argv) {
+    if (argc > 1 && !strcmp(argv[1],"--versus")) return versus_command(argc-1,argv+1);
     options op;
     int result = parse(argc, argv, &op);
     if (result <= 0) {
@@ -211,7 +214,7 @@ int viewer_command(int argc, char **argv) {
     viewer_disc *d = viewer_open_image(op.disc);
 #ifdef EHR_WINDOW
     if (!d && !op.disc && !op.check && !op.shot && !op.stream && !op.frames) {
-        if (!viewer_choose(&d)) return 1;
+        if (!viewer_choose(&d,NULL)) return 1;
         if (!d) return 0; /* cancelled */
     }
 #endif

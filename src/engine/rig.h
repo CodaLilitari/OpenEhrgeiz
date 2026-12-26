@@ -40,7 +40,11 @@ typedef struct ehr_skeleton {
     ehr_joint bone[EHR_BONES]; /* command -3 indices, in world space */
 } ehr_skeleton;
 
-/* Combat body layout used by Koji. Supply the same data slice as for
+typedef struct ehr_tracking {
+    int16_t cosine, sine;
+} ehr_tracking;
+
+/* Combat body layout used by Koji and Inoba. Supply the same data slice as for
  * ehr_motion_read_tables and the decompressed body and PACK member 4. */
 int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig *out);
 
@@ -49,6 +53,10 @@ int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig 
 int ehr_rig_place(const ehr_sample *sample, const ehr_actor *actor, ehr_targets *out);
 int ehr_rig_solve(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,
                   ehr_skeleton *out);
+/* While locked, the head reuses the last nonzero tracking rotation even
+ * when the torso returns to zero. Initialize to {4095, 0} for a new bout. */
+int ehr_rig_track(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,
+                  ehr_tracking *cache, ehr_skeleton *out);
 int ehr_rig_pose(const ehr_rig *rig, const ehr_sample *sample, const ehr_actor *actor,
                  ehr_skeleton *out);
 

@@ -1,19 +1,32 @@
-/* Transition rules observed in Koji's standing punch and kick.
+/* World target interpolation and local recovery in combat.
  * Copyright 2026 Andrei Kiralv. See docs/native-fighter.md and NOTICE. */
 #include "blend.h"
 #include "numeric.h"
 #include <stdlib.h>
 
-/* The negative correction is in addition to rounding the shift down. */
-static int step(int delta, unsigned shift) {
-    return (int)ehr_down(delta, shift) - (delta < 0);
+/* The game approximates division by the duration with two arithmetic
+ * shifts. Rounding them separately matters even for powers of two. */
+static int step(int delta, unsigned duration) {
+    static const unsigned char shifts[16][2] = {
+        {0,31}, {1,31}, {2,3}, {2,31}, {3,4}, {3,5}, {3,6}, {3,31},
+        {4,5}, {4,5}, {4,6}, {4,6}, {4,6}, {4,7}, {4,8}, {4,31}
+    };
+    const unsigned char *s = shifts[duration - 1];
+    return (int)(ehr_down(delta, s[0]) + ehr_down(delta, s[1]));
 }
 
 static int wrap(int a) { return (int)((unsigned)(a + 2048) & 4095) - 2048; }
 
 /* Two sets of Euler angles can describe the same orientation. Select the
  * representation that moves least, then divide each shortest arc. */
-static void rotation(const int16_t *a, const int16_t *b, unsigned shift, int16_t *out) {
+static void rotation(const int16_t *a, const int16_t *b, unsigned duration, unsigned joint,
+                     int16_t *out) {
+    /* When a foot changes stance, turning it more than a quarter revolution
+     * around the middle axis would take the ankle through the floor. */
+    if ((joint == 3 || joint == 5) && abs(ehr_s16(a[1] - b[1])) > 1024) {
+        out[0] = out[1] = out[2] = 0;
+        return;
+    }
     int direct[3], alternate[3], cost = 0;
     for (unsigned i = 0; i < 3; ++i) {
         direct[i] = wrap(a[i] - b[i]);
@@ -21,22 +34,31 @@ static void rotation(const int16_t *a, const int16_t *b, unsigned shift, int16_t
         cost += abs(direct[i]) - abs(alternate[i]);
     }
     for (unsigned i = 0; i < 3; ++i)
-        out[i] = (int16_t)step(cost > 0 ? alternate[i] : direct[i], shift);
+        out[i] = (int16_t)step(cost > 0 ? alternate[i] : direct[i], duration);
 }
 
 void ehr_recover(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
                  ehr_sample *sample) {
-    if (!end || !idle || !sample || !ticks_left || ticks_left >= 8) return;
-    int factor = 8 - (int)ticks_left;
+    ehr_blend_recover(end, idle, ticks_left, 8, 0, sample);
+}
+
+void ehr_blend_recover(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
+                       unsigned duration, int anchor, ehr_sample *sample) {
+    if (!end || !idle || !sample || !ticks_left || ticks_left >= duration ||
+        duration > 16 || anchor < -1 || anchor >= 6) return;
+    int factor = (int)(duration - ticks_left);
     for (unsigned i = 0; i < 18; ++i) {
         int delta = idle->channel[i] - end->channel[i];
-        if (i % 3 != 1) delta -= idle->channel[i%3] - end->channel[i%3];
-        sample->channel[i] = ehr_s16(sample->channel[i] + factor*step(delta, 3));
+        if (anchor >= 0 && i % 3 != 1) {
+            unsigned j = (unsigned)anchor*3 + i%3;
+            delta -= idle->channel[j] - end->channel[j];
+        }
+        sample->channel[i] = ehr_s16(sample->channel[i] + factor*step(delta, duration));
     }
     /* The base orientation stays with the moving actor. */
     for (unsigned i = 21; i < EHR_CHANNELS; i += 3) {
         int16_t angle[3];
-        rotation(idle->channel + i, end->channel + i, 3, angle);
+        rotation(idle->channel + i, end->channel + i, duration, (i - 18)/3, angle);
         for (unsigned j = 0; j < 3; ++j)
             sample->channel[i+j] = ehr_s16(sample->channel[i+j] + factor*angle[j]);
     }
@@ -48,22 +70,38 @@ static int valid(ehr_vec v) {
 }
 
 int ehr_transition_begin(const ehr_targets *from, const ehr_targets *to, ehr_transition *out) {
-    if (!from || !to || !out) return 0;
+    return ehr_blend_begin(from, to, 4, -1, out);
+}
+
+int ehr_blend_begin(const ehr_targets *from, const ehr_targets *to, unsigned duration,
+                    int anchor, ehr_transition *out) {
+    if (!from || !to || !out || !duration || duration > 16 || anchor < -1 || anchor >= 6) return 0;
+    int x = 0, z = 0;
+    if (anchor >= 0) {
+        ehr_vec a = from->point[anchor], b = to->point[anchor];
+        if (!valid(a) || !valid(b)) return 0;
+        x = a.x - b.x;
+        z = a.z - b.z;
+    }
+    out->duration = duration;
     for (unsigned i = 0; i < 6; ++i) {
         ehr_vec a = from->point[i], b = to->point[i];
         if (!valid(a) || !valid(b)) return 0;
-        ehr_vec d = {step(a.x - b.x, 2), step(a.y - b.y, 2), step(a.z - b.z, 2)};
+        ehr_vec d = {step(a.x - b.x - x, duration), step(a.y - b.y, duration),
+                     step(a.z - b.z - z, duration)};
         out->step[i] = d;
         out->initial[i] = (ehr_vec){a.x - d.x, a.y - d.y, a.z - d.z};
     }
-    for (unsigned i = 0; i < EHR_CHANNELS - 18; i += 3)
-        rotation(from->rotation + i, to->rotation + i, 2, out->rotation + i);
+    out->rotation[0] = out->rotation[1] = out->rotation[2] = 0;
+    for (unsigned i = 3; i < EHR_CHANNELS - 18; i += 3)
+        rotation(from->rotation + i, to->rotation + i, duration, i/3, out->rotation + i);
     return 1;
 }
 
 void ehr_transition_apply(const ehr_transition *change, unsigned tick, ehr_targets *targets) {
-    if (!change || !targets || tick >= 3) return;
-    int factor = 3 - (int)tick;
+    if (!change || !targets || change->duration > 16 || change->duration <= 1 ||
+        tick >= change->duration - 1) return;
+    int factor = (int)(change->duration - 1 - tick);
     for (unsigned i = 0; i < 6; ++i) {
         ehr_vec p = targets->point[i], d = change->step[i];
         targets->point[i] = tick ? (ehr_vec){p.x + factor*d.x, p.y + factor*d.y, p.z + factor*d.z}

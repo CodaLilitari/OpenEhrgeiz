@@ -1,0 +1,38 @@
+/* Combat actions and timing, read from ALLBIN. See docs/native-versus.md.
+ * Copyright 2026 Andrei Kiralv. See NOTICE. */
+#ifndef EHR_ACTIONS_H
+#define EHR_ACTIONS_H
+
+#include "motion.h"
+
+enum {
+    EHR_BASE_STANCE = 0, EHR_RISE = 2, EHR_STAND_UP = 5, EHR_CROUCH = 14,
+    EHR_JUMP = 45, EHR_READY = 49, EHR_BLOCK = 51, EHR_TURN = 63,
+    EHR_START_RUN = 147, EHR_RUN = 155,
+    EHR_PUNCH = 226, EHR_KICK = 228, EHR_SPECIAL = 294
+};
+
+typedef struct ehr_actions {
+    ehr_motion_bank motion;
+    ehr_bytes slots, commands;
+} ehr_actions;
+
+typedef struct ehr_action {
+    unsigned id;
+    ehr_clip clip;
+    ehr_sample first, last;
+    ehr_bytes commands;
+    unsigned start, finish, recovery, level, damage, group;
+} ehr_action;
+
+/* The table views borrow the catalog. The per-fighter bank and the shared
+ * bank use the same command format. The latter has no character slots. */
+int ehr_actions_open(const ehr_catalog *assets, unsigned record, ehr_actions *out);
+unsigned ehr_action_slot(const ehr_actions *bank, unsigned index);
+/* Check the button branch records in an attack's command list. */
+unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button);
+/* Action-specific mask for physical separation. Attack volumes are independent. */
+unsigned ehr_action_ignore(const ehr_action *action, unsigned time);
+int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *character,
+                    const ehr_actions *shared, unsigned id, ehr_action *out);
+#endif

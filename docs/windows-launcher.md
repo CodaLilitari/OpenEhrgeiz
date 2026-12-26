@@ -8,15 +8,15 @@ Use Windows 10 or 11 x64 with .NET Framework 4.8. The launcher is unsigned. The 
 
 ## Upgrading
 
-Close the old game and back up your [two memory cards](#saves-and-recovery). Choose **Check now** in the old launcher or extract the new ZIP into its own folder. Keep the existing local data directory. The new package can rebuild from your installed disc and reads the older keyboard, player and update preferences. If you used v0.5.0, the launcher also keeps your **Fighter detail** and **Smooth fighters** settings. You can then add a World ZIP in **Enhanced PSX** without selecting your disc again.
+Close the old game and back up your [two memory cards](#saves-and-recovery). Choose **Check now** in the old launcher or extract the new ZIP into its own folder. Keep the existing local data directory. The new package can rebuild from your installed disc and reads the older keyboard, player and update preferences. If you used v0.5.0, the launcher also keeps your **Fighter detail** and **Smooth fighters** settings. You can then add a World ZIP in **Enhanced** without selecting your disc again.
 
 ### Coming from v0.3.0
 
-For profiles from v0.3.0, **Fighter detail** and **Smooth fighters** start off. The first Enhanced PSX setup rebuilds the local packs. v0.6.0 includes the [v0.3.1 fixes for Practice, shots, incomplete saves, online rules and sound pitch](handoff.md#faults-in-v030-fixed-in-v031). Both players should update before a match.
+For profiles from v0.3.0, **Fighter detail** and **Smooth fighters** start off. The first Enhanced setup rebuilds the local packs. v0.6.0 includes the [v0.3.1 fixes for Practice, shots, incomplete saves, online rules and sound pitch](handoff.md#faults-in-v030-fixed-in-v031). Both players should update before a match.
 
 ## Native fighter
 
-Select **PlayStation** or **Enhanced PSX** and choose **Native fighter** on the main screen, even before first setup. The viewer opens a selected image or installed US disc automatically. You can also choose or drop a US BIN, single-track CUE or 2,048-byte data ISO on the viewer. This viewer only reads the data it needs. For normal play, keep the full raw image with XA audio and movies.
+Select **PlayStation** or **Enhanced** and choose **Native fighter** on the main screen, even before first setup. The viewer opens a selected image or installed US disc automatically. You can also choose or drop a US BIN, single-track CUE or 2,048-byte data ISO on the viewer. This viewer only reads the data it needs. For normal play, keep the full raw image with XA audio and movies.
 
 Press **V** for bind view, **C** to change outfits, **J** for joints, **Space** to pause and **F1** or gamepad **Start** for controls. You can also run `app/engine/ehrgeiz-fighter.exe` directly. [Controls, frame export and how the native viewer works](native-fighter.md)
 
@@ -42,7 +42,7 @@ Press **V** for bind view, **C** to change outfits, **J** for joints, **Space** 
 | Edition | Local files |
 | --- | --- |
 | [PlayStation](screenshots/windows-psx.png) | The US disc below. Unpack a compressed disc backup first. |
-| [Enhanced PSX](screenshots/windows-enhanced.png) | Same disc. Add `ehrgeiz.zip` for arcade geometry, sound and texture sources. With only the disc, the texture builder uses higher-detail PlayStation data. |
+| [Enhanced](screenshots/windows-enhanced.png) | Same disc. Add `ehrgeiz.zip` for arcade geometry, sound and texture sources. With only the disc, the texture builder uses higher-detail PlayStation data. |
 | [Arcade · World](screenshots/windows-arcade.png) | `ehrgeiz.zip`, the EG2 parent set |
 | [Arcade · US](screenshots/windows-arcade-us.png) | `ehrgeiz.zip` plus `ehrgeizua.zip`, the two EG3 program files |
 
@@ -52,7 +52,7 @@ Keep both arcade ZIPs zipped. A World archive imported for any edition is availa
 | --- | --- |
 | [![Choose the disc, optional World ZIP and enhancements](screenshots/windows-enhanced.png)](screenshots/windows-enhanced.png) | [![Choose both arcade ZIPs](screenshots/windows-arcade-us.png)](screenshots/windows-arcade-us.png) |
 
-In **Enhanced PSX**, choose textures, geometry and voices/effects independently. **Keep PSX arrangements** retains the console arrangements alongside arcade replacements. **PSX soundtrack** plays disc music throughout. **Arcade mixes** replaces the mapped arrangements as well. **Apply options** returns to the main screen. Use **Apply and play** to start an installed edition with your changes.
+In **Enhanced**, choose textures, geometry and voices/effects independently. **Keep PSX arrangements** retains the console arrangements alongside arcade replacements. **PSX soundtrack** plays disc music throughout. **Arcade mixes** replaces the mapped arrangements as well. **Apply options** returns to the main screen. Use **Apply and play** to start an installed edition with your changes.
 
 ### Optional fighter improvements
 
@@ -94,7 +94,7 @@ In the PlayStation fighter, **P2 presses Start at character selection** to join.
 
 ### Online play
 
-Use the same release, a matching projection and a trusted network or relay. PlayStation and Enhanced PSX can pair. Both use original geometry online. Arcade World pairs with World, US with US. On each PC choose [**Online…**](screenshots/windows-online.png), enter the connection details, choose **Use connection**, then **Play**. Each person uses P1 keys or the first gamepad on their own PC. Online play leaves local memory cards disconnected.
+Use the same release, a matching projection and a trusted network or relay. PlayStation and Enhanced can pair. Both use original geometry online. Arcade World pairs with World, US with US. On each PC choose [**Online…**](screenshots/windows-online.png), enter the connection details, choose **Use connection**, then **Play**. Each person uses P1 keys or the first gamepad on their own PC. Online play leaves local memory cards disconnected.
 
 - For a direct game, one player selects **Direct host** and a UDP port (default `7845`). The other selects **Direct join** and enters the host address and port, for example `192.168.1.8:7845`.
 - Through an existing relay, choose **Relay host** and **Relay join**. Use the same server address and port (usually `7847`) and the same room number from 1 to 999999.
@@ -188,7 +188,7 @@ Use a single hold or a sequence such as `{"sequence":[{"frames":4,"p1":["start"]
 | `dungeon` | `rpg00` dungeon | 2,500 |
 | `beach` | `batflg00` Battle Beach | 1,100 |
 | `panel` | `batpnl00` Battle Panel | 1,100 |
-| `enhanced` | Enhanced PSX fight | 1,600 |
+| `enhanced` | Enhanced fight | 1,600 |
 | `arcade`, `arcade-us` | World or US board startup | 1 |
 | `arcade-fight`, `arcade-us-fight` | [World or US scripted fight](../runs/arcade-fight-1p.txt) | 2,580 |
 

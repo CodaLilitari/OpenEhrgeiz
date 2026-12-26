@@ -41,16 +41,19 @@ class WindowsPackage(unittest.TestCase):
         packaged.update(name for _, paths, _ in self.programs for name in paths)
         self.assertEqual(packaged, {p.relative_to(ROOT / "src").as_posix() for p in (ROOT / "src").rglob("*.c")})
 
-    def test_viewer_is_independent_of_game_and_runtime_objects(self):
+    def test_viewer_and_versus_are_independent_of_game_and_runtime_objects(self):
         (name, files, flag), = self.programs
         self.assertEqual((name, flag), ("ehrgeiz-fighter", "EHR_WINDOW"))
         self.assertIn("viewer/window.c", files)
         self.assertIn("engine/rig.c", files)
-        self.assertTrue(all(p.startswith(("engine/", "viewer/")) for p in files))
+        self.assertIn("versus/window.c", files)
+        self.assertIn("engine/duel.c", files)
+        self.assertTrue(all(p.startswith(("engine/", "viewer/", "versus/")) for p in files))
         for source in self.sources.values():
-            self.assertFalse(any(p.startswith("viewer/") for p in source))
+            self.assertFalse(any(p.startswith(("viewer/", "versus/")) for p in source))
             self.assertFalse({"engine/rig.c", "engine/blend.c", "engine/raster.c",
-                              "engine/motion.c", "engine/combat.c"}.intersection(source))
+                              "engine/motion.c", "engine/combat.c", "engine/contact.c",
+                              "engine/actions.c", "engine/duel.c", "engine/ring.c"}.intersection(source))
 
     def test_optional_fighter_support_is_in_both_setup_paths(self):
         self.assertIn("tools/build_fighter_detail.py", self.extras)

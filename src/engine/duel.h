@@ -1,0 +1,65 @@
+/* Fixed-tick, two-player fight. No UI, disc I/O or translated game logic.
+ * Copyright 2026 Andrei Kiralv. See NOTICE. */
+#ifndef EHR_DUEL_H
+#define EHR_DUEL_H
+
+#include "actions.h"
+#include "blend.h"
+#include "contact.h"
+#include "combat.h"
+
+enum {
+    EHR_LEFT = 1, EHR_RIGHT = 2, EHR_UP = 4, EHR_DOWN = 8,
+    EHR_HIGH = 16, EHR_LOW = 32, EHR_GUARD = 64, EHR_LEAP = 128,
+    EHR_POWER = 256, EHR_TICKS_PER_SECOND = 60, EHR_LIFE = 184
+};
+typedef enum ehr_state {
+    EHR_STANDING, EHR_RUNNING, EHR_BRAKING, EHR_STRIKING, EHR_BLOCKING,
+    EHR_DEFLECTING, EHR_REELING, EHR_RECOVERING, EHR_JUMPING,
+    EHR_FALLING, EHR_TURNING, EHR_VICTORY
+} ehr_state;
+
+typedef enum ehr_event {
+    EHR_NO_EVENT, EHR_SWING, EHR_DEFLECT, EHR_HIT, EHR_KO, EHR_TIME
+} ehr_event;
+
+typedef struct ehr_combatant {
+    const ehr_costume *costume;
+    ehr_actions actions;
+    ehr_action action;
+    ehr_sample idle;
+    ehr_actor actor;
+    ehr_tracking tracking;
+    ehr_targets targets;
+    ehr_skeleton pose;
+    ehr_transition transition;
+    ehr_vec post;      /* displacement applied for this presentation */
+    ehr_vec origin;    /* next tick starts here, after hit displacement */
+    ehr_vec pelvis;
+    unsigned stance, ready, weight, life, trail, meter;
+    unsigned tick, input, pressed, buffered, buffer_time;
+    unsigned next, recover, contact, impact, stun, repeat;
+    int lift, fraction, wall, grounded;
+    ehr_vec flight;
+    int direction, impulse_yaw, heading, run_yaw, turn_yaw;
+    ehr_state state;
+} ehr_combatant;
+
+typedef struct ehr_duel {
+    const ehr_motion_tables *tables;
+    ehr_actions common;
+    ehr_contact_table volumes;
+    ehr_collision collision;
+    ehr_combatant player[2];
+    ehr_vec eye;
+    unsigned clock, elapsed, finish, phase;
+    int winner; /* -1 while playing, 0 or 1 for winner, 2 for a draw */
+    ehr_event event[2];
+} ehr_duel;
+
+/* Allocate on the heap. The catalog's data, tables and costumes must stay
+ * valid. Use the same inputs for another round to reset all transient state. */
+int ehr_duel_start(ehr_duel *duel, const ehr_catalog *assets, ehr_bytes data,
+                   const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two);
+int ehr_duel_step(ehr_duel *duel, unsigned pad1, unsigned pad2);
+#endif

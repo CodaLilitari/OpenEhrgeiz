@@ -6,7 +6,7 @@ Watch Koji Masuda move, inspect his skeleton or step through a strike. Both of h
 
 ## Try it
 
-1. Extract the [Windows or Linux package](../README.md#play-on-windows-or-linux). Open **OpenEhrgeiz**, select **PlayStation** or **Enhanced PSX**, then choose **Native fighter**. You can also open `app/engine/ehrgeiz-fighter.exe` on Windows or `app/engine/ehrgeiz-fighter` on Linux.
+1. Extract the [Windows or Linux package](../README.md#play-on-windows-or-linux). Open **OpenEhrgeiz**, select **PlayStation** or **Enhanced**, then choose **Native fighter**. You can also open `app/engine/ehrgeiz-fighter.exe` on Windows or `app/engine/ehrgeiz-fighter` on Linux.
 2. If you selected an image in **Files and options**, choose **Back** then **Native fighter** to use it. Otherwise, if you have installed the US game, the viewer uses its local `game/disc.bin`. If the viewer asks for a disc, drop your **SLUS-00809 BIN or CUE** onto the window or choose the file. A single-track CUE must refer to a BIN in the same folder with track 01 at 00:00:00. You can also open the BIN directly. A 2,048-byte data ISO with the original sector layout also works for animation. Keep your raw MODE2/2352 image for music, movies and full game setup.
 3. The first loop shows an idle stance, a punch and a kick. Press **Space**, then drag the bottom timeline. **V** opens a neutral reference pose. Press **J** to see the joints and **C** to change outfits. Press **V** again to return to the same time and camera.
 

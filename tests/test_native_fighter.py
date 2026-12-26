@@ -42,6 +42,12 @@ class NativeFighter(unittest.TestCase):
                 return subprocess.run([cli, *args], cwd=root, capture_output=True, timeout=60)
 
             self.assertIn(b"--sequence", run("--help").stdout)
+            self.assertIn(b"Native Versus", run("--versus", "--help").stdout)
+            for args in (("--width", "1019"), ("--p1", "0"), ("--p2", "145"), ("--wins", "0"),
+                         ("--frames", "-2"), ("--frames", "90000"), ("--input", "missing"),
+                         ("--window",), ("--shot", "f", "--report", "f"), ("--check", "--frames", "5")):
+                with self.subTest(args=args):
+                    self.assertEqual(run("--versus", *args).returncode, 2)
             for args in (("--pitch", "nan"), ("--frames", "-4"), ("--width", "479"),
                          ("--sequence", "--clip", "2"), ("--bind", "--clip", "0"),
                          ("--bind", "--sequence"), ("--stream",), ("--check", "--shot", "pose.ppm")):
@@ -53,9 +59,14 @@ class NativeFighter(unittest.TestCase):
             bad.write_bytes(data)
             self.assertEqual(run(bad, "--shot", "pose.ppm").returncode, 1)
             self.assertFalse((root / "pose.ppm").exists())
+            self.assertEqual(run("--versus", bad, "--shot", "match.ppm").returncode, 1)
+            self.assertFalse((root / "match.ppm").exists())
             self.assertEqual(bad.read_bytes(), data)
             if media := os.environ.get("EHR_FIGHTER_DISC"):
                 image = Path(media).resolve(strict=True)
+                match = run("--versus", image, "--check")
+                self.assertEqual(match.returncode, 0, match.stderr)
+                self.assertIn(b"costume pairings", match.stdout)
                 result = run(image, "--check")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(b"3797 clips, 287031 ticks, 914580 keys, 757 external streams", result.stdout)

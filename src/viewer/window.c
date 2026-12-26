@@ -229,7 +229,7 @@ static int over_button(SDL_Renderer *r, float x, float y) {
            u >= 312 && u < 648 && v >= 306 && v < 364;
 }
 
-int viewer_choose(viewer_disc **result) {
+int viewer_choose(viewer_disc **result, char **picked_path) {
     static const SDL_DialogFileFilter filters[] = {{"US disc image", "bin;cue;iso"}, {"All files", "*"}};
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
@@ -241,7 +241,8 @@ int viewer_choose(viewer_disc **result) {
     *result = NULL;
     if (!pixels || !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) goto done;
     Uint32 picked = SDL_RegisterEvents(1);
-    if (!picked || !SDL_CreateWindowAndRenderer("OpenEhrgeiz  /  Native Fighter", START_WIDTH,
+    const char *title = picked_path ? "OpenEhrgeiz  /  Native Versus" : "OpenEhrgeiz  /  Native Fighter";
+    if (!picked || !SDL_CreateWindowAndRenderer(title, START_WIDTH,
                                                  START_HEIGHT, SDL_WINDOW_RESIZABLE, &window, &renderer))
         goto done;
     if (!SDL_SetRenderLogicalPresentation(renderer, START_WIDTH, START_HEIGHT,
@@ -252,7 +253,7 @@ int viewer_choose(viewer_disc **result) {
     pad = available();
     while (!*result) {
         if (redraw) {
-            start_screen(pixels, error, hover);
+            start_screen(pixels, error, hover, picked_path != NULL);
             if (!SDL_UpdateTexture(texture, NULL, pixels, START_WIDTH*4) || !SDL_RenderClear(renderer) ||
                 !SDL_RenderTexture(renderer, texture, NULL, NULL) || !SDL_RenderPresent(renderer)) goto done;
             redraw = 0;
@@ -278,6 +279,7 @@ int viewer_choose(viewer_disc **result) {
             pending = 0;
             if (path) {
                 *result = viewer_open_image(path);
+                if (*result && picked_path) *picked_path = SDL_strdup(path);
                 if (!*result) error = "CANNOT READ SLUS-00809. CHECK YOUR BIN, CUE OR ISO.";
             } else if (e.type == picked && e.user.code) {
                 error = "NO FILE PICKER. DROP A DISC IMAGE ON THIS WINDOW.";

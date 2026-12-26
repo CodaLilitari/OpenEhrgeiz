@@ -106,7 +106,7 @@ def ensure_native(setup, folder, parent, clone, version, args):
 
 
 def pack_kind(folder):
-    # EG3 changes program identification only. Enhanced PSX uses the parent's shared assets.
+    # EG3 changes program identification only. Enhanced uses the parent's shared assets.
     return "combined" if (folder / "media" / WORLD).is_file() else "console"
 
 
@@ -185,7 +185,7 @@ def agent_command(setup, folder, entry, version, cwd):
     cmd += setup.start_options(game, manifest, target, cwd)
     if edition == "enhanced":
         if not cache.valid(folder / "packs", pack_kind(folder), PACK_REVISION):
-            raise RuntimeError("Run Enhanced PlayStation setup first.")
+            raise RuntimeError("Run Enhanced setup first.")
         # The offline CPU agent has neither a GPU texture cache nor an audio sink.
         args = setup.parse_args(["--edition", "enhanced", "--no-textures", "--no-sfx", "--music", "psx"])
         cmd += enhanced_flags(folder, args)

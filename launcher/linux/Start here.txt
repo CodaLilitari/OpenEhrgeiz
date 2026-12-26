@@ -8,7 +8,7 @@ a path or drop your own files. Keep arcade archives zipped.
   PlayStation     US SLUS-00809 disc. Choose the CUE or the single raw
                   MODE2/2352 BIN. A raw image named .iso works too.
                   A data-only, 2048-byte ISO loses XA audio and movies.
-  Enhanced PSX    Same US disc. Add ehrgeiz.zip for arcade models, stages
+  Enhanced        Same US disc. Add ehrgeiz.zip for arcade models, stages
                   and sound. Without it you can use PSX texture upgrades.
   Arcade World    ehrgeiz.zip (EG2). No console disc required.
   Arcade US       ehrgeiz.zip plus ehrgeizua.zip (EG3).
@@ -18,14 +18,14 @@ The tools are bundled and setup works offline. Next time choose Play.
 Switch editions on the main screen. Each keeps its own files. Both
 PlayStation choices share your memory cards, Quest and minigames.
 
-To see Koji without building the game, choose PlayStation or Enhanced PSX
+To see Koji without building the game, choose PlayStation or Enhanced
 and click Native fighter. It reuses a selected or installed US image.
 You can also drop the BIN, single-track CUE or data ISO on the viewer.
 Press V for bind view, J for joints, C to change outfit or F1 / gamepad
 Start for controls. Space pauses the move.
 The viewer runs separately and leaves your game and cards alone.
 
-In Enhanced PSX, try Files and options. Fighter detail adds shading and
+In Enhanced, try Files and options. Fighter detail adds shading and
 uses new materials when HD textures is on. Smooth fighters stabilizes
 edges and rounds Koji's elbows and knees. Both start off, work with the
 disc alone and apply only to selected outfits in local GPU fights.
