@@ -66,7 +66,7 @@ vec ehr_light(const ehr_part *p, const ehr_pose *pose, unsigned face, unsigned v
     return (vec){k + rim*.66f + .011f*key*strength, k + rim*.85f, k + rim*1.36f - .010f*key*strength};
 }
 
-/* Only Koji's combat rig uses this mask. Keep the head, gloves, feet, waist and torso fixed. */
+/* Keep the head, gloves, feet, waist and torso fixed. */
 static float weight(unsigned bone) {
     switch (bone) {
     case 7: case 15: case 35: case 41: return .88f;
@@ -76,27 +76,39 @@ static float weight(unsigned bone) {
     }
 }
 
-static int connect(ehr_topology *t, unsigned a, unsigned b, unsigned c, unsigned *link) {
+static int adjacent(ehr_ring *r, unsigned b, int open) {
+    if (r->count == EHR_NEIGHBORS) {
+        r->weight = 0;
+        return open;
+    }
+    r->adjacent[r->count++] = b;
+    return 1;
+}
+
+static int connect(ehr_topology *t, unsigned a, unsigned b, unsigned c, unsigned *link, int open) {
     if (b < a) { unsigned tmp = a; a = b; b = tmp; }
-    if (a == b || c == a || c == b) return 0;
+    ehr_ring *r = &t->ring[a], *s = &t->ring[b];
+    if (a == b || c == a || c == b) {
+        if (!open) return 0;
+        r->weight = s->weight = 0;
+    }
     for (unsigned i = 0; i < t->count; ++i) {
         ehr_edge *e = &t->edge[i];
         if (e->a != a || e->b != b) continue;
-        if (e->d != EHR_VERTICES || e->c == c) return 0;
-        e->d = c;
+        if (e->d != EHR_VERTICES || e->c == c) {
+            if (!open) return 0;
+            r->weight = s->weight = 0;
+        } else e->d = c;
         *link = i;
         return 1;
     }
-    ehr_ring *r = &t->ring[a], *s = &t->ring[b];
-    if (r->count == EHR_NEIGHBORS || s->count == EHR_NEIGHBORS || t->count == EHR_EDGES) return 0;
-    r->adjacent[r->count++] = b;
-    s->adjacent[s->count++] = a;
+    if (t->count == EHR_EDGES || !adjacent(r,b,open) || !adjacent(s,a,open)) return 0;
     *link = t->count;
     t->edge[t->count++] = (ehr_edge){a, b, c, EHR_VERTICES};
     return 1;
 }
 
-int ehr_topology_build(const ehr_part *p, ehr_topology *t) {
+static int topology(const ehr_part *p, ehr_topology *t, int open) {
     if (!p || !t || !p->vertices || !p->triangles ||
         p->vertices > EHR_VERTICES || p->triangles > EHR_TRIANGLES) return 0;
     memset(t, 0, sizeof *t);
@@ -117,14 +129,25 @@ int ehr_topology_build(const ehr_part *p, ehr_topology *t) {
             v[j] = t->ring[p->face[i].index[j]].weld;
         }
         for (unsigned j = 0; j < 3; ++j)
-            if (!connect(t, v[(j+1)%3], v[(j+2)%3], v[j], &t->links[i][j])) return 0;
+            if (!connect(t, v[(j+1)%3], v[(j+2)%3], v[j], &t->links[i][j],open)) return 0;
     }
-    for (unsigned i = 0; i < t->count; ++i)
-        if (t->edge[i].d == EHR_VERTICES) return 0;
-    for (unsigned i = 0; i < p->vertices; ++i)
-        if (t->ring[t->ring[i].weld].count < 3) return 0;
+    for (unsigned i = 0; i < t->count; ++i) {
+        ehr_edge *e = &t->edge[i];
+        if (e->d != EHR_VERTICES) continue;
+        if (!open) return 0;
+        t->ring[e->a].weight = t->ring[e->b].weight = 0;
+    }
+    for (unsigned i = 0; i < p->vertices; ++i) {
+        ehr_ring *r = &t->ring[t->ring[i].weld];
+        if (r->count >= 3) continue;
+        if (!open) return 0;
+        r->weight = 0;
+    }
     return 1;
 }
+
+int ehr_topology_build(const ehr_part *p, ehr_topology *t) { return topology(p,t,0); }
+int ehr_topology_open(const ehr_part *p, ehr_topology *t) { return topology(p,t,1); }
 
 /* Add a camera-space displacement to the observed projection. Retain the
  * original perspective division, including the selected widescreen scale. */
@@ -140,6 +163,10 @@ int ehr_round_joints(const ehr_part *p, const ehr_topology *t, ehr_pose *pose, e
     for (unsigned i = 0; i < p->vertices; ++i) {
         unsigned v = t->ring[i].weld;
         const ehr_ring *r = &t->ring[v];
+        if (!r->weight) {
+            pose->refined[i] = pose->screen[v];
+            continue;
+        }
         vec sum = {0,0,0};
         for (unsigned j = 0; j < r->count; ++j)
             sum = add(sum, sub(x[r->adjacent[j]], x[v]));
@@ -148,14 +175,18 @@ int ehr_round_joints(const ehr_part *p, const ehr_topology *t, ehr_pose *pose, e
     }
     for (unsigned i = 0; i < t->count; ++i) {
         ehr_edge e = t->edge[i];
+        ehr_xy s = pose->screen[e.a], d = pose->screen[e.b];
+        ehr_xy pixel = {(s.x+d.x)*.5f, (s.y+d.y)*.5f};
+        if (e.d == EHR_VERTICES || !t->ring[e.a].weight || !t->ring[e.b].weight) {
+            pose->middle[i] = pixel;
+            continue;
+        }
         vec a = x[e.a], b = x[e.b], axis = sub(b, a), mid = mul(add(a, b), .5f);
-        float u = t->ring[e.a].weight, v = t->ring[e.b].weight;
-        float amount = u && v ? (u+v)/16 : 0;
+        float amount = (t->ring[e.a].weight + t->ring[e.b].weight)/16;
         vec delta = mul(sub(add(x[e.c], x[e.d]), add(a, b)), amount);
         float length = dot(delta, delta), limit = dot(axis, axis)*.0324f;
         if (length > limit) delta = mul(delta, root(limit / length));
-        ehr_xy s = pose->screen[e.a], d = pose->screen[e.b];
-        pose->middle[i] = move((ehr_xy){(s.x+d.x)*.5f, (s.y+d.y)*.5f}, mid, add(mid, delta), lens);
+        pose->middle[i] = move(pixel, mid, add(mid, delta), lens);
     }
     return 1;
 }

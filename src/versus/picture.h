@@ -26,6 +26,7 @@ typedef struct match_body {
     ehr_topology seams;
     int smooth;
     match_sheet original, hd;
+    ehr_vec3 preview; /* projected center, baseline and focal length */
 } match_body;
 
 typedef struct match_assets {
@@ -58,7 +59,7 @@ typedef struct match_view {
 } match_view;
 
 typedef struct match_style {
-    int hd, lighting, smooth, filter;
+    int hd, lighting, smooth, filter, preview;
 } match_style;
 
 int match_ring_load(const ehr_catalog *assets, match_assets *models);
@@ -67,7 +68,8 @@ void match_body_free(match_body *p);
 void match_assets_free(match_assets *models);
 uint64_t match_tile_id(const match_body *p, unsigned index);
 int match_replace(match_body *p, unsigned index, const uint32_t *argb, unsigned w, unsigned h);
-void match_camera(match_view *view, const ehr_duel *d, int cut);
+int match_camera(match_view *view, const ehr_duel *d, int cut);
+int match_preview(match_frame *frame, match_assets *models, const ehr_duel *duel);
 int match_submit(match_frame *frame, const match_view *view, const match_assets *models,
                  const ehr_duel *duel, unsigned width, unsigned height, match_style style);
 int match_draw(const match_frame *frame, ehr_target target);

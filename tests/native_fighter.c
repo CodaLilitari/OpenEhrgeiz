@@ -1,8 +1,11 @@
 /* Invented inputs for the standalone fighter library. No game image, SDL,
  * translator or runtime. Copyright 2026 Andrei Kiralv. See NOTICE. */
 #include "engine/blend.h"
+#include "engine/actions.h"
+#include "engine/contact.h"
 #include "engine/numeric.h"
 #include "viewer/scene.h"
+#include "versus/picture.h"
 #include <assert.h>
 #include <math.h>
 #include <stdlib.h>
@@ -212,6 +215,98 @@ static void skeleton(void) {
     assert(!ehr_rig_read(base, asset, config, &rig));
 }
 
+static void quadruped(void) {
+    static const uint8_t bones[] = {
+        2,3,4,5,6,7,8,10,12,13,14,15,16,18,20,21,22,23,24,25,
+        34,35,36,38,40,41,42,44,46,47,48,49,50,51
+    };
+    uint8_t props[16] = {12}, model[408] = {0}, data[EHR_EZ_DATA_BYTES] = {0};
+    ehr_bytes asset = {model,sizeof model}, base = {data,sizeof data}, config = {props,sizeof props};
+    put(model+8,0x90010000);
+    put(model+28,0xfffffffc);
+    put(model+32,sizeof model-28);
+    uint8_t *tag = model + 36;
+    put(tag,1); put(tag+4,312);
+    for (unsigned i = 0; i < EHR_BIND_POINTS; ++i) put(tag+8+i*8,150);
+    tag += 312;
+    put(tag,2); put(tag+4,12); put(tag+8,1500);
+    tag += 12;
+    put(tag,8); put(tag+4,44);
+    memcpy(tag+8,bones,sizeof bones);
+    ehr_rig rig;
+    assert(ehr_rig_read(base,asset,config,&rig));
+    assert(rig.quadruped && rig.bind[11].x == 119 && rig.height == 29);
+    ehr_actor actor = {0};
+    ehr_sample sample = {0};
+    ehr_skeleton a,b;
+    assert(ehr_rig_pose(&rig,&sample,&actor,&a));
+    sample.channel[60] = 512; /* jaw */
+    sample.channel[66] = 1024; /* tail */
+    assert(ehr_rig_pose(&rig,&sample,&actor,&b));
+    assert(memcmp(&a.bone[51].axes,&b.bone[51].axes,sizeof(ehr_axes)));
+    assert(memcmp(&a.bone[25].origin,&b.bone[25].origin,sizeof(ehr_vec)));
+    assert(!memcmp(&a.bone[47],&b.bone[47],sizeof(ehr_joint)));
+    props[0] = 14;
+    assert(!ehr_rig_read(base,asset,config,&rig));
+    props[0] = 12;
+    tag[8] = 69;
+    assert(!ehr_rig_read(base,asset,config,&rig));
+    tag[8] = bones[0];
+    put(tag+4,40);
+    assert(!ehr_rig_read(base,asset,config,&rig));
+}
+
+static void contact(void) {
+    ehr_contact_table table = {.count = {1,EHR_MAX_CONTACTS}};
+    ehr_collision before = {0}, after = {0};
+    unsigned last = EHR_MAX_CONTACTS-1;
+    table.strikes[1][2] = 1u<<last;
+    ehr_ball target = {{0,0,0},10};
+    before.body[0][0] = after.body[0][0] = target;
+    before.body[1][last] = (ehr_ball){{-80,12,0},5};
+    after.body[1][last] = (ehr_ball){{80,12,0},5};
+    assert(!ehr_overlap(target,before.body[1][last]) && !ehr_overlap(target,after.body[1][last]));
+    assert(ehr_strike(&table,&before,&after,1,2));
+    assert(!ehr_strike(&table,&before,&after,1,1));
+    assert(!ehr_strike(&table,&before,&after,0,2));
+    assert(!ehr_strike(&table,&before,&after,1,EHR_GROUPS));
+    ++table.count[1];
+    assert(!ehr_strike(&table,&before,&after,1,2));
+    --table.count[1];
+    after.body[0][0].center.y = -4;
+    assert(!ehr_strike(&table,&before,&after,1,2));
+    after.body[0][0] = target;
+    before.body[1][last].radius = 0;
+    assert(!ehr_strike(&table,&before,&after,1,2));
+}
+
+static void options(void) {
+    uint8_t data[56] = {0};
+    /* A false link embedded in a response option, then a timed mask
+     * followed by a real link. */
+    data[16] = 0x20;
+    const uint8_t link[] = {9,2,34,1,4,9,0,0};
+    memcpy(data+20,link,sizeof link);
+    data[22] = 17;
+    data[36] = 0xa0; data[38] = 1; data[40] = 2; data[42] = 6;
+    put(data+44,0x10100);
+    memcpy(data+48,link,sizeof link);
+    ehr_action a = {.commands = {data,sizeof data},.damage=1};
+    assert(!ehr_action_ignore(&a,1) && ehr_action_ignore(&a,6) == 0x10100);
+    assert(!ehr_action_ignore(&a,7));
+    assert(!ehr_action_follow(&a,3,2) && !ehr_action_follow(&a,7,1));
+    assert(ehr_action_follow(&a,4,2) == 290 && ehr_action_follow(&a,9,2) == 290);
+    for (unsigned n=0; n<sizeof data; ++n) {
+        a.commands.length=n;
+        assert(!ehr_action_follow(&a,7,2));
+        if (n<48) assert(!ehr_action_ignore(&a,5));
+    }
+    a.damage=0;
+    a.release=3;
+    a.commands=(ehr_bytes){data+44,12};
+    assert(ehr_action_follow(&a,7,2)==290);
+}
+
 static void raster(void) {
     uint32_t color[256] = {0};
     float depth[256] = {0};
@@ -240,12 +335,41 @@ static void raster(void) {
     free(costume);
 }
 
+static void material_edges(void) {
+    uint32_t ink = 0xff00ff00u, color;
+    float depth;
+    ehr_target dst = {1,1,&color,&depth};
+    match_sheet test = {&ink,1,1,1,0};
+    match_frame *f = calloc(1,sizeof *f);
+    assert(f);
+    f->width = f->height = 1;
+    f->count = 3;
+    for (unsigned i=MAT_P1+1; i<=MAT_TOTAL; ++i) f->start[i] = 3;
+    f->surface[MAT_P1] = &test;
+    /* The edge covers the pixel within raster tolerance. Its interpolated
+     * U is slightly negative even though the triangle is textured. */
+    f->point[0] = (match_vertex){.50001f,0,1,0,0,{1,1,1}};
+    f->point[1] = (match_vertex){4,0,1,1,0,{1,1,1}};
+    f->point[2] = (match_vertex){.50001f,4,1,0,1,{1,1,1}};
+    for (int filter=0; filter<=1; ++filter) {
+        f->filter = filter;
+        assert(match_draw(f,dst) && color==ink);
+    }
+    for (unsigned i=0; i<3; ++i) f->point[i].u = -1;
+    assert(match_draw(f,dst) && color==0xffffffffu);
+    free(f);
+}
+
 int main(void) {
     tables();
     stream();
     curves();
     transitions();
     skeleton();
+    quadruped();
+    contact();
+    options();
     raster();
+    material_edges();
     return 0;
 }

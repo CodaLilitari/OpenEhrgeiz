@@ -13,9 +13,17 @@ a path or drop your own files. Keep arcade archives zipped.
   Arcade US       ehrgeiz.zip plus ehrgeizua.zip (EG3).
 
 Choose Set up and play. Leave the launcher open for the first build.
-The tools are bundled and setup works offline. Next time choose Play.
+The tools are bundled and setup works offline. Next time choose
+Play (recompiled) for the full console game, or Play for the arcade.
 Switch editions on the main screen. Each keeps its own files. Both
 PlayStation choices share your memory cards, Quest and minigames.
+
+For a native match, choose PlayStation or Enhanced and Native Versus.
+Use the same US image. No translation or memory card is needed. Play a
+friend or the CPU in The Ring with any of the 17 fighters and 44 outfits.
+Move to a player row, use left/right for the fighter, then Enter or the
+south button for the outfit. Select Start match. F1 shows the controls.
+Use Play (recompiled) for all moves, stages, Quest and online play.
 
 To see Koji without building the game, choose PlayStation or Enhanced
 and click Native fighter. It reuses a selected or installed US image.
@@ -55,7 +63,9 @@ Optional checks after setup
   .\OpenEhrgeiz.exe --edition arcade --smoke-test
   .\OpenEhrgeiz.exe --edition arcade-us --smoke-test
 
-Optional local MCP tools for a separate offline session after setup
+Optional MCP for a private Native Versus match after setup
+  .\app\python\python.exe -I -B -X utf8 .\app\tools\native_mcp.py --print-config
+Optional MCP for the full recompiled games after setup
   .\app\python\python.exe -I -B -X utf8 .\app\psxmcp.py --print-config
 Add the printed entry only to a trusted client. It can receive game frames.
 No MCP service or client registration is enabled by default.
@@ -63,4 +73,5 @@ No MCP service or client registration is enabled by default.
 Guide and source
 https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.6.0/docs/windows-launcher.md
 https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.6.0/docs/native-fighter.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/main/docs/native-versus.md
 Credits and licenses are under app\notices.

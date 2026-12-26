@@ -50,7 +50,7 @@ static int compare(const viewer_disc *disc, const ehr_costume *costume, FILE *in
             !ehr_motion_sample(&clip, clip.ticks - 1, &end)) return 0;
         if (move) ehr_recover(&end, &idle, clip.ticks - (unsigned)tick, &sample);
         ehr_actor actor = {vector(f.before), f.yaw, f.look_z, f.look_y, f.twist,
-                           f.locked ? EHR_LOCKED : EHR_FREE};
+                           f.locked ? EHR_LOCKED : EHR_FREE, 0};
         ehr_targets targets;
         if (!ehr_rig_place(&sample, &actor, &targets) ||
             (!tick && !ehr_transition_begin(&prior, &targets, &change))) return 0;

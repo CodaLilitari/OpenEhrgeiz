@@ -53,7 +53,7 @@ int match_body_load(const ehr_catalog *assets, ehr_bytes data, unsigned record, 
     if (!p) return 0;
     match_body_free(p);
     if (!ehr_costume_load(assets,data,record,&p->suit)) return 0;
-    p->smooth = ehr_topology_build(p->suit.mesh.part,&p->seams);
+    p->smooth = ehr_topology_open(p->suit.mesh.part,&p->seams);
     return sheet(&p->original,&p->suit.atlas[0][0],EHR_ATLAS_WIDTH,EHR_ATLAS_HEIGHT,1);
 }
 

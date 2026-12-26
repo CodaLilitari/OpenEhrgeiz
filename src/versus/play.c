@@ -8,20 +8,6 @@
 #include "hd.h"
 #endif
 
-static const match_choice roster[] = {
-    {204,"KOJI MASUDA","KOJI  /  01"}, {207,"KOJI MASUDA","KOJI  /  02"},
-    {144,"INOBA","INOBA  /  01"}, {147,"INOBA","INOBA  /  02"}
-};
-enum { CHOICES = sizeof roster / sizeof roster[0] };
-
-const match_choice *match_at(unsigned index) { return index < CHOICES ? roster+index : NULL; }
-
-const match_choice *match_find(unsigned record) {
-    for (unsigned i = 0; i < CHOICES; ++i)
-        if (roster[i].record == record) return roster+i;
-    return NULL;
-}
-
 const char *match_screen(const match *g) {
     static const char *names[] = {"setup","ready","playing","finished","pause","help","result"};
     return names[g->screen];
@@ -43,7 +29,7 @@ static int begin(match *g, play_screen screen) {
         match_body *b = g->models.fighter+i;
         unsigned r = g->options.record[i];
         if (!b->original.pixels || b->suit.mesh.record != r) {
-            if (!match_find(r) || !match_body_load(&d->assets,data,r,b)) return 0;
+            if (!ehr_outfit_find(r) || !match_body_load(&d->assets,data,r,b)) return 0;
 #ifdef EHR_WINDOW
             match_hd(b,g->options.textures);
 #endif
@@ -54,7 +40,8 @@ static int begin(match *g, play_screen screen) {
     }
     if (!ehr_duel_start(&g->duel,&d->assets,data,&d->tables,
                         &g->models.fighter[0].suit,&g->models.fighter[1].suit)) return 0;
-    match_camera(&g->view,&g->duel,1);
+    if (screen == SETUP && !match_preview(&g->frame,&g->models,&g->duel)) return 0;
+    if (!match_camera(&g->view,&g->duel,1)) return 0;
     enter(g,screen);
     return 1;
 }
@@ -81,14 +68,33 @@ void match_release(match *g) {
     if (g) match_assets_free(&g->models);
 }
 
-static int change(match *g, int up) {
+/* Left/right skip over the other costumes. Accept cycles within one
+ * fighter, so a rematch with a different look only takes one press. */
+static unsigned choose(unsigned record, play_key key) {
+    const ehr_outfit *start = ehr_outfit_at(0), *p = ehr_outfit_find(record);
+    if (!p) return 0;
+    unsigned first = (unsigned)(p-start)-p->variant, index = (unsigned)(p-start);
+    if (key == ACCEPT) {
+        const ehr_outfit *next = ehr_outfit_at(index+1);
+        return next && next->variant ? next->record : start[first].record;
+    }
+    if (key == LESS) {
+        if (!first) while (ehr_outfit_at(first)) ++first;
+        index = first-1;
+        return start[index-start[index].variant].record;
+    }
+    do { p = ehr_outfit_at(++index); } while (p && p->variant);
+    return (p ? p : start)->record;
+}
+
+static int change(match *g, play_key key) {
     match_options *op = &g->options;
+    int up = key != LESS;
     switch (g->selection) {
         case MODE: op->mode = (play_mode)offset(op->mode,MODES,up); break;
         case ONE: case TWO: {
             unsigned *r = &op->record[g->selection-ONE];
-            unsigned i = (unsigned)(match_find(*r)-roster);
-            *r = roster[offset(i,CHOICES,up)].record;
+            *r = choose(*r,key);
             return begin(g,SETUP);
         }
         case ROUNDS: op->wins = 1 + offset(op->wins-1,3,up); break;
@@ -116,7 +122,7 @@ int match_key(match *g, play_key key) {
         if (key == BACK) g->quit = 1;
         if (key == NEXT || key == PREV) g->selection = offset(g->selection,MENU_ROWS,key == NEXT);
         if (key == ACCEPT && g->selection == BEGIN) return reset(g,READY);
-        if (key == LESS || key == MORE || key == ACCEPT) return change(g,key != LESS);
+        if (key == LESS || key == MORE || key == ACCEPT) return change(g,key);
     } else if (g->screen == RESULT) {
         if (key == ACCEPT) return reset(g,READY);
         if (key == BACK) return reset(g,SETUP);
@@ -140,7 +146,12 @@ static unsigned think(match *g, unsigned i) {
     unsigned r = (ai->seed = ai->seed*1664525u+1013904223u) >> 8;
     ai->next = now + 7+(r&7);
     int x = b->pelvis.x - a->pelvis.x, z = b->pelvis.z - a->pelvis.z;
-    int dist = ehr_distance((ehr_vec){x,0,z},(ehr_vec){0});
+    /* A quadruped's pelvis trails its striking range. Two Djangos can
+     * already be nose to nose while their hips are a full run apart. */
+    ehr_vec from = a->costume->rig.quadruped ? a->pose.bone[47].origin : a->pelvis;
+    ehr_vec to = b->costume->rig.quadruped ? b->pose.bone[47].origin : b->pelvis;
+    from.y = to.y = 0;
+    int dist = ehr_distance(from,to);
     int forward = x > 0 ? EHR_RIGHT : EHR_LEFT;
     int side = z > 0 ? EHR_DOWN : EHR_UP;
     unsigned pad = 0, decision = (r>>8)%100;
@@ -200,7 +211,7 @@ int match_tick(match *g, unsigned a, unsigned b) {
     unsigned old[2] = {d->player[0].life,d->player[1].life};
     if (!ehr_duel_step(d,a,b)) return 0;
     count_events(g,old);
-    match_camera(&g->view,d,0);
+    if (!match_camera(&g->view,d,0)) return 0;
     if (d->winner >= 0 && g->screen == PLAYING) {
         if (d->winner != 2) ++g->victories[d->winner];
         enter(g,FINISHED);
@@ -217,18 +228,8 @@ int match_tick(match *g, unsigned a, unsigned b) {
 
 int match_prepare(match *g, unsigned width, unsigned height) {
     int enhancement = g->options.enhanced;
-    match_style style = {enhancement,enhancement,enhancement,enhancement};
-    match_view view = g->view;
     int setup = g->screen == SETUP || (g->screen == HELP && g->before_help == SETUP);
-    if (setup) {
-        view = (match_view){0,980,0,.177f,.065f*sinf(g->age*.009f),3350,1.22f};
-        g->duel.player[0].post.x -= 490;
-        g->duel.player[1].post.x += 490;
-    }
-    int ok = match_submit(&g->frame,&view,&g->models,&g->duel,width,height,style);
-    if (setup) {
-        g->duel.player[0].post.x += 490;
-        g->duel.player[1].post.x -= 490;
-    }
-    return ok;
+    match_style style = {enhancement,enhancement,enhancement,enhancement,setup};
+    match_view view = setup ? (match_view){0,745,0,.165f,.035f*sinf(g->age*.009f),3800,1.22f} : g->view;
+    return match_submit(&g->frame,&view,&g->models,&g->duel,width,height,style);
 }

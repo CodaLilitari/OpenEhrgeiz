@@ -86,7 +86,8 @@ static void select_edition(int i) {
     edition = i;
     if (!previewing) installed = edition_installed();
     choosing = !installed || has_selection();
-    snprintf(setup_label, sizeof setup_label, "%s", !choosing ? "Play" : has_selection() ? "Set up and play" : "Choose files…");
+    const char *play = edition < 2 ? "Play (recompiled)" : "Play";
+    snprintf(setup_label, sizeof setup_label, "%s", !choosing ? play : has_selection() ? "Set up and play" : "Choose files…");
     usual_status();
 }
 
@@ -196,6 +197,7 @@ static bool edition_panel(float top, int flags) {
             if (mode == 2) next_program[n++] = "--pad2";
             if (wasd) next_program[n++] = "--wasd";
             if (!effects[0]) next_program[n++] = "--no-textures";
+            else if (effects[3]) next_program[n++] = "--fighter-detail";
         }
         if (*image || (match && cached_file(0))) {
             static char cache[PATH + 64];

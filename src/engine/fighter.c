@@ -16,6 +16,7 @@ static int triangle(ehr_part *part, const uint8_t *src, const uint8_t *uv,
     static const unsigned offsets[4] = {0, 4, 8, 10};
     unsigned order[3] = {a, b, c};
     if (part->triangles >= EHR_TRIANGLES) return 0;
+    part->solid[part->triangles] = 0;
     ehr_face *f = &part->face[part->triangles++];
     f->sign = sign;
     for (unsigned j = 0; j < 3; ++j) {
@@ -23,18 +24,19 @@ static int triangle(ehr_part *part, const uint8_t *src, const uint8_t *uv,
         uint16_t i = slots[src[k]];
         if (i >= part->vertices) return 0;
         f->index[j] = i;
-        f->uv[j] = u16(uv + offsets[k]);
+        f->uv[j] = uv ? u16(uv + offsets[k]) : 0;
     }
     return 1;
 }
 
-int ehr_fighter_body(const uint8_t *model, size_t bytes, ehr_fighter *out) {
+static int read_body(const uint8_t *model, size_t bytes, ehr_fighter *out, int complete) {
     if (!model || !out || bytes < 32 || bytes > EHR_LOOK_BYTES ||
         u32(model + 8) != 0x90010000u) return 0;
     const uint8_t *base = model + 8;
     unsigned start = u32(base + 8), faces = u32(base + 4), end = u32(base + 16);
     if (start < 24 || faces <= start || end <= faces || end > bytes - 8 ||
-        faces != u32(base + 12) || (start & 3) || ((faces - start) & 7)) return 0;
+        faces != u32(base + 12) || (start & 3) || (faces & 3)) return 0;
+    size_t palette = end;
     unsigned vpos = start, at = 20, fpos = faces, bone = 0;
     uint16_t slots[256];
     memset(slots, 0xff, sizeof slots);
@@ -74,6 +76,11 @@ int ehr_fighter_body(const uint8_t *model, size_t bytes, ehr_fighter *out) {
             bone = arg;
             break;
         case -7:
+            if (complete) {
+                if (arg > bytes - 8 - palette || (arg & 3)) return 0;
+                palette += arg;
+            }
+            break;
         case 6:
             break;
         case 1: {
@@ -100,8 +107,20 @@ int ehr_fighter_body(const uint8_t *model, size_t bytes, ehr_fighter *out) {
             unsigned stride = command == 24 ? 4 : command == 25 ? 8 : command == 28 ? 16 : 20;
             if (arg > (end - fpos) / stride) return 0;
             for (unsigned j = 0; j < arg; ++j, fpos += stride) {
-                if (command < 28) continue; /* untextured faces keep their original rendering */
-                const uint8_t *f = base + fpos, *uv = f + stride - 12;
+                const uint8_t *f = base + fpos;
+                if (command < 28) {
+                    if (!complete) continue;
+                    unsigned offset = f[command == 24 ? 3 : 5]*4;
+                    if (offset + 4 > bytes - 8 - palette) return 0;
+                    const uint8_t *c = base + palette + offset;
+                    uint32_t color = 0xff000000u | ((unsigned)c[0]<<16) | ((unsigned)c[1]<<8) | c[2];
+                    unsigned first = p->triangles;
+                    if (!triangle(p, f, NULL, slots, 0, 1, command == 24 ? 2 : 3, -1)) return 0;
+                    if (command == 25 && !triangle(p, f, NULL, slots, 1, 3, 2, 1)) return 0;
+                    while (first < p->triangles) p->solid[first++] = color;
+                    continue;
+                }
+                const uint8_t *uv = f + stride - 12;
                 if (!triangle(p, f, uv, slots, 0, 1, command == 28 ? 2 : 3, -1)) return 0;
                 if (command == 29 && !triangle(p, f, uv, slots, 1, 3, 2, 1)) return 0;
             }
@@ -114,6 +133,14 @@ int ehr_fighter_body(const uint8_t *model, size_t bytes, ehr_fighter *out) {
         at += step;
     }
     return 0;
+}
+
+int ehr_fighter_body(const uint8_t *model, size_t bytes, ehr_fighter *out) {
+    return read_body(model,bytes,out,0);
+}
+
+int ehr_fighter_complete(const uint8_t *model, size_t bytes, ehr_fighter *out) {
+    return read_body(model,bytes,out,1);
 }
 
 static unsigned character(unsigned id) {

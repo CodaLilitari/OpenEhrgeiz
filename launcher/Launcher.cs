@@ -1024,6 +1024,7 @@ namespace DiscLauncher {
                 if (mode==2) args+=" --pad2";
                 if (wasd) args+=" --wasd";
                 if (!effects[0].Checked) args+=" --no-textures";
+                else if (effects[3].Checked) args+=" --fighter-detail";
             }
             Next=new ProcessStartInfo(exe,args) {
                 WorkingDirectory=Path.GetDirectoryName(exe), UseShellExecute=false
@@ -1051,7 +1052,7 @@ namespace DiscLauncher {
             fighter=ButtonAt(main,"&Native fighter",438,123,164,41,delegate { LaunchNative(false); });
             versus=ButtonAt(main,"Native &Versus",310,306,191,47,delegate { LaunchNative(true); });
             tips.SetToolTip(fighter,"Inspect Koji's motions and bind pose from your US disc.");
-            tips.SetToolTip(versus,"Play a local match on the native engine. The US image is read directly.");
+            tips.SetToolTip(versus,"Play a local native match with all 17 fighters. Reads the US disc directly.");
             start=ButtonAt(main,"",510,302,298,54,delegate { BeginPlay(); },true);
             AllowDrop=true;
             DragEnter+=delegate(object sender,DragEventArgs e) {
@@ -1127,7 +1128,8 @@ namespace DiscLauncher {
             local.Text=(!choosing ? "●   Installed     /     " : HasSelection() ? "●   Files selected     /     " : "SOURCE     /     ")+
                 (edition==0 ? "US disc    ·    SLUS-00809" : edition==1 ? "US disc + optional ehrgeiz.zip" :
                  edition==2 ? "ehrgeiz.zip    ·    EG2" : "ehrgeiz.zip   +   ehrgeizua.zip    ·    EG3");
-            start.Text=choosing ? HasSelection() ? "Set up and &play" : "Choose &files…" : "&Play";
+            start.Text=choosing ? HasSelection() ? "Set up and &play" : "Choose &files…" :
+                       Native ? "&Play" : "&Play (recompiled)";
             Info();
         }
         void MediaPage(Options o) {

@@ -22,7 +22,10 @@ static uint32_t between(uint32_t a, uint32_t b, unsigned k) {
 static uint32_t sample(const match_sheet *s, float u, float v, int filter) {
     u *= s->scale;
     v *= s->scale;
-    if (u < 0 || v < 0 || u >= s->width || v >= s->height) return 0;
+    if (u < 0) u = 0;
+    else if (u >= s->width) u = s->width-.5f;
+    if (v < 0) v = 0;
+    else if (v >= s->height) v = s->height-.5f;
     if (!filter) return s->pixels[(unsigned)v*s->width+(unsigned)u];
     u = u > .5f ? u-.5f : 0;
     v = v > .5f ? v-.5f : 0;
@@ -41,7 +44,8 @@ static void triangle(ehr_target dst, unsigned layer, const match_sheet *s, int f
     float r = fminf(dst.width-1.f,fmaxf(a.x,fmaxf(b.x,c.x)));
     float t = fmaxf(0,fminf(a.y,fminf(b.y,c.y)));
     float d = fminf(dst.height-1.f,fmaxf(a.y,fmaxf(b.y,c.y)));
-    if (l>r || t>d) return;
+    /* The last pixel's center lies half a unit past its integer index. */
+    if (floorf(l)>r || floorf(t)>d) return;
     unsigned x0 = (unsigned)l, y0 = (unsigned)t, x1 = (unsigned)r, y1 = (unsigned)d;
     float scale = 1.f/area;
     float ia = 1.f/a.z, ib = 1.f/b.z, ic = 1.f/c.z;
@@ -64,7 +68,7 @@ static void triangle(ehr_target dst, unsigned layer, const match_sheet *s, int f
                     dst.color[off] = between(dst.color[off],0xff0c091eu,channel(255*gx*alpha*alpha));
                 continue;
             }
-            uint32_t ink = s ? sample(s,u,v,filter) : 0xffffffffu;
+            uint32_t ink = s && a.u>=0 ? sample(s,u,v,filter) : 0xffffffffu;
             if (ink < 0x80000000u) continue;
             float gy = (a.color.y*p+b.color.y*q+c.color.y*h)*z;
             float gz = (a.color.z*p+b.color.z*q+c.color.z*h)*z;

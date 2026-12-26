@@ -22,21 +22,29 @@ static char *profile(const char *file) {
     return NULL;
 }
 
-/* Honours the one-time setup's HD texture switch. A directory explicitly
- * requested on the command line takes priority. */
-static int installed_hd(void) {
+/* The optional detail directory includes the ordinary Enhanced tiles.
+ * Old profiles without detail keep their original texture directory. */
+static char *installed_pack(int detail) {
     char *name=profile("us/launcher.ini");
     FILE *f=name ? viewer_path(name,0) : NULL;
     SDL_free(name);
-    if (!f) return 1;
     char line[128];
     int enabled=1;
-    for (int n=0; n<6; ++n) {
-        if (!fgets(line,sizeof line,f)) break;
-        if (n==5 && line[0]=='0') enabled=0;
+    if (f && !detail) {
+        for (int n=0; n<9 && fgets(line,sizeof line,f); ++n) {
+            if (n==5 && line[0]=='0') enabled=0;
+            if (n==8 && line[0]=='1') detail=1;
+        }
     }
-    fclose(f);
-    return enabled;
+    if (f) fclose(f);
+    if (!enabled) return NULL;
+    if (detail) {
+        char *marker=profile("us/packs/detail/fighters.json");
+        int ready=marker && SDL_GetPathInfo(marker,NULL);
+        SDL_free(marker);
+        if (ready) return profile("us/packs/detail");
+    }
+    return profile("us/packs/textures");
 }
 
 static viewer_disc *remembered(void) {
@@ -68,8 +76,8 @@ static void remember(const char *path) {
 }
 
 int match_open(match_options *o, viewer_disc **d, char **textures) {
-    if (!o->no_textures && !o->textures && installed_hd()) {
-        *textures=profile("us/packs/textures");
+    if (!o->no_textures && !o->textures) {
+        *textures=installed_pack(o->fighter_detail);
         o->textures=*textures;
     }
     if (!o->pick) {

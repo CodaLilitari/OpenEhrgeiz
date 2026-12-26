@@ -7,25 +7,10 @@
 typedef ehr_vec3 vec;
 typedef match_vertex vertex;
 enum { NEAR_Z = 136 };
+static const float center_line = .541f;
 
 static float unit(float f) { return f < 0 ? 0 : f > 1 ? 1 : f; }
 static float follow(float from, float to, float rate) { return from + (to-from)*rate; }
-
-void match_camera(match_view *v, const ehr_duel *d, int cut) {
-    ehr_vec a = d->player[0].pelvis, b = d->player[1].pelvis;
-    float dx = (float)abs(a.x-b.x), dz = (float)abs(a.z-b.z);
-    float x = .5f*(a.x+b.x), z = .5f*(a.z+b.z);
-    float y = 993 + fmaxf(0,(float)(a.y+b.y-2450))*.35f;
-    float pitch = .333f + .4f*unit((dz - 240)/2500);
-    float distance = 4210 + fmaxf(0,dx-2300)*.77f + dz*.51f + (y-993)*.85f;
-    float pan = cut ? 1 : .16f;
-    v->x = follow(v->x,x,pan);
-    v->y = follow(v->y,y,pan);
-    v->z = follow(v->z,z,pan);
-    v->pitch = follow(v->pitch,pitch,pan);
-    v->distance = follow(v->distance,distance,cut ? 1 : distance>v->distance ? .29f : .075f);
-    v->focal = 1.19f;
-}
 
 typedef struct lens {
     float cx, sy, cy, sx, focal, ox, oy;
@@ -43,6 +28,91 @@ static vec project(const lens *c, float x, float y, float z) {
 static ehr_xy pixel(const lens *c, vec v) {
     float scale = c->focal/v.z;
     return (ehr_xy){c->ox+scale*v.x, c->oy+scale*v.y};
+}
+
+/* Keep both silhouettes clear of the HUD and the edge nearest the camera.
+ * Solve the perspective divide for the shortest safe camera distance.
+ * Update on simulation ticks so pausing, skipping draws and asking for
+ * an extra screenshot all leave the same view. This never drives aim. */
+int match_camera(match_view *v, const ehr_duel *d, int cut) {
+    ehr_vec a = d->player[0].pelvis, b = d->player[1].pelvis;
+    float dx = (float)abs(a.x-b.x), dz = (float)abs(a.z-b.z);
+    float x = .5f*(a.x+b.x), z = .5f*(a.z+b.z) + fmaxf(0,dz-1800)*.19f;
+    float y = 993 + fmaxf(0,(float)(a.y+b.y-2450))*.5f;
+    float pitch = .333f + .4f*unit((dz - 240)/2500);
+    float distance = 4210 + fmaxf(0,dx-2300)*.77f + dz*.51f + (y-993)*.85f;
+    float pan = cut ? 1 : .16f;
+    v->x = follow(v->x,x,pan);
+    v->y = follow(v->y,y,cut ? 1 : .26f);
+    v->z = follow(v->z,z,pan);
+    v->pitch = follow(v->pitch,pitch,pan);
+    v->focal = 1.19f;
+    lens c = {cosf(v->pitch),sinf(v->yaw),cosf(v->yaw),sinf(v->pitch),1,0,0,v};
+    /* Zoom only when the two silhouettes need more room together.
+     * Moving the camera along its up vector shifts both projected Y
+     * coordinates before division, without changing their depths. */
+    /* At 1280 by 720 the usable area runs from y=123 to y=696. */
+    float above = (center_line-.171f)/v->focal, below = (.966f-center_line)/v->focal;
+    float fit = 0, high = 0, low = 0;
+    for (unsigned i=0; i<2; ++i) {
+        const ehr_combatant *p = d->player+i;
+        const ehr_part *part = p->costume->mesh.part;
+        float xyz[EHR_VERTICES][3];
+        if (!ehr_rig_vertices(&p->costume->rig,&p->pose,part,NULL,p->post,xyz,EHR_VERTICES))
+            return 0;
+        for (unsigned j=0; j<part->vertices; ++j) {
+            vec q = project(&c,xyz[j][0],xyz[j][1],xyz[j][2]);
+            float depth = v->distance - q.z;
+            float across = fabsf(q.x)*v->focal/.84f;
+            float minimum = depth + (across>NEAR_Z ? across : NEAR_Z);
+            if (minimum>fit) fit = minimum;
+            if (depth*above-q.y>high) high = depth*above-q.y;
+            if (depth*below+q.y>low) low = depth*below+q.y;
+        }
+    }
+    fit = fmaxf(fit,(high+low)/(above+below));
+    distance = fmaxf(distance,fit*1.06f);
+    float soft = follow(v->distance,distance,cut ? 1 : distance>v->distance ? .29f : .075f);
+    v->distance = fmaxf(fit,soft);
+    float shift = fmaxf(high-above*v->distance,fminf(0,below*v->distance-low));
+    v->x -= c.sy*c.sx*shift;
+    v->y += c.cx*shift;
+    v->z -= c.cy*c.sx*shift;
+    return 1;
+}
+
+static lens portrait(match_view *v, const ehr_combatant *p, unsigned side) {
+    *v = (match_view){(float)p->actor.origin.x,745,(float)p->actor.origin.z,
+                      .165f,side ? -.72f : .72f,3800,1};
+    return (lens){cosf(v->pitch),sinf(v->yaw),cosf(v->yaw),sinf(v->pitch),1,0,0,v};
+}
+
+/* Fit the complete silhouette once, in the initial stance. Refitting on
+ * every frame would make the camera pulse as a fighter breathes. */
+int match_preview(match_frame *f, match_assets *models, const ehr_duel *d) {
+    for (unsigned i = 0; i < 2; ++i) {
+        const ehr_combatant *p = d->player+i;
+        const ehr_part *part = p->costume->mesh.part;
+        match_view view;
+        lens c = portrait(&view,p,i);
+        if (!ehr_rig_vertices(&p->costume->rig,&p->pose,part,NULL,p->post,f->xyz,EHR_VERTICES))
+            return 0;
+        float left=1e6f, right=-1e6f, top=1e6f, bottom=-1e6f;
+        for (unsigned j = 0; j < part->vertices; ++j) {
+            const float *v = f->xyz[j];
+            vec q = project(&c,v[0],v[1],v[2]);
+            if (q.z < NEAR_Z) return 0;
+            ehr_xy xy = pixel(&c,q);
+            left = fminf(left,xy.x);
+            right = fmaxf(right,xy.x);
+            top = fminf(top,xy.y);
+            bottom = fmaxf(bottom,xy.y);
+        }
+        if (right<=left || bottom<=top) return 0;
+        float focal = fminf(1.23f,fminf(.45f/(right-left),.56f/(bottom-top)));
+        models->fighter[i].preview = (vec){(left+right)*.5f,bottom,focal};
+    }
+    return 1;
 }
 
 static int emit(match_frame *f, vertex p, vertex q, vertex r) {
@@ -130,8 +200,8 @@ static int ring(match_frame *f, const lens *c, const ehr_arena *r, unsigned laye
 }
 
 static int shadows(match_frame *f, const lens *c, const ehr_combatant *p) {
-    const unsigned bone[] = {2,10,18};
-    for (unsigned i = 0; i < 3; ++i) {
+    const unsigned bone[] = {2,10,18,38,44};
+    for (unsigned i = 0; i < (p->costume->rig.quadruped ? 5u : 3u); ++i) {
         ehr_vec v = p->pose.bone[bone[i]].origin;
         float x = (float)(v.x+p->post.x), z = (float)(v.z+p->post.z);
         float opacity = unit(1-(v.y-(i ? 100.f : 1000.f))/(i ? 950.f : 2100.f))*(i ? .60f : .41f);
@@ -173,6 +243,15 @@ static int fighter(match_frame *f, const lens *c, const match_body *m, const ehr
             vec q = view->camera[k];
             vec rgb = style.lighting ? ehr_light(part,view,i,k,m->suit.mesh.character) : (vec){1,1,1};
             v[j] = (vertex){q.x,q.y,q.z,(uv&255)+.5f,(uv>>8)+.5f,rgb};
+            uint32_t solid = part->solid[i];
+            if (solid) {
+                /* Texture U is always nonnegative. Mark flat polygons
+                 * before subdivision so both backends keep their tint. */
+                v[j].u = -1;
+                v[j].color.x *= ((solid>>16)&255)/255.f;
+                v[j].color.y *= ((solid>>8)&255)/255.f;
+                v[j].color.z *= (solid&255)/255.f;
+            }
             if (!clipped) {
                 ehr_xy xy = smooth ? view->refined[k] : view->screen[k];
                 v[j].x = xy.x;
@@ -199,14 +278,28 @@ static int fighter(match_frame *f, const lens *c, const match_body *m, const ehr
 
 int match_submit(match_frame *f, const match_view *v, const match_assets *models,
                  const ehr_duel *d, unsigned width, unsigned height, match_style style) {
-    if (!f || !v || !models || !d || !width || !height || width>8192 || height>8192 ||
+    if (!f || !v || !models || !d || !d->player[0].costume || !d->player[1].costume ||
+        !width || !height || width>8192 || height>8192 ||
         !(v->distance>0 && v->focal>0)) return 0;
     f->width = width;
     f->height = height;
     f->count = 0;
     f->filter = style.filter;
     lens c = {cosf(v->pitch),sinf(v->yaw),cosf(v->yaw),sinf(v->pitch),
-              v->focal*fminf((float)height,width*.75f),width*.5f,height*.541f,v};
+              v->focal*fminf((float)height,width*.75f),width*.5f,height*center_line,v};
+    /* Frame each preview in the open space beside the menu. Keep
+     * shadows in the same view, without moving the actors in the duel. */
+    lens side[2] = {c,c};
+    match_view setup[2];
+    if (style.preview) {
+        for (unsigned i = 0; i < 2; ++i) {
+            vec fit = models->fighter[i].preview;
+            side[i] = portrait(&setup[i],d->player+i,i);
+            side[i].focal = height*fit.z;
+            side[i].ox = width*(i ? .84f : .16f) - fit.x*side[i].focal;
+            side[i].oy = height*.76f - fit.y*side[i].focal;
+        }
+    }
     for (unsigned layer = 0; layer < MAT_TOTAL; ++layer) {
         f->start[layer] = f->count;
         f->surface[layer] = NULL;
@@ -217,13 +310,13 @@ int match_submit(match_frame *f, const match_view *v, const match_assets *models
             if (layer != MAT_PLAIN) f->surface[layer] = &models->stage;
             if (!ring(f,&c,&models->ring,layer)) return 0;
         } else if (layer == MAT_SHADOW) {
-            if (!shadows(f,&c,d->player) || !shadows(f,&c,d->player+1)) return 0;
+            if (!shadows(f,&side[0],d->player) || !shadows(f,&side[1],d->player+1)) return 0;
         } else {
             const match_body *m = &models->fighter[layer-MAT_P1];
             const ehr_combatant *p = &d->player[layer-MAT_P1];
             if (p->costume != &m->suit) return 0;
             f->surface[layer] = style.hd && m->hd.pixels ? &m->hd : &m->original;
-            if (!fighter(f,&c,m,p,style)) return 0;
+            if (!fighter(f,&side[layer-MAT_P1],m,p,style)) return 0;
         }
     }
     f->start[MAT_TOTAL] = f->count;

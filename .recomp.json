@@ -19,5 +19,5 @@
     { "label": "Native port roadmap", "url": "https://github.com/CodaLilitari/OpenEhrgeiz/blob/main/docs/roadmap.md" },
     { "label": "Native Versus progress and checks", "url": "https://github.com/CodaLilitari/OpenEhrgeiz/blob/main/docs/native-versus.md" }
   ],
-  "notes": "v0.6.0 has one-time setup for PlayStation, Enhanced and the World and US System 12 editions. These full games use translated logic. On main, Native Versus runs Koji and Inoba in one ring without translated code. Original media required."
+  "notes": "v0.6.0 has one-time setup for PlayStation, Enhanced and the World and US System 12 editions. The full recompiled games remain available. On main, Native Versus runs all 17 US fighters and 44 costumes in one ring without translated game logic. Original media required."
 }

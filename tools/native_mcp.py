@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Optional Native Versus test session. Python 3.10+, stdio only.
+Paths come from the launcher or the person starting this server, never from tool calls.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from queue import Queue
+
+APP = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(APP), str(APP / "psyq-recomp/tools")]
+import psxmcp  # noqa: E402
+
+BUTTONS = dict(left=1, right=2, up=4, down=8, triangle=16, square=16, cross=32, r2=64, l2=128)
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def pad(bits: int) -> int:
+    value = 0
+    for index, name in enumerate(psxmcp.BUTTONS):
+        if bits & (1 << index):
+            if name not in BUTTONS:
+                raise ValueError(f"{name} is not a Native Versus button.")
+            value |= BUTTONS[name]
+    return value
+
+
+def tools():
+    tool = {t["name"]: t for t in psxmcp.tools([])}
+    record = {"type": "integer", "description": "Costume record returned by roster."}
+    tool["start"].update(description="Start an isolated native two-player fight at tick zero. "
+                         "Default Koji (204) vs Inoba (144). Stop before restarting.",
+                         inputSchema=psxmcp.object_schema({"p1": record, "p2": record}))
+    tool["state"]["description"] = "Read the paused match, actions, inputs, health and head/torso angles."
+    step = tool["step"]
+    step["description"] = ("Hold buttons for 60 Hz ticks or submit a sequence. Omitted buttons release. "
+                           "Triangle/square high, cross low, r2 guard, l2 jump. Stops at match result.")
+    props = step["inputSchema"]["properties"]
+    for group in (props, props["sequence"]["items"]["properties"]):
+        for key in ("p1", "p2"):
+            group[key]["items"]["enum"] = list(BUTTONS)
+    tool["roster"] = dict(name="roster", description="List fighters, costume numbers and records.",
+                          inputSchema=psxmcp.object_schema({}))
+    tool["pose"] = dict(name="pose", description="Inspect world joint origins and axes (4096 = 1) without "
+                        "advancing. Omit bones for the pelvis (2), torso (3) and head (47).",
+                        inputSchema=psxmcp.object_schema({"bones": {
+                            "type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 69},
+                            "minItems": 1, "maxItems": 70}}))
+    return list(tool.values())
+
+
+def result(value):
+    return {"content": [{"type": "text", "text": json.dumps(value)}], "isError": False}
+
+
+class Session(psxmcp.Session):
+    """Share the package's MCP validation, deadlines, PNG conversion and child cleanup."""
+
+    def __init__(self, player: Path, disc: Path):
+        self.player, self.disc = player, disc
+        self.project = "OpenEhrgeiz-Native"
+        self.presets = {"native": {}}
+        self.state = {"running": False}
+        self.child = self.temp = None
+        self.records = {}
+        self.pair = (204, 144)
+
+    def roster(self):
+        if not self.records:
+            output = subprocess.check_output([self.player, "--versus", "--roster"], encoding="ascii",
+                                             stderr=subprocess.DEVNULL, timeout=15, creationflags=NO_WINDOW)
+            records = {}
+            for line in output.splitlines():
+                number, *name, costume = line.split()
+                records[int(number)] = dict(record=int(number), name=" ".join(name), costume=int(costume))
+            self.records = records
+        return self.records
+
+    def read_state(self, line, expected):
+        state = json.loads(line)
+        actual = state["ticks"]
+        if actual != expected and not (state["screen"] == "result" and self.state["frame"] <= actual < expected):
+            raise RuntimeError("Native player tick mismatch.")
+        self.state = dict(state, running=True, frame=actual, target="native", project=self.project)
+
+    def start(self, preset, deadline):
+        if not self.disc.is_file():
+            raise RuntimeError("Set up the US disc first, or provide --disc when launching this server.")
+        self.temp = tempfile.TemporaryDirectory(prefix="ehr-versus-")
+        self.cwd = Path(self.temp.name)
+        one, two = self.pair
+        cmd = [self.player, "--versus", "--agent", "--disc", self.disc, "--width", "896",
+               "--p1", str(one), "--p2", str(two)]
+        self.child = subprocess.Popen(cmd, cwd=self.cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      stderr=subprocess.DEVNULL, text=True, encoding="ascii", creationflags=NO_WINDOW)
+        self.lines = Queue()
+        self.reader = threading.Thread(target=psxmcp.pump, args=(self.child.stdout, self.lines), daemon=True)
+        self.reader.start()
+        self.read_state(self.command(None, deadline), 0)
+
+    def call(self, name, args):
+        if not isinstance(args, dict):
+            raise ValueError("Expected tool arguments.")
+        if name == "roster" and not args:
+            return result(list(self.roster().values()))
+        if name == "start":
+            pair = (args.get("p1", 204), args.get("p2", 144))
+            if set(args) - {"p1", "p2"} or any(type(n) is not int or n not in self.roster() for n in pair):
+                raise ValueError("Supply p1 and p2 costume records from roster.")
+            self.pair = pair
+            args = {"preset": "native"}
+        elif name == "step":
+            # Reject a bad sequence before advancing even its first hold.
+            steps = [(n, pad(a), pad(b)) for n, a, b in psxmcp.holds(args)]
+            if not self.child:
+                raise ValueError("Start a session first.")
+            deadline = time.monotonic() + 120
+            try:
+                for count, one, two in steps:
+                    if self.state["screen"] == "result":
+                        break
+                    line = self.command(f"STEP {count} {one} {two}", deadline)
+                    self.read_state(line, self.state["frame"] + count)
+                return result(self.state)
+            except Exception:
+                self.stop()
+                raise
+        elif name == "pose":
+            bones = args.get("bones", [2, 3, 47])
+            if (set(args) - {"bones"} or not isinstance(bones, list) or not 1 <= len(bones) <= 70
+                    or any(type(n) is not int or not 0 <= n < 70 for n in bones)):
+                raise ValueError("Supply 1 to 70 joint indices between 0 and 69.")
+            if not self.child:
+                raise ValueError("Start a session first.")
+            try:
+                pose = json.loads(self.command("POSE", time.monotonic() + 10))
+                if pose["ticks"] != self.state["frame"]:
+                    raise RuntimeError("Pose belongs to another tick.")
+                for player in pose["players"]:
+                    player["bones"] = [b for b in player["bones"] if b["id"] in bones]
+                return result(pose)
+            except Exception:
+                self.stop()
+                raise
+        return super().call(name, args)
+
+
+def dispatch(session, message):
+    reply = psxmcp.dispatch(session, message)
+    if reply and "result" in reply and message["method"] == "tools/list":
+        reply["result"]["tools"] = tools()
+    return reply
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--player", type=Path, help="Override packaged native executable for source tests")
+    parser.add_argument("--disc", type=Path, help="Use this US image instead of the launcher installation")
+    parser.add_argument("--print-config", action="store_true", help="Print a local client entry and exit")
+    args = parser.parse_args()
+    command = ["-I", "-B", "-X", "utf8", str(Path(__file__).resolve())]
+    for flag, path in (("--player", args.player), ("--disc", args.disc)):
+        if path:
+            command.extend([flag, str(path.resolve())])
+    if args.print_config:
+        print(json.dumps({"mcpServers": {"openehrgeiz-native": {"command": sys.executable, "args": command}}},
+                         indent=2))
+        return
+    player = args.player or APP / "engine" / ("ehrgeiz-fighter.exe" if os.name == "nt" else "ehrgeiz-fighter")
+    disc = args.disc
+    if not disc:
+        import psxhost
+        disc = psxhost.data_folder() / "OpenEhrgeiz/us/game/disc.bin"
+    session = Session(player.resolve(), disc.resolve())
+    try:
+        for line in sys.stdin.buffer:
+            try:
+                reply = dispatch(session, json.loads(line))
+            except (ValueError, RecursionError):
+                reply = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Invalid JSON"}}
+            if reply is not None:
+                print(json.dumps(reply, separators=(",", ":")), flush=True)
+    finally:
+        session.stop()
+
+
+if __name__ == "__main__":
+    main()

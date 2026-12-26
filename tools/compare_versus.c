@@ -5,11 +5,15 @@
 #include "versus_trial.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static ehr_duel fight;
 static ehr_costume fighter[2];
+static unsigned char bound[2][TRIAL_BONES];
+_Static_assert((int)TRIAL_BONES == (int)EHR_BONES, "update the reference map");
 
-static int record(FILE *file, const ehr_combatant *p) {
+static int record(FILE *file, unsigned side) {
+    const ehr_combatant *p = fight.player+side;
     versus_trial f = {
         .clip = (int)p->action.id, .time = (int)p->tick,
         .origin = {p->actor.origin.x,p->actor.origin.y,p->actor.origin.z},
@@ -25,6 +29,20 @@ static int record(FILE *file, const ehr_combatant *p) {
         f.target[n*3+2] = v.z;
     }
     for (unsigned n = 0; n < 51; ++n) f.angles[n] = p->targets.rotation[n];
+    if (p->costume->rig.quadruped) {
+        for (unsigned n = 0; n < 11; ++n) f.target[n+3] = p->targets.rotation[n+51];
+        for (unsigned n = 0; n < 4; ++n) f.target[n+14] = p->targets.rotation[n+63];
+    }
+    for (unsigned n = 0; n < TRIAL_BONES; ++n) {
+        if (!bound[side][n]) continue;
+        const ehr_joint *joint = p->pose.bone+n;
+        trial_joint *out = f.bone+n;
+        out->present = 1;
+        memcpy(out->axes,joint->axes.row,sizeof out->axes);
+        out->origin[0] = joint->origin.x;
+        out->origin[1] = joint->origin.y;
+        out->origin[2] = joint->origin.z;
+    }
     return fwrite(&f,sizeof f,1,file) == 1;
 }
 
@@ -33,15 +51,19 @@ int viewer_command(int argc, char **argv) {
     viewer_disc *d = viewer_open_image(argv[1]);
     if (!d) return 2;
     ehr_bytes data = {d->data,sizeof d->data};
-    for (unsigned i = 0; i < 2; ++i)
+    for (unsigned i = 0; i < 2; ++i) {
         if (!ehr_costume_load(&d->assets,data,(unsigned)atoi(argv[2+i]),fighter+i)) return 3;
+        const ehr_part *mesh = fighter[i].mesh.part;
+        for (unsigned j = 0; j < mesh->vertices; ++j)
+            bound[i][mesh->vertex[j].bone] = 1;
+    }
     if (!ehr_duel_start(&fight,&d->assets,data,&d->tables,fighter,fighter+1)) return 4;
     FILE *in = fopen("buttons.bin","rb"), *out = fopen("native.bin","wbx");
     if (!in || !out) return 5;
     uint16_t input[2];
     while (fread(input,sizeof input,1,in) == 1)
         if (!ehr_duel_step(&fight,input[0],input[1]) ||
-            !record(out,fight.player) || !record(out,fight.player+1)) return 6;
+            !record(out,0) || !record(out,1)) return 6;
     free(d);
     return !feof(in) || ferror(in) || fclose(in) || fclose(out) ? 7 : 0;
 }

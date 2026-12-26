@@ -14,12 +14,13 @@ static void usage(void) {
          "  --pick                Choose another original US BIN, CUE or data ISO\n"
          "  --quick               Skip selection and countdown\n"
          "  --local | --demo      Two players or CPU exhibition (default vs CPU)\n"
-         "  --p1 204   --p2 144   Koji 204/207, Inoba 144/147\n"
+         "  --p1 204   --p2 144   Costume records. See --roster for every choice\n"
          "  --wins 1..3           First to this many round wins (default 2)\n"
          "  --wasd                P1 uses the alternative WASD layout. F4 toggles\n"
          "  --pad2                Give a single gamepad to P2 in local play\n"
          "  --original            Original textures, geometry and point sampling\n"
          "  --textures DIR        Read matching Enhanced PNG tiles (SDL 3.4+)\n"
+         "  --fighter-detail      Prefer the installed Fighter detail pack\n"
          "  --no-textures         Ignore installed replacement packs\n"
          "  --fullscreen          Start full screen. F11 toggles\n"
          "  --software            Force the CPU renderer\n"
@@ -30,6 +31,7 @@ static void usage(void) {
          "  --input FILE          Held buttons by tick, implies --quick --local\n"
          "  --shot FILE           New RGB PPM file after these ticks\n"
          "  --report FILE         New JSON file with results and match state\n"
+         "  --agent               Paused local test match over standard input/output\n"
          "  --window              Play this finite run in SDL instead of offline\n"
          "  --check               Exercise moves and rounds with every costume pair\n"
          "F1 shows controls, Esc pauses or goes back. Press M while paused for setup.");
@@ -51,6 +53,7 @@ static int parse(int argc, char **argv, match_options *o) {
         const char *s=argv[i];
         if (!strcmp(s,"-h") || !strcmp(s,"--help")) return -1;
         if (!strcmp(s,"--pick")) o->pick=1;
+        else if (!strcmp(s,"--agent")) o->agent=1;
         else if (!strcmp(s,"--check")) o->check=1;
         else if (!strcmp(s,"--quick")) o->quick=1;
         else if (!strcmp(s,"--local")) o->mode=LOCAL;
@@ -65,6 +68,7 @@ static int parse(int argc, char **argv, match_options *o) {
         else if (!strcmp(s,"--mute")) o->audio=0;
         else if (!strcmp(s,"--original")) o->enhanced=0;
         else if (!strcmp(s,"--no-textures")) o->no_textures=1;
+        else if (!strcmp(s,"--fighter-detail")) o->fighter_detail=1;
         else if (*s!='-' && !o->disc) o->disc=s;
         else {
             if (++i>=argc || !*argv[i]) return 0;
@@ -79,7 +83,7 @@ static int parse(int argc, char **argv, match_options *o) {
                 finite=1;
             } else if (!strcmp(s,"--p1") || !strcmp(s,"--p2")) {
                 unsigned *r=&o->record[s[3]-'1'];
-                if (!number(v,1,999,r) || !match_find(*r)) return 0;
+                if (!number(v,1,999,r) || !ehr_outfit_find(*r)) return 0;
             } else if (!strcmp(s,"--width")) {
                 if (!number(v,640,3840,&o->width) || o->width%16) return 0;
             } else if (!strcmp(s,"--wins")) {
@@ -95,9 +99,15 @@ static int parse(int argc, char **argv, match_options *o) {
         o->quick=1;
     }
     if (o->shot && o->report && !strcmp(o->shot,o->report)) return 0;
-    if (o->textures && o->no_textures) return 0;
-    if (o->check && (o->window || o->shot || o->input || finite || o->report)) return 0;
-    if (!finite && !o->shot && !o->check && !o->report) o->window=1;
+    if (!!o->textures + o->no_textures + o->fighter_detail > 1) return 0;
+    if (o->check && (o->window || o->quick || o->shot || o->input || finite || o->report)) return 0;
+    if (o->agent) {
+        if (finite || o->window || o->check || o->input || o->shot || o->report ||
+            o->mode==DEMO || o->textures || o->fighter_detail || !o->disc) return 0;
+        o->mode=LOCAL;
+        o->quick=o->no_textures=1;
+        o->audio=0;
+    } else if (!finite && !o->shot && !o->check && !o->report) o->window=1;
     if (o->pick && (!o->window || o->disc || o->hidden || finite)) return 0;
     if (o->hidden && (!o->window || !o->frames || o->fullscreen)) return 0;
     if (o->window && !o->frames && (finite || o->shot)) return 0;
@@ -127,9 +137,7 @@ int match_snapshot(const match *g, const char *file, const uint32_t *pixels, uns
     return ok;
 }
 
-int match_report(const match *g, const char *file, const char *renderer) {
-    FILE *f=viewer_path(file,1);
-    if (!f) return 0;
+int match_write_state(const match *g, FILE *f, const char *renderer) {
     const ehr_duel *d=&g->duel;
     fprintf(f,"{\"engine\":\"native\",\"renderer\":\"%s\",\"screen\":\"%s\","
               "\"ticks\":%u,\"round\":%u,\"clock\":%u,\"winner\":%d,"
@@ -141,13 +149,24 @@ int match_report(const match *g, const char *file, const char *renderer) {
         const match_body *b=g->models.fighter+i;
         fprintf(f,"%s{\"record\":%u,\"hp\":%u,\"wins\":%u,\"action\":%u,\"tick\":%u,"
                   "\"position\":[%d,%d,%d],\"yaw\":%d,\"swings\":%u,\"hits\":%u,"
-                  "\"blocked\":%u,\"damage\":%u,\"hd\":%u,\"tiles\":%u,\"smooth\":%s}",
+                  "\"blocked\":%u,\"damage\":%u,\"hd\":%u,\"tiles\":%u,\"smooth\":%s,"
+                  "\"look_z\":%d,\"look_y\":%d,\"twist\":%d,\"aim\":%d,"
+                  "\"input\":%u,\"pressed\":%u,\"state\":%d,\"event\":%d,"
+                  "\"post\":[%d,%d,%d]}",
                   i ? "," : "",g->options.record[i],p->life,g->victories[i],p->action.id,p->tick,
                   p->pelvis.x,p->pelvis.y,p->pelvis.z,p->actor.yaw,s->swings,s->hits,s->deflects,
                   s->damage,g->options.enhanced ? b->hd.replacements : 0,b->suit.mesh.tiles,
-                  g->options.enhanced && b->smooth ? "true" : "false");
+                  g->options.enhanced && b->smooth ? "true" : "false",
+                  p->actor.look_z,p->actor.look_y,p->actor.twist,(int)p->actor.aim,
+                  p->input,p->pressed,(int)p->state,(int)d->event[i],p->post.x,p->post.y,p->post.z);
     }
-    int ok=fputs("]}\n",f)>=0 && !ferror(f);
+    return fputs("]}\n",f)>=0 && !ferror(f);
+}
+
+int match_report(const match *g, const char *file, const char *renderer) {
+    FILE *f=viewer_path(file,1);
+    if (!f) return 0;
+    int ok=match_write_state(g,f,renderer);
     return fclose(f)==0 && ok;
 }
 
@@ -178,42 +197,87 @@ int match_run(match *g, FILE *stream) {
         }
         ok=match_tick(g,pa,pb);
     }
-    if (ok && op->shot) {
-        unsigned w=op->width, h=w*9/16;
-        ehr_target t={w,h,calloc(w*h,sizeof(uint32_t)),calloc(w*h,sizeof(float))};
-        uint32_t *ui=malloc(UI_WIDTH*UI_HEIGHT*sizeof *ui);
-        ok=ui && t.color && t.depth && match_prepare(g,w,h) && match_draw(&g->frame,t);
-        if (ok) {
-            match_overlay(g,ui);
-            match_composite(t,ui);
-            ok=match_snapshot(g,op->shot,t.color,w,h);
-        }
-        free(ui);
-        free(t.color);
-        free(t.depth);
-    }
+    if (ok && op->shot) ok=match_cpu_shot(g,op->shot);
     return ok && (!op->report || match_report(g,op->report,"cpu"));
+}
+
+int match_cpu_shot(match *g, const char *path) {
+    unsigned w=g->options.width, h=w*9/16;
+    ehr_target t={w,h,calloc(w*h,sizeof(uint32_t)),calloc(w*h,sizeof(float))};
+    uint32_t *ui=malloc(UI_WIDTH*UI_HEIGHT*sizeof *ui);
+    int ok=ui && t.color && t.depth && match_prepare(g,w,h) && match_draw(&g->frame,t);
+    if (ok) {
+        match_overlay(g,ui);
+        match_composite(t,ui);
+        ok=match_snapshot(g,path,t.color,w,h);
+    }
+    free(ui);
+    free(t.color);
+    free(t.depth);
+    return ok;
+}
+
+static int visible(match *g) {
+    const match_frame *f=&g->frame;
+    if (!match_prepare(g,UI_WIDTH,UI_HEIGHT)) return 0;
+    for (unsigned i=0; i<2; ++i) {
+        unsigned a=f->start[MAT_P1+i], b=f->start[MAT_P1+i+1];
+        if (a>=b) return 0;
+        for (unsigned k=a; k<b; ++k) {
+            float x=f->point[k].x, y=f->point[k].y;
+            if (g->screen==SETUP) {
+                if (!(x>=(i ? 870 : 8) && x<=(i ? 1272 : 410) && y>=66 && y<=576)) return 0;
+            } else if (!(x>=8 && x<=UI_WIDTH-8 && y>=116 && y<=UI_HEIGHT-8)) return 0;
+        }
+    }
+    return 1;
+}
+
+/* Test both portraits, then send the pair to opposite ropes and charge
+ * a leap on each side. Include the tips of weapons and Django's tail. */
+static int check_camera(match *g) {
+    for (unsigned n=0; n<=360; ++n) {
+        if (n && !match_tick(g,0,0)) return 0;
+        if (!(n%6) && !visible(g)) return 0;
+    }
+    g->selection=BEGIN;
+    g->options.mode=LOCAL;
+    if (!match_key(g,ACCEPT)) return 0;
+    for (unsigned n=0; n<120 && g->screen==READY; ++n)
+        if (!match_tick(g,0,0)) return 0;
+    if (g->screen!=PLAYING) return 0;
+    for (unsigned n=0; n<300; ++n) {
+        unsigned one=n<85 ? EHR_UP : n>=125 && n<155 ? EHR_LEAP : 0;
+        unsigned two=n<85 ? EHR_DOWN : n>=210 && n<240 ? EHR_LEAP : 0;
+        if (!match_tick(g,one,two) || (!(n%3) && !visible(g))) return 0;
+    }
+    g->options.mode=DEMO;
+    return match_key(g,HOME_SCREEN);
 }
 
 static int check(match *g) {
     unsigned rounds=0, ticks=0, hits=0;
     g->options.mode=DEMO;
     g->options.wins=1;
-    for (unsigned i=0; match_at(i); ++i)
-        for (unsigned j=0; match_at(j); ++j) {
-            g->selection=BEGIN;
+    for (unsigned i=0; ehr_outfit_at(i); ++i)
+        for (unsigned j=0; ehr_outfit_at(j); ++j) {
             for (unsigned side=0; side<2; ++side) {
-                unsigned r=match_at(side ? j : i)->record;
+                const ehr_outfit *next=ehr_outfit_at(side ? j : i);
                 g->selection=side ? TWO : ONE;
-                while (g->options.record[side]!=r)
-                    if (!match_key(g,MORE)) return 0;
+                for (unsigned step=0; g->options.record[side]!=next->record; ++step) {
+                    const ehr_outfit *current=ehr_outfit_find(g->options.record[side]);
+                    if (!current || !ehr_outfit_at(step) ||
+                        !match_key(g,current->character==next->character ? ACCEPT : MORE)) return 0;
+                }
             }
+            if (i==j && !check_camera(g)) return 0;
             g->selection=BEGIN;
             if (!match_key(g,ACCEPT) || g->screen!=READY ||
                 !match_key(g,BACK) || !match_tick(g,0,0) || g->age ||
                 !match_key(g,ACCEPT)) return 0;
-            for (unsigned k=0; g->screen!=RESULT && k<4000; ++k) {
-                if (!match_tick(g,0,0) || (!(k%96) && !match_prepare(g,960,540))) return 0;
+            /* A simultaneous KO or a tied clock replays the round. */
+            for (unsigned k=0; g->screen!=RESULT && k<16000; ++k) {
+                if (!match_tick(g,0,0) || (!(k%96) && !visible(g))) return 0;
                 for (int side=0; side<2; ++side) {
                     const ehr_combatant *p=g->duel.player+side;
                     if (p->tick>=p->action.clip.ticks || p->life>EHR_LIFE ||
@@ -234,6 +298,13 @@ static int check(match *g) {
 }
 
 int versus_command(int argc, char **argv) {
+    if (argc==2 && !strcmp(argv[1],"--roster")) {
+        for (unsigned i=0; ehr_outfit_at(i); ++i) {
+            const ehr_outfit *p=ehr_outfit_at(i);
+            printf("%3u  %-18s  %02u\n",p->record,p->name,p->variant+1);
+        }
+        return 0;
+    }
     match_options o;
     int status=parse(argc,argv,&o);
     if (status<=0) {
@@ -254,7 +325,12 @@ int versus_command(int argc, char **argv) {
     match *g=d ? calloc(1,sizeof *g) : NULL;
     int ok=g && match_init(g,d,&o);
     if (ok) {
-        if (o.check) ok=check(g);
+        if (o.agent) ok=match_agent(g);
+        else if (o.check) {
+            ok=check(g);
+            if (!ok) fprintf(stderr,"Check failed for %u v %u at round %u tick %u\n",
+                             g->options.record[0],g->options.record[1],g->round,g->duel.elapsed);
+        }
 #ifdef EHR_WINDOW
         else if (o.window) ok=match_window(g);
 #endif

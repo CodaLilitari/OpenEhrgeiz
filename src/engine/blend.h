@@ -6,7 +6,7 @@
 
 typedef struct ehr_transition {
     ehr_vec initial[6], step[6];
-    int16_t rotation[EHR_CHANNELS - 18];
+    int16_t rotation[EHR_ROTATIONS];
     unsigned duration;
 } ehr_transition;
 
@@ -15,6 +15,9 @@ typedef struct ehr_transition {
  * Durations include the destination tick and range from 1 to 16. */
 int ehr_blend_begin(const ehr_targets *from, const ehr_targets *to, unsigned duration,
                     int anchor, ehr_transition *out);
+void ehr_blend_hinges(const ehr_targets *from, const ehr_targets *to, ehr_transition *out);
+void ehr_recover_quadruped(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
+                            unsigned duration, ehr_sample *sample);
 void ehr_blend_recover(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
                        unsigned duration, int anchor, ehr_sample *sample);
 

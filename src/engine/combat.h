@@ -6,6 +6,15 @@
 
 enum { EHR_ATLAS_WIDTH = 128, EHR_ATLAS_HEIGHT = 256 };
 
+typedef struct ehr_outfit {
+    unsigned record, character, variant;
+    const char *name, *costume;
+} ehr_outfit;
+
+/* Contiguous, ordered by fighter and then costume. Variant is zero-based. */
+const ehr_outfit *ehr_outfit_at(unsigned index);
+const ehr_outfit *ehr_outfit_find(unsigned record);
+
 typedef struct ehr_costume {
     ehr_fighter mesh;
     ehr_rig rig;

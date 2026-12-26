@@ -26,17 +26,22 @@ static int lengths(const vec *v) {
 
 int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig *out) {
     static const uint8_t supported[] = {
-        2, 3, 5, 6, 7, 8, 10, 13, 14, 15, 16, 18, 34, 35, 36, 38, 40, 41, 42, 44,
-        47, 65, 66, 68, 69
+        2, 3, 6, 7, 8, 10, 14, 15, 16, 18, 34, 35, 36, 38, 40, 41, 42, 44, 47, 66
+    };
+    static const uint8_t additional[] = {5,13,33,39,43,46,58,59,62,65,68,69};
+    static const uint8_t animal[] = {
+        2,3,4,5,6,7,8,10,12,13,14,15,16,18,20,21,22,23,24,25,
+        34,35,36,38,40,41,42,44,46,47,48,49,50,51
     };
     if (!out || !data.data || data.length < EHR_EZ_DATA_BYTES ||
         !model.data || model.length < 40 || !properties.data || properties.length < 16 ||
-        (ehr_u32(properties.data) != 14 && ehr_u32(properties.data) != 4) ||
+        !ehr_u32(properties.data) || ehr_u32(properties.data) > 17 ||
         ehr_u32(model.data + 8) != 0x90010000 ||
         ehr_u32(model.data + 28) != UINT32_C(0xfffffffc)) return 0;
     size_t size = ehr_u32(model.data + 32);
     if (size < 12 || size > model.length - 28 || (size & 3)) return 0;
     memset(out, 0, sizeof *out);
+    out->quadruped = ehr_u32(properties.data) == 12;
     const uint8_t *p = model.data + 36, *end = model.data + 28 + size;
     unsigned height = 0, bones = 0, seen = 0;
     while (end - p >= 8) {
@@ -53,7 +58,7 @@ int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig 
             if (length != 12) return 0;
             height = ehr_u32(p + 8);
         } else if (tag == 8) {
-            if (length != 36) return 0;
+            if (out->quadruped ? length != 44 : (length != 36 && length != 32)) return 0;
             for (unsigned i = 8; i < length; ++i) {
                 unsigned id = p[i];
                 if (!id) continue;
@@ -64,18 +69,31 @@ int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig 
         }
         p += length;
     }
-    unsigned neck = ehr_u32(properties.data) == 4;
-    /* The second Inoba outfit has no vertices bound to the waist
-     * pivot. It is still solved because joint 3 depends on its axes. */
-    unsigned plain = neck && !out->used[65];
-    if (end - p != 4 || ehr_u32(p) || bones + plain != sizeof supported + neck ||
-        out->used[46] != neck) return 0;
+    /* Some outfits omit bindings to intermediate joints. The pose
+     * solver still computes them when a child needs the transform. */
+    if (end - p != 4 || ehr_u32(p) || !(seen & 2) || !height || height > 65535) return 0;
+    if (out->quadruped) {
+        if (bones != sizeof animal) return 0;
+        for (unsigned i = 0; i < sizeof animal; ++i)
+            if (!out->used[animal[i]]) return 0;
+        /* Django's actor scales the bind offsets before rotating them. */
+        for (unsigned i = 0; i < EHR_BIND_POINTS; ++i) {
+            vec v = out->bind[i];
+            out->bind[i] = (vec){(int)ehr_down(v.x*3276,12), (int)ehr_down(v.y*3276,12),
+                                 (int)ehr_down(v.z*3276,12)};
+        }
+        out->height = (height*3276 >> 12)/40;
+        return out->height && out->height <= 1024 && lengths(out->bind);
+    }
+    unsigned count = sizeof supported;
+    for (unsigned i = 0; i < sizeof additional; ++i) count += out->used[additional[i]];
+    if (bones != count) return 0;
     for (unsigned i = 0; i < sizeof supported; ++i)
-        if (!out->used[supported[i]] && !(plain && supported[i] == 65)) return 0;
+        if (!out->used[supported[i]]) return 0;
     for (unsigned i = 0; i < 20; ++i)
         out->standard[i] = read_point(data.data + (0xd2538 - EHR_EZ_DATA_OFFSET) + i*8);
     unsigned unit = ehr_u32(properties.data + 12);
-    if (!unit || !height || height > 65535) return 0;
+    if (!unit) return 0;
     out->height = height * 256 / unit;
     return out->height && out->height <= 1024 && lengths(out->standard) && lengths(out->bind);
 }
@@ -154,6 +172,10 @@ static int magnitude(uint64_t squared, vec *unit) {
 }
 
 static uint64_t square(int x) { return (uint64_t)((int64_t)x*x); }
+
+int ehr_sqrt_q6(unsigned value) {
+    return magnitude((uint64_t)value << 12, NULL);
+}
 
 int ehr_distance(ehr_vec a, ehr_vec b) {
     vec v = sub(a, b);
@@ -240,6 +262,19 @@ static joint seam(joint a, joint b, int limit, int weight) {
     return result;
 }
 
+/* The two waist attachments blend the same axes in opposite proportions.
+ * Unlike the knee and elbow joints, their halfwords are summed separately. */
+static joint waist(joint hip, joint torso, int high) {
+    joint a = {0}, b = {0};
+    b.origin = torso.origin;
+    for (unsigned i = 0; i < 2; ++i)
+        for (unsigned j = 0; j < 3; ++j) {
+            int h = hip.axes.row[i][j], t = torso.axes.row[i][j];
+            b.axes.row[i][j] = ehr_s16(high ? (int)ehr_down(h,1)+t : h+(int)ehr_down(t,1));
+        }
+    return seam(a,b,0,0);
+}
+
 static axes look(axes m, const ehr_actor *actor) {
     m = angle(m, 2, (int)ehr_down(actor->look_z, 1));
     return angle(m, 1, (int)ehr_down(actor->look_y, 1));
@@ -267,18 +302,25 @@ static axes swivel(axes m, ehr_tracking direction) {
 int ehr_rig_pose(const ehr_rig *rig, const ehr_sample *sample, const ehr_actor *actor,
                  ehr_skeleton *out) {
     ehr_targets targets;
-    return ehr_rig_place(sample, actor, &targets) && ehr_rig_solve(rig, &targets, actor, out);
+    return ehr_rig_targets(rig, sample, actor, &targets) && ehr_rig_solve(rig, &targets, actor, out);
 }
 
 int ehr_rig_place(const ehr_sample *sample, const ehr_actor *actor, ehr_targets *out) {
+    return ehr_rig_targets(NULL, sample, actor, out);
+}
+
+int ehr_rig_targets(const ehr_rig *rig, const ehr_sample *sample, const ehr_actor *actor,
+                    ehr_targets *out) {
     if (!sample || !actor || !out || !in_bounds(actor->origin)) return 0;
     int s = ehr_sine((unsigned)actor->yaw), c = ehr_sine((unsigned)actor->yaw + 1024);
-    for (unsigned i = 0; i < 6; ++i) {
+    unsigned count = rig && rig->quadruped ? 1 : 6;
+    memset(out, 0, sizeof *out);
+    for (unsigned i = 0; i < count; ++i) {
         const int16_t *p = sample->channel + 3*i;
         vec v = {q12(c*p[0]) + q12(s*p[2]), p[1], q12(c*p[2]) - q12(s*p[0])};
         out->point[i] = add(actor->origin, v);
     }
-    memcpy(out->rotation, sample->channel + 18, sizeof out->rotation);
+    memcpy(out->rotation, sample->channel + 3*count, (EHR_CHANNELS-3*count)*sizeof(int16_t));
     return 1;
 }
 
@@ -313,6 +355,21 @@ static int inclination(const ehr_contact_table *table, int y, int x) {
     return a > 2048 ? a - 4096 : a;
 }
 
+static void look_at(const ehr_contact_table *table, ehr_actor *actor, axes basis, vec delta) {
+    vec to_body = rotate(transpose(basis), delta);
+    int z = inclination(table, to_body.y, to_body.x);
+    int y = inclination(table, -to_body.z, magnitude(square(to_body.x) + square(to_body.y), NULL));
+    actor->look_z = limit(actor->look_z + limit(z - actor->look_z, 64), 768);
+    actor->look_y = limit(actor->look_y + limit(y - actor->look_y, 16), 512);
+}
+
+static vec scaled_root(const ehr_rig *rig, const ehr_actor *actor, vec p) {
+    if (actor->absolute_y) return p;
+    int dy = p.y - actor->origin.y;
+    p.y = actor->origin.y + (int)ehr_down((int64_t)dy*rig->height, 8);
+    return p;
+}
+
 int ehr_rig_face(const ehr_contact_table *table, const ehr_rig *rig, const ehr_targets *targets,
                  const ehr_skeleton *opponent, const ehr_tracking *cache, int blending, ehr_vec eye,
                  ehr_actor *actor) {
@@ -331,6 +388,14 @@ int ehr_rig_face(const ehr_contact_table *table, const ehr_rig *rig, const ehr_t
     const int16_t *rot = targets->rotation;
     vec root = targets->point[0];
     axes base = euler(facing_axes(actor->yaw), rot);
+    vec pelvis = scaled_root(rig, actor, root);
+    if (rig->quadruped) {
+        axes spine = euler(base, rot + 3*6);
+        vec neck = add(pelvis, rotate(spine, rig->bind[11]));
+        axes gaze = angle(euler(spine, rot + 3*7), 1, -430);
+        look_at(table, actor, gaze, sub(opponent->bone[2].origin, neck));
+        return 1;
+    }
     vec to_neck = rotate(transpose(base), sub(opponent->bone[46].origin, root));
     int angle = actor->twist;
     if (to_neck.z < 0) {
@@ -345,15 +410,9 @@ int ehr_rig_face(const ehr_contact_table *table, const ehr_rig *rig, const ehr_t
     actor->twist += limit(limit(angle, 512) - actor->twist, 92 - abs(actor->twist)/8);
     axes spine = aim(euler(base, rot + 3*6), sub(targets->point[3], root), NULL);
     ehr_tracking twist = tracking(actor->twist);
-    vec pelvis = root;
-    pelvis.y = actor->origin.y + (int)ehr_down((int64_t)(root.y - actor->origin.y)*rig->height, 8);
     vec neck = add(pelvis, rotate(swivel(spine, twist), (vec){rig->bind[11].x, 0, 0}));
     axes head = euler(swivel(spine, actor->twist ? twist : *cache), rot + 3*7);
-    vec to_body = rotate(transpose(head), sub(opponent->bone[2].origin, neck));
-    int z = inclination(table, to_body.y, to_body.x);
-    int y = inclination(table, -to_body.z, magnitude(square(to_body.x) + square(to_body.y), NULL));
-    actor->look_z = limit(actor->look_z + limit(z - actor->look_z, 64), 768);
-    actor->look_y = limit(actor->look_y + limit(y - actor->look_y, 16), 512);
+    look_at(table, actor, head, sub(opponent->bone[2].origin, neck));
     return 1;
 }
 
@@ -361,6 +420,66 @@ int ehr_rig_solve(const ehr_rig *rig, const ehr_targets *targets, const ehr_acto
                   ehr_skeleton *out) {
     ehr_tracking neutral = {4096, 0};
     return ehr_rig_track(rig, targets, actor, &neutral, out);
+}
+
+/* US EZ00 uses direct rotations for the four legs. The last channels
+ * carry separate knee and elbow hinges, the jaw and two tail bends. */
+static void quadruped(const vec *b, const int16_t *rot, const ehr_actor *actor,
+                      axes facing, vec pelvis, joint *bone) {
+    axes base = euler(facing, rot);
+    axes hip = euler(base, rot+3), spine = euler(base, rot+18);
+    bone[2] = (joint){hip,pelvis};
+    bone[4] = (joint){angle(spine,2,2048),pelvis};
+    bone[3] = seam(bone[2],bone[4],0,0);
+
+    /* Retain the two fixed-point rotations around the sight line, even
+     * when they cancel geometrically. The rounding affects the jaw. */
+    axes gaze = angle(euler(spine,rot+21),1,-430);
+    axes neck = look(angle(gaze,1,430),actor);
+    axes skull = look(euler(neck,rot+42),actor);
+    axes jaw = angle(angle(skull,1,-rot[57]),0,1024);
+    bone[46] = (joint){head_axes(neck),add(pelvis,rotate(spine,b[11]))};
+    bone[47] = (joint){head_axes(skull),add(bone[46].origin,rotate(neck,b[28]))};
+    bone[51] = (joint){head_axes(jaw),add(bone[47].origin,rotate(skull,b[29]))};
+    bone[50] = seam(bone[47],bone[51],0,0);
+
+    for (unsigned side = 0; side < 2; ++side) {
+        unsigned j = 2 + 4*side, id = 6 + 8*side;
+        const int16_t *leg = rot + 6 + 6*side;
+        axes thigh = euler(hip,leg), shin = angle(thigh,2,rot[58+side]);
+        axes heel = euler(shin,leg+3);
+        bone[id] = (joint){thigh,add(pelvis,rotate(hip,b[j]))};
+        bone[id+2] = (joint){shin,add(bone[id].origin,rotate(thigh,b[j+1]))};
+        bone[id+4] = (joint){heel,add(bone[id+2].origin,rotate(shin,b[j+2]))};
+        bone[id+6] = (joint){euler(facing,rot+45+3*side),
+                              add(bone[id+4].origin,rotate(heel,b[j+3]))};
+        bone[id-1] = seam(bone[2],bone[id],4000,64);
+        bone[id+1] = seam(bone[id],bone[id+2],5000,64);
+
+        j = 12 + 4*side;
+        id = 34 + 6*side;
+        const int16_t *arm = rot + 24 + 9*side;
+        axes collar = euler(spine,arm), upper = euler(collar,arm+3);
+        axes lower = angle(upper,2,rot[60+side]), wrist = euler(lower,arm+6);
+        vec root = add(add(pelvis,rotate(spine,b[j])),rotate(collar,b[j+1]));
+        bone[id] = (joint){upper,root};
+        bone[id+2] = (joint){lower,add(root,rotate(upper,b[j+2]))};
+        bone[id+4] = (joint){wrist,add(bone[id+2].origin,rotate(lower,b[j+3]))};
+        bone[48+side] = (joint){euler(facing,rot+51+3*side),
+                                add(bone[id+4].origin,rotate(wrist,b[26+side]))};
+        bone[id+1] = seam(bone[id],bone[id+2],4000,16);
+    }
+    joint tail = bone[2];
+    for (unsigned i = 0; i < 5; ++i) {
+        int z = rot[i ? 65 : 63], y = rot[i ? 66 : 64];
+        if (i >= 3) {
+            z += (int)ehr_down(z,1);
+            y += (int)ehr_down(y,1);
+        }
+        tail.origin = add(tail.origin,rotate(tail.axes,b[20+i]));
+        tail.axes = angle(angle(tail.axes,2,z),1,y);
+        bone[21+i] = tail;
+    }
 }
 
 int ehr_rig_track(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,
@@ -375,9 +494,11 @@ int ehr_rig_track(const ehr_rig *rig, const ehr_targets *targets, const ehr_acto
     axes facing = facing_axes(actor->yaw);
     memset(out, 0, sizeof *out);
     joint *bone = out->bone;
-    vec pelvis = points[0];
-    int dy = pelvis.y - actor->origin.y;
-    pelvis.y = actor->origin.y + (int)ehr_down((int64_t)dy*rig->height, 8);
+    vec pelvis = scaled_root(rig,actor,points[0]);
+    if (rig->quadruped) {
+        quadruped(b,rot,actor,facing,pelvis,bone);
+        return 1;
+    }
     axes base = euler(facing, rot);
     axes hip = euler(locked ? angle(base, 1, (int)ehr_down(actor->twist, 1)) : base, rot + 3);
     bone[2] = (joint){hip, pelvis};
@@ -397,6 +518,8 @@ int ehr_rig_track(const ehr_rig *rig, const ehr_targets *targets, const ehr_acto
     bone[66] = (joint){euler(torso, rot + 3*15), neck};
     bone[65] = (joint){angle(euler(torso, rot + 3*16), 2, 2048), pelvis};
     bone[3] = seam(bone[2], bone[65], 0, 0);
+    if (rig->used[58]) bone[58] = waist(bone[2],bone[65],1);
+    if (rig->used[59]) bone[59] = waist(bone[2],bone[65],0);
 
     for (unsigned side = 0; side < 2; ++side) {
         unsigned j = 2 + 4*side, id = 6 + 8*side;
@@ -432,6 +555,12 @@ int ehr_rig_track(const ehr_rig *rig, const ehr_targets *targets, const ehr_acto
         bone[id + 2] = (joint){lower, elbow};
         bone[id + 4] = (joint){hand, add(elbow, rotate(lower, b[j + 3]))};
         bone[id + 1] = seam(bone[id], bone[id + 2], 4000, 16);
+        if (rig->used[id-1]) bone[id-1] = seam((joint){0},bone[id],0,0);
+    }
+    if (rig->used[62]) {
+        vec m = add(bone[6].origin,bone[14].origin);
+        bone[62] = seam(bone[6],bone[14],0,0);
+        bone[62].origin = (vec){(int)ehr_down(m.x,1),(int)ehr_down(m.y,1),(int)ehr_down(m.z,1)};
     }
     return 1;
 }

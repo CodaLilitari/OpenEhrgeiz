@@ -18,13 +18,8 @@ typedef struct match_options {
     unsigned record[2], wins, frames, width, seed;
     play_mode mode;
     int quick, software, hud, audio, enhanced, fullscreen, single_pad, check, window;
-    int pick, no_textures, hidden, wasd;
+    int pick, no_textures, hidden, wasd, fighter_detail, agent;
 } match_options;
-
-typedef struct match_choice {
-    unsigned record;
-    const char *name, *costume;
-} match_choice;
 
 typedef struct opponent {
     unsigned seed, next, held, start;
@@ -51,8 +46,6 @@ typedef struct match {
     int quit;
 } match;
 
-const match_choice *match_find(unsigned record);
-const match_choice *match_at(unsigned index);
 const char *match_screen(const match *g);
 int match_init(match *g, const viewer_disc *disc, const match_options *options);
 int match_key(match *g, play_key key);
@@ -65,6 +58,9 @@ int match_snapshot(const match *g, const char *file, const uint32_t *pixels, uns
 int match_report(const match *g, const char *file, const char *renderer);
 int match_window(match *g);
 int match_run(match *g, FILE *stream);
+int match_agent(match *g);
+int match_cpu_shot(match *g, const char *path);
+int match_write_state(const match *g, FILE *out, const char *renderer);
 int match_open(match_options *o, viewer_disc **d, char **textures);
 int versus_command(int argc, char **argv);
 

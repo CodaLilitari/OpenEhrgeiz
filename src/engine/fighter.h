@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 enum {
-    EHR_PARTS = 6, EHR_VERTICES = 512, EHR_TRIANGLES = 900, EHR_TILES = 32,
+    EHR_PARTS = 6, EHR_VERTICES = 512, EHR_TRIANGLES = 1024, EHR_TILES = 32,
     EHR_LOOKS = 16, EHR_LOOK_BYTES = 1024 * 1024
 };
 
@@ -25,6 +25,7 @@ typedef struct ehr_part {
     unsigned id, vertices, triangles, samples;
     ehr_vertex vertex[EHR_VERTICES];
     ehr_face face[EHR_TRIANGLES];
+    uint32_t solid[EHR_TRIANGLES]; /* ARGB or zero for a textured face */
 } ehr_part;
 
 typedef struct ehr_tile {
@@ -41,6 +42,8 @@ typedef struct ehr_fighter {
 /* Read one decompressed US combat body from the first ALLBIN pack member.
  * Failure leaves the caller-owned output unspecified. Allocate large outputs on the heap. */
 int ehr_fighter_body(const uint8_t *model, size_t bytes, ehr_fighter *out);
+/* Include solid primitives when there is no original pass underneath. */
+int ehr_fighter_complete(const uint8_t *model, size_t bytes, ehr_fighter *out);
 
 /* Read the one-time setup file. On success, return the number of models, or zero for
  * malformed data, unsupported records or insufficient capacity. */

@@ -64,6 +64,22 @@ void ehr_blend_recover(const ehr_sample *end, const ehr_sample *idle, unsigned t
     }
 }
 
+void ehr_recover_quadruped(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
+                            unsigned duration, ehr_sample *sample) {
+    if (!end || !idle || !sample || !ticks_left || ticks_left >= duration || duration > 16) return;
+    int factor = (int)(duration-ticks_left);
+    for (unsigned i = 6; i < 60; i += 3) {
+        int16_t delta[3];
+        rotation(idle->channel+i,end->channel+i,duration,(i-3)/3,delta);
+        for (unsigned k = 0; k < 3; ++k)
+            sample->channel[i+k] = ehr_s16(sample->channel[i+k] + factor*delta[k]);
+    }
+    for (unsigned i = 1; i < 65; i = i == 1 ? 60 : i+1) {
+        int delta = idle->channel[i] - end->channel[i];
+        sample->channel[i] = ehr_s16(sample->channel[i] + factor*step(delta,duration));
+    }
+}
+
 static int valid(ehr_vec v) {
     return v.x >= -1000000 && v.x <= 1000000 && v.y >= -1000000 &&
            v.y <= 1000000 && v.z >= -1000000 && v.z <= 1000000;
@@ -93,9 +109,19 @@ int ehr_blend_begin(const ehr_targets *from, const ehr_targets *to, unsigned dur
         out->initial[i] = (ehr_vec){a.x - d.x, a.y - d.y, a.z - d.z};
     }
     out->rotation[0] = out->rotation[1] = out->rotation[2] = 0;
-    for (unsigned i = 3; i < EHR_CHANNELS - 18; i += 3)
+    for (unsigned i = 3; i < EHR_ROTATIONS; i += 3)
         rotation(from->rotation + i, to->rotation + i, duration, i/3, out->rotation + i);
     return 1;
+}
+
+/* The jaw and the knee/elbow hinges are scalar channels. The tail is
+ * animated directly. Neither is a triple of Euler angles. */
+void ehr_blend_hinges(const ehr_targets *from, const ehr_targets *to, ehr_transition *out) {
+    if (!from || !to || !out || !out->duration || out->duration > 16) return;
+    for (unsigned i = 57; i < 62; ++i)
+        out->rotation[i] = ehr_s16(step(from->rotation[i]-to->rotation[i],out->duration));
+    for (unsigned i = 62; i < EHR_ROTATIONS; ++i) out->rotation[i] = 0;
+    out->step[0] = (ehr_vec){0};
 }
 
 void ehr_transition_apply(const ehr_transition *change, unsigned tick, ehr_targets *targets) {
@@ -107,6 +133,6 @@ void ehr_transition_apply(const ehr_transition *change, unsigned tick, ehr_targe
         targets->point[i] = tick ? (ehr_vec){p.x + factor*d.x, p.y + factor*d.y, p.z + factor*d.z}
                                  : change->initial[i];
     }
-    for (unsigned i = 0; i < EHR_CHANNELS - 18; ++i)
+    for (unsigned i = 0; i < EHR_ROTATIONS; ++i)
         targets->rotation[i] = ehr_s16(targets->rotation[i] + factor*change->rotation[i]);
 }

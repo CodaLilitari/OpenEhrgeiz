@@ -78,9 +78,24 @@ static void joints(void) {
     part.vertex[4].bone--;
     part.triangles = 3;
     assert(!ehr_topology_build(&part, &t));
+    p.camera[2].z = 64;
+    assert(ehr_topology_open(&part, &t));
+    assert(ehr_round_joints(&part, &t, &p, (ehr_xy){64,64}));
+    /* The open edge 1..2 stays straight and the interior still rounds. */
+    assert(p.refined[0].x > 5 && p.refined[0].y > 6);
+    assert(p.refined[1].x == 9 && p.refined[1].y == 6);
+    assert(p.middle[t.links[0][0]].x == 7 && p.middle[t.links[0][0]].y == 8);
     part.triangles = 4;
+    part.face[3] = part.face[0];
+    assert(!ehr_topology_build(&part, &t) && ehr_topology_open(&part, &t));
+    assert(ehr_round_joints(&part, &t, &p, (ehr_xy){64,64}));
+    assert(p.refined[0].x == 5 && p.refined[0].y == 6);
+    part.face[3].index[1] = 4;
+    assert(ehr_topology_open(&part, &t));
+    assert(ehr_round_joints(&part, &t, &p, (ehr_xy){64,64}));
     part.face[3].index[1] = 5;
     assert(!ehr_topology_build(&part, &t));
+    assert(!ehr_topology_open(&part, &t));
 }
 
 static void match(int mismatch, int detail, int smooth) {

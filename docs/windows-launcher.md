@@ -158,6 +158,8 @@ A successful command returns 0. Exit 10 means setup needs media for this edition
 
 ## Local MCP control
 
+The commands below control the recompiled game. With a launcher built from main, use `app\python\python.exe -I -B -X utf8 app\tools\native_mcp.py --print-config` for the separate [Native Versus test session](native-versus.md#offline-test-controls). It can start any two costumes and inspect head, torso and other joints on a paused tick. The native adapter is newer than v0.6.0.
+
 MCP is optional. The launcher leaves your client settings untouched. After setup, a Model Context Protocol client can start a separate offline player and advance it one video frame at a time. From the extracted folder, print the configuration for this installation. The server starts only when invoked by you or a configured client.
 
 ```powershell

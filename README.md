@@ -9,9 +9,11 @@ Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayS
 | Where to play | What runs without translated game logic |
 | --- | --- |
 | **[v0.6.0 downloads](#play-on-windows-or-linux)** | [Native fighter](docs/native-fighter.md) reads and animates Koji directly from the US disc. **Play** launches one of four full editions, which still use translated game logic. |
-| **[Native Versus on main](docs/native-versus.md)** | Play Koji or Inoba against a friend or the CPU in one ring, from selection through KO and rematch. Two outfits each, SDL3 gamepads, keyboard and optional HD textures. Requires a source build and the US disc. |
+| **[Native Versus on main](docs/native-versus.md)** | Choose from all 17 US fighters and 44 outfits. Play against a friend or the CPU in The Ring with keyboard, SDL3 gamepads and optional HD textures. Requires a source build and the US disc. |
 
-[![Koji and Inoba in Native Versus](docs/screenshots/native-versus.png)](docs/native-versus.md)
+On main, **Play (recompiled)** keeps the full game available alongside **Native Versus**. The native match covers basic combat, scoring and rematches. For the complete moves, stages, Quest or online play, use the recompiled game. [Native controls and local testing over MCP](docs/native-versus.md#offline-test-controls)
+
+[![Native Versus in The Ring](docs/screenshots/native-versus.png)](docs/native-versus.md)
 
 ## Play on Windows or Linux
 

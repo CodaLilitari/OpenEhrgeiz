@@ -93,8 +93,8 @@ static void setup(const match *g, surface p) {
     const char *labels[]={"MATCH","PLAYER 1","PLAYER 2","FIRST TO","VIDEO","SOUND FX","ONE PAD"};
     const char *modes[]={"VS CPU","VS PLAYER","CPU VS CPU"};
     const char *wins[]={"1 WIN","2 WINS","3 WINS"};
-    const char *values[]={modes[o->mode],match_find(o->record[0])->costume,
-                          match_find(o->record[1])->costume,wins[o->wins-1],
+    const char *values[]={modes[o->mode],ehr_outfit_find(o->record[0])->costume,
+                          ehr_outfit_find(o->record[1])->costume,wins[o->wins-1],
                           o->enhanced ? "ENHANCED" : "ORIGINAL",o->audio ? "ON" : "OFF",
                           o->mode == DEMO ? "SPECTATE" : o->mode != LOCAL ? "PLAYER 1" : o->single_pad ? "PLAYER 2" : "PLAYER 1"};
     signboard(p,67,438,572);
@@ -120,15 +120,19 @@ static void setup(const match *g, surface p) {
     box(p,0,662,W,58,0xed070b15);
     line(p,0,662,W,0xff526075);
     glyph(p,39,685,2,"ARROWS  /  CHANGE",cream,0);
-    center(p,CX,685,2,"ENTER  /  ACCEPT     F1  /  CONTROLS",mint);
+    center(p,CX,685,2,g->selection==ONE || g->selection==TWO ?
+           "ENTER OR A  /  COSTUME     F1  /  CONTROLS" :
+           "ENTER  /  ACCEPT     F1  /  CONTROLS",mint);
     rtext(p,W-39,685,2,"ESC  /  QUIT",cream);
     const char *badge[]={"P1","P2"};
     unsigned replacements=0;
     for (unsigned i=0; i<2; ++i) {
         int x=i ? 1075 : 205;
-        plate(p,x-150,550,300,67,10,0xdc090d19);
-        center(p,x,561,2,o->mode==DEMO || (o->mode==SOLO && i) ? "CPU" : badge[i],i ? gold : mint);
-        center(p,x,583,3,match_find(o->record[i])->name,cream);
+        plate(p,x-150,580,300,67,10,0xdc090d19);
+        center(p,x,591,2,o->mode==DEMO || (o->mode==SOLO && i) ? "CPU" : badge[i],i ? gold : mint);
+        const char *name=ehr_outfit_find(o->record[i])->name;
+        int small=strlen(name)>15;
+        center(p,x,small ? 616 : 613,small ? 2 : 3,name,cream);
         replacements+=g->models.fighter[i].hd.replacements;
     }
     plate(p,28,26,240,36,6,0xe0090c16);
@@ -169,7 +173,7 @@ static void controls(surface p, int wasd) {
 static void meter(const match *g, surface p, int i) {
     const ehr_combatant *a=g->duel.player+i;
     const unsigned accent=i ? gold : mint;
-    const char *name=match_find(g->options.record[i])->name;
+    const char *name=ehr_outfit_find(g->options.record[i])->name;
     int x=i ? 693 : 49;
     unsigned life=a->life*532/EHR_LIFE, trail=a->trail*532/EHR_LIFE;
     plate(p,x-8,35,554,44,9,ink);
@@ -244,7 +248,7 @@ void match_overlay(const match *g, surface p) {
     } else if (g->screen==RESULT) {
         char name[48], detail[64];
         int w=g->duel.winner;
-        snprintf(name,sizeof name,"%s WINS",match_find(g->options.record[w])->name);
+        snprintf(name,sizeof name,"%s WINS",ehr_outfit_find(g->options.record[w])->name);
         snprintf(detail,sizeof detail,"%u - %u    /    %u HITS    /    %u DAMAGE",
                  g->victories[0],g->victories[1],g->stats[w].hits,g->stats[w].damage);
         banner(p,20,name,detail,"ENTER  REMATCH      ESC  MATCH SETUP");

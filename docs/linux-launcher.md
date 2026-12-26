@@ -91,6 +91,8 @@ For [local MCP control](windows-launcher.md#local-mcp-control), print the entry 
 ./app/python/bin/python3 -I -B -X utf8 ./app/psxmcp.py --print-config
 ```
 
+With a launcher built from main, run `./app/python/bin/python3 -I -B -X utf8 ./app/tools/native_mcp.py --print-config` for a separate [Native Versus test session](native-versus.md#offline-test-controls). The native adapter is newer than v0.6.0.
+
 ## Building the package
 
 GitHub builds the [Linux package](../.github/workflows/packages.yml) on Ubuntu 22.04. To do that locally, use a checkout with its submodule and install Python 3, GCC and the packages listed in [build_sdl3.sh](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/tools/linux/build_sdl3.sh).

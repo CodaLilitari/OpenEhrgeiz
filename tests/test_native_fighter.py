@@ -1,6 +1,9 @@
 """Portable solver and offline viewer. All default inputs are synthetic."""
 from __future__ import annotations
 
+import base64
+import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -12,9 +15,48 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_headless  # noqa: E402
 import build_viewer  # noqa: E402
+import check_versus  # noqa: E402
 
 CC = build_headless.find_cc()
 EXE = ".exe" if os.name == "nt" else ""
+ADAPTER = ROOT / "tools/native_mcp.py"
+
+
+def client(root, cli, image, calls):
+    cmd = [sys.executable, "-I", "-B", "-X", "utf8", ADAPTER, "--player", cli, "--disc", image]
+    config = json.loads(subprocess.check_output([*cmd, "--print-config"], cwd=root, timeout=15))
+    entry = config["mcpServers"]["openehrgeiz-native"]
+    messages = []
+    for i, (name, args) in enumerate(calls):
+        method = name if name in ("initialize", "tools/list") else "tools/call"
+        params = args if name == method else {"name": name, "arguments": args}
+        messages.append(dict(jsonrpc="2.0", id=i+1, method=method, params=params))
+    stream = "".join(json.dumps(m)+"\n" for m in messages).encode()
+    out = subprocess.check_output([entry["command"], *entry["args"]], input=stream, cwd=root, timeout=75)
+    replies = [json.loads(line) for line in out.splitlines()]
+    if [r["id"] for r in replies] != list(range(1, len(messages)+1)):
+        raise AssertionError("missing or unordered native MCP responses")
+    return [r["result"] for r in replies]
+
+
+class Replay(unittest.TestCase):
+    def test_mcp_input_matches_both_reference_pads(self):
+        for name, (_, _, last, p1, p2) in check_versus.CASES.items():
+            with self.subTest(case=name):
+                start, _, records = check_versus.selection(name)
+                calls = check_versus.mcp_replay(name, last)
+                self.assertEqual(calls[0]["arguments"], dict(zip(("p1", "p2"), records)))
+                sequence = calls[1]["arguments"]["sequence"]
+                self.assertLessEqual(len(sequence), 128)
+                self.assertLessEqual(last-start, 7200)
+                for pad, script in (("p1", p1), ("p2", p2)):
+                    actual = []
+                    for hold in sequence:
+                        mask = sum(check_versus.BUTTONS[key] for key in hold.get(pad, []))
+                        actual.extend([mask]*hold["frames"])
+                    self.assertEqual(actual, check_versus.pads(script, start, last))
+                for tick in (start, last+1):
+                    self.assertRaises(ValueError, check_versus.mcp_replay, name, tick)
 
 
 @unittest.skipUnless(CC, "C11 compiler needed")
@@ -39,12 +81,33 @@ class NativeFighter(unittest.TestCase):
             cli = root / ("ehrgeiz-fighter-cli" + EXE)
 
             def run(*args):
-                return subprocess.run([cli, *args], cwd=root, capture_output=True, timeout=60)
+                return subprocess.run([cli, *args], cwd=root, capture_output=True, timeout=180)
 
             self.assertIn(b"--sequence", run("--help").stdout)
             self.assertIn(b"Native Versus", run("--versus", "--help").stdout)
+            roster = run("--versus", "--roster").stdout.decode("ascii").splitlines()
+            outfits = {int(first): (" ".join(name), int(last))
+                       for first, *name, last in map(str.split, roster)}
+            self.assertEqual((len(roster), len(outfits), len(set(outfits.values()))), (44, 44, 44))
+            self.assertEqual(len({name for name, _ in outfits.values()}), 17)
+            self.assertEqual(outfits[240], ("TIFA LOCKHART", 3))
+            self.assertEqual(outfits[195], ("DJANGO", 2))
+            init, tools, rows, missing, bad_args, bad_step, no_disc, idle = client(root, cli, root/"none", [
+                ("initialize", {"protocolVersion": "2025-06-18"}), ("tools/list", {}), ("roster", {}),
+                ("start", {"p1": 145}), ("start", {"disc": "other"}), ("step", {"frames": 10}),
+                ("start", {}), ("state", {})])
+            self.assertEqual(init["protocolVersion"], "2025-06-18")
+            self.assertEqual({t["name"] for t in tools["tools"]},
+                             {"start", "step", "state", "pose", "roster", "screenshot", "stop"})
+            self.assertEqual(len(json.loads(rows["content"][0]["text"])), 44)
+            for reply in (missing, bad_args, bad_step, no_disc):
+                self.assertTrue(reply["isError"])
+            self.assertFalse(json.loads(idle["content"][0]["text"])["running"])
             for args in (("--width", "1019"), ("--p1", "0"), ("--p2", "145"), ("--wins", "0"),
                          ("--frames", "-2"), ("--frames", "90000"), ("--input", "missing"),
+                         ("--agent",), ("--disc", "test", "--agent", "--window"),
+                         ("--disc", "test", "--agent", "--frames", "1"), ("--p1", "267"),
+                         ("--fighter-detail", "--no-textures"), ("--fighter-detail", "--textures", "."),
                          ("--window",), ("--shot", "f", "--report", "f"), ("--check", "--frames", "5")):
                 with self.subTest(args=args):
                     self.assertEqual(run("--versus", *args).returncode, 2)
@@ -66,7 +129,8 @@ class NativeFighter(unittest.TestCase):
                 image = Path(media).resolve(strict=True)
                 match = run("--versus", image, "--check")
                 self.assertEqual(match.returncode, 0, match.stderr)
-                self.assertIn(b"costume pairings", match.stdout)
+                self.assertIn(b"1936 costume pairings", match.stdout)
+                self.agent_checks(root, cli, image, run)
                 result = run(image, "--check")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(b"3797 clips, 287031 ticks, 914580 keys, 757 external streams", result.stdout)
@@ -109,6 +173,70 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(shot.read_bytes(), b"keep")
                 self.assertNotEqual(run(image, "--tick", "120", "--shot", "no.ppm").returncode, 0)
                 self.assertFalse((root / "no.ppm").exists())
+
+
+    def agent_checks(self, root, cli, image, run):
+        # The same two pad holds must reach the same state and pixels in a
+        # finite match, direct standard I/O and a separate stdio MCP client.
+        args = ["--versus", image, "--p1", "240", "--p2", "195", "--width", "896"]
+        (root/"holds.txt").write_text("100 2 1\n110 0 0\n170 16 0\n", encoding="ascii")
+        completed = run(*args, "--input", "holds.txt", "--frames", "173", "--report", "both.json",
+                        "--shot", "both.ppm")
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        expected = json.loads((root/"both.json").read_bytes())
+        frame_hash = hashlib.sha256((root/"both.ppm").read_bytes()).hexdigest()
+        self.assertEqual(expected["players"][0]["input"], 16)
+        commands = (b"STEP 7201 0 0\nSTEP 1 256 0\nSTEP 0 0 0\nSTEP 2 1 0 extra\nSTATE\n"
+                    b"STEP 100 0 0\nSTEP 10 2 1\nSTEP 60 0 0\nSTEP 3 16 0\nPOSE\nSHOT\nSHOT\nSTOP\n")
+        (root/"agent.ppm").write_bytes(b"keep")
+        output = subprocess.check_output([cli, *args, "--agent"], input=commands, cwd=root, timeout=30)
+        lines = output.splitlines()
+        self.assertEqual(lines[0], lines[5])
+        self.assertEqual(lines[1:5], [b"ERROR"]*4)
+        self.assertEqual(lines[-2:], [b"ERROR"]*2)
+        self.assertEqual((root/"agent.ppm").read_bytes(), b"keep")
+        self.assertEqual(json.loads(lines[9]), expected)
+        raw_pose = json.loads(lines[10])
+        self.assertEqual(len(raw_pose["players"][1]["bones"]), 34)
+        replies = client(root, cli, image, [
+            ("start", {"p1": 240, "p2": 195}), ("start", {}),
+            ("step", {"sequence": [{"frames": 7}, {"frames": 1, "p1": ["select"]}]}),
+            ("step", {"frames": 7201}), ("pose", {"bones": [-1]}), ("state", {}),
+            ("step", {"sequence": [{"frames": 100}, {"frames": 10, "p1": ["right"], "p2": ["left"]},
+                                    {"frames": 60}, {"frames": 3, "p1": ["square", "triangle"]}]}),
+            ("pose", {}), ("pose", {"bones": list(range(70))}), ("screenshot", {}),
+            ("screenshot", {}), ("state", {}), ("stop", {}), ("pose", {})])
+        for i, reply in enumerate(replies):
+            self.assertEqual(reply["isError"], i in (1, 2, 3, 4, 13), i)
+
+        def data(index):
+            return json.loads(replies[index]["content"][0]["text"])
+
+        self.assertEqual(data(0), data(5))
+        self.assertEqual(data(0)["frame"], 0)
+        self.assertEqual(data(6), data(11))
+        self.assertEqual({k: data(6)[k] for k in expected}, expected)
+        self.assertEqual(data(8), raw_pose)
+        for player in data(7)["players"]:
+            self.assertEqual([b["id"] for b in player["bones"]], [2, 3, 47])
+        self.assertEqual(data(9)["frame_sha256"], frame_hash)
+        self.assertEqual(replies[9], replies[10])
+        self.assertTrue(base64.b64decode(replies[9]["content"][1]["data"]).startswith(b"\x89PNG\r\n"))
+        self.assertFalse(data(12)["running"])
+
+        # A specific half-turn that used to twist the upper body the wrong way.
+        # US EZ00 observer ticks 2516 and 2533, including the turn into the kick.
+        replay = check_versus.mcp_replay("django-guard", 2516)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in replay] +
+                         [("step", {"frames": 17}), ("stop", {})])
+        self.assertEqual(data(1)["frame"], 1113)
+        self.assertEqual(data(2)["ticks"], 1113)
+        for index, expected_pose in ((1, (0x51d6, 0, 3072, -224, 301, -448)),
+                                     (3, (0x6b85, 2, 809, -20, 34, 0))):
+            p = data(index)["players"][0]
+            self.assertEqual(tuple(p[k] for k in ("action", "tick", "yaw", "look_z", "look_y", "twist")),
+                             expected_pose)
+        self.assertFalse(data(4)["running"])
 
 
 if __name__ == "__main__":

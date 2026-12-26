@@ -5,7 +5,7 @@
 #include "fighter.h"
 #include "motion.h"
 
-enum { EHR_BIND_POINTS = 38, EHR_BONES = 70 };
+enum { EHR_BIND_POINTS = 38, EHR_BONES = 70, EHR_ROTATIONS = EHR_CHANNELS - 3 };
 
 typedef struct ehr_vec { int32_t x, y, z; } ehr_vec;
 typedef struct ehr_axes { int16_t row[3][3]; } ehr_axes;
@@ -17,6 +17,7 @@ typedef struct ehr_joint {
 typedef struct ehr_rig {
     ehr_vec bind[EHR_BIND_POINTS], standard[20];
     unsigned height;
+    int quadruped;
     uint8_t used[EHR_BONES];
 } ehr_rig;
 
@@ -29,11 +30,12 @@ typedef struct ehr_actor {
     int yaw, look_z, look_y; /* signed angles, 4096 units per revolution */
     int twist;
     ehr_aim aim;
+    int absolute_y; /* an airborne root already has its world height */
 } ehr_actor;
 
 typedef struct ehr_targets {
     ehr_vec point[6]; /* pelvis, ankles, neck, wrists in world coordinates */
-    int16_t rotation[EHR_CHANNELS - 18];
+    int16_t rotation[EHR_ROTATIONS]; /* after six human targets or one animal root */
 } ehr_targets;
 
 typedef struct ehr_skeleton {
@@ -44,13 +46,15 @@ typedef struct ehr_tracking {
     int16_t cosine, sine;
 } ehr_tracking;
 
-/* Combat body layout used by Koji and Inoba. Supply the same data slice as for
+/* Combat body layout. Supply the same data slice as for
  * ehr_motion_read_tables and the decompressed body and PACK member 4. */
 int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig *out);
 
 /* Pose is a convenience wrapper for place + solve. Keeping these separate
  * lets a clip transition interpolate world targets before the IK pass. */
 int ehr_rig_place(const ehr_sample *sample, const ehr_actor *actor, ehr_targets *out);
+int ehr_rig_targets(const ehr_rig *rig, const ehr_sample *sample, const ehr_actor *actor,
+                    ehr_targets *out);
 int ehr_rig_solve(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,
                   ehr_skeleton *out);
 /* While locked, the head reuses the last nonzero tracking rotation even

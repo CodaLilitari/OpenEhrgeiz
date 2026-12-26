@@ -7,7 +7,9 @@
 
 enum {
     EHR_BASE_STANCE = 0, EHR_RISE = 2, EHR_STAND_UP = 5, EHR_CROUCH = 14,
-    EHR_JUMP = 45, EHR_READY = 49, EHR_BLOCK = 51, EHR_TURN = 63,
+    EHR_JUMP = 45, EHR_LONG_JUMP = 46, EHR_READY = 49,
+    EHR_BLOCK = 51, EHR_FAR_CROUCH = 52, EHR_FAR_BLOCK = 53,
+    EHR_ABOUT_FACE = 60, EHR_TURN = 63,
     EHR_START_RUN = 147, EHR_RUN = 155,
     EHR_PUNCH = 226, EHR_KICK = 228, EHR_SPECIAL = 294
 };
@@ -23,6 +25,8 @@ typedef struct ehr_action {
     ehr_sample first, last;
     ehr_bytes commands;
     unsigned start, finish, recovery, level, damage, group;
+    unsigned recoil, release, response, counter;
+    int guard_delay, hit_delay, counter_delay, immediate;
 } ehr_action;
 
 /* The table views borrow the catalog. The per-fighter bank and the shared

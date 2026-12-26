@@ -1,5 +1,7 @@
 # Native fighter
 
+This is the standalone Koji viewer. To play or inspect a match with any of the 17 US fighters in a source build, use [Native Versus](native-versus.md).
+
 Watch Koji Masuda move, inspect his skeleton or step through a strike. Both of his PlayStation costumes load straight from your US game disc. The viewer has its own animation decoder, pose solver, camera and software renderer. You can use it before setting up any of the four games.
 
 [![Koji in motion in the standalone renderer](screenshots/native-koji.png)](screenshots/native-koji.png)
@@ -85,12 +87,12 @@ Clips and ticks count from zero. `--shot` creates a new PPM and refuses to overw
 
 **Build in isolation.** To repeat the independence test, start with an empty folder outside the repository. Copy these files from the source package, preserving their relative paths.
 
-- The C and header files in `src/viewer/`.
-- In `src/engine/`, both the C file and header for `blend`, `catalog`, `combat`, `fighter`, `motion`, `pose`, `raster`, `rig` and `texture`, plus `numeric.h`.
-- `tools/build_viewer.py` and, for the framing test, `tools/check_framing.py` and `probes/check_framing.c`.
+- The C and header files in `src/viewer/` and `src/versus/`. Both modes now share one player.
+- In `src/engine/`, copy `numeric.h` and the `.c` and `.h` files for each name in [the build's ENGINE list](../tools/build_viewer.py).
+- `tools/build_viewer.py` and, for the framing test, `tools/check_framing.py` and `probes/check_framing.c`. Include `tests/native_controls.c` to run `--test-controls`.
 - `LICENSE`, `LICENSE-ADDENDUM.md` and `NOTICE`.
 
-Run the [build commands](#build-and-capture) from that folder. Both the interactive SDL3 build and the headless build ran from this subset on Windows and Linux. The four builds reproduced the three [recorded framebuffers](releases/v0.6.0-checks.json) byte for byte. The headless builds also reproduced the packaged viewer's full `--check` output. The separate channel and geometry comparisons below require the full repository and a local reference player.
+Run the [build commands](#build-and-capture) from that folder. Both the interactive SDL3 build and the headless build ran from this subset on Windows and Linux. The four builds reproduced the three [recorded framebuffers](releases/v0.6.0-checks.json) byte for byte. See the [v0.6.0 check results](releases/v0.6.0-checks.json) for the earlier Koji-only build. The separate channel and geometry comparisons below require the full repository and a local reference player.
 
 **Coverage.** The standalone `--check` samples 3,797 clips across 33 motion banks, covering 914,580 keys, 287,031 ticks and 757 external delta streams. It then solves both Koji outfits at every tick of 245 character clips (record 308) and 918 compatible shared clips (record 293). That is 77,742 poses per outfit. The browser skips the 30 shared entries with other target layouts and preserves the original indices. It draws a strike, the bind pose and all 120 loop frames per outfit. Sampling a bank alone does not establish that another fighter's skeleton is correct.
 

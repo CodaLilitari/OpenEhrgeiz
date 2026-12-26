@@ -69,11 +69,15 @@ static const char vertex_shader[] =
     "uniform vec2 scene;\n"
     "uniform vec2 uv;\n"
     "out vec2 st;\n"
+    /* Use the vertex marker, before rasterization can round a zero
+     * UV slightly below zero at the seam between audience tiles. */
+    "flat out int solid;\n"
     "out vec3 tint;\n"
     "void main(){\n"
     "  vec2 p = point.xy * vec2(2.,-2.) / scene + vec2(-1.,1.);\n"
     "  gl_Position = vec4(p * point.z, point.z - 256., point.z);\n"
     "  st = texel * uv;\n"
+    "  solid = texel.x<0. ? 1 : 0;\n"
     "  tint = shade;\n"
     "}\n";
 
@@ -82,6 +86,7 @@ static const char pixel_shader[] =
     "uniform sampler2D sheet;\n"
     "uniform int material;\n"
     "in vec2 st;\n"
+    "flat in int solid;\n"
     "in vec3 tint;\n"
     "out vec4 color;\n"
     "void main(){\n"
@@ -89,7 +94,7 @@ static const char pixel_shader[] =
     "  else if(material==2){\n"
     "    float a=max(0.,1.-dot(st,st));\n"
     "    color=vec4(vec3(12.,9.,30.)/255.,a*a*tint.x);\n"
-    "  } else if(material==1) color=vec4(tint,1.);\n"
+    "  } else if(material==1 || solid!=0) color=vec4(tint,1.);\n"
     "  else {\n"
     "    vec4 tex=texture(sheet,st);\n"
     "    if(tex.a<0.5) discard;\n"

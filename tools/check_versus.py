@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from itertools import groupby
 import json
 import os
 from pathlib import Path
@@ -17,13 +18,42 @@ import tempfile
 
 import check_fighter as trial
 
+# Match the US title loader to the native starting pose, 129 ticks into
+# the pre-fight idle. Wall-clock disc load time varies by pair. Only the
+# test harness knows the title frame number.
 START = 1421
+OPENING = {
+    (4, 14): 1420, (14, 14): 1410, (11, 1): 1400, (7, 2): 1410,
+    (10, 13): 1414, (3, 8): 1414, (15, 9): 1416, (16, 6): 1426,
+    (17, 19): 1404, (12, 14): 1404, (12, 11): 1387, (12, 12): 1413, (14, 12): 1403,
+}
+# Nonstandard records come from the US costume selector. Keep this mapping
+# independent of the C selector so the test exercises the chosen disc records.
+THIRD = {1: 252, 2: 258, 3: 243, 4: 261, 6: 249, 7: 255, 8: 231, 9: 264, 10: 246, 11: 240}
+ALTERNATES = {
+    # two fighter IDs, zero-based outfit, title frame at the end of warmup
+    "tifa-han-2": (11, 1, 1, 1399), "doza-godhand-2": (7, 2, 1, 1409),
+    "cloud-sephiroth-2": (10, 13, 1, 1414), "lee-yoko-2": (3, 8, 1, 1414),
+    "clair-jo-2": (15, 9, 1, 1417), "yuffie-sasuke-2": (16, 6, 1, 1425),
+    "vincent-zack-2": (17, 19, 1, 1402), "koji-inoba-2": (14, 4, 1, 1421),
+    "han-godhand-3": (1, 2, 2, 1412), "lee-inoba-3": (3, 4, 2, 1422),
+    "sasuke-doza-3": (6, 7, 2, 1417), "yoko-jo-3": (8, 9, 2, 1420),
+    "cloud-tifa-3": (10, 11, 2, 1393),
+}
 STATE = struct.Struct("<89i")
+JOINT = struct.Struct("<10h3i")
+RECORD = STATE.size + 70*JOINT.size
 BUTTONS = dict(left=1, right=2, up=4, down=8, triangle=16, square=16, cross=32, r2=64, l2=128)
 KICKS = "\n".join(f"{t} right 10\n{t+34} cross 6" for t in range(1500, 3286, 94))
 FISTS = "\n".join(f"{t} right 9\n{t+27} triangle 6" for t in range(1610, 2350, 82))
+JUMPS = "\n".join(f"{1500+100*i} l2 {hold}" for i, hold in enumerate((1, 4, 5, 8, 10, 13, 24)))
 BOTH = "1500 left 8"
 BASE = "1500 right 10\n1560 triangle 6\n1650 right 10\n1690 cross 5"
+COMBINATION = ("1500 right 10\n1560 triangle 4\n1572 triangle 4\n1640 cross 7\n1720 l2 2",
+               "1500 left 8\n1610 triangle 4\n1680 cross 4\n1750 l2 3")
+ROPES = ("1500 up 37\n1560 right 76\n1670 down 43\n1745 triangle 5\n1825 left 10\n"
+         "1880 cross 6\n1960 down 40\n2060 right 54\n2170 up 50",
+         "1605 l2 4\n1795 down 6\n2010 r2 62")
 CASES = {
     "knockout": (14, 4, 3286, KICKS, BOTH),
     "mirror-ko": (14, 14, 3286, KICKS, BOTH),
@@ -35,49 +65,137 @@ CASES = {
     "mirror": (14, 14, 1780, BASE, BOTH),
     "guard": (14, 4, 2360, "1500 right 10\n1560 triangle 6\n" + FISTS, BOTH),
     "run": (14, 4, 2300, "1500 up 75\n1630 down 99\n1780 left 124\n1950 right 143\n2160 down 88", ""),
+    "mobility": (14, 4, 2230, "1500 r2 47\n1600 l2 7\n1710 up 55\n1810 left 22\n"
+                 "1910 right 22\n2010 down 12\n2110 right 56",
+                 "1500 l2 5\n1600 r2 30\n1710 down 6\n1810 up 18\n1910 left 9\n"
+                 "2010 right 34\n2110 down 45"),
+    "tifa-han": (11, 1, 1839, *COMBINATION),
+    "doza-godhand": (7, 2, 1839, *COMBINATION),
+    "cloud-sephiroth": (10, 13, 1839, *COMBINATION),
+    "lee-yoko": (3, 8, 1839, *COMBINATION),
+    "clair-jo": (15, 9, 1839, *COMBINATION),
+    "yuffie-sasuke": (16, 6, 1839, *COMBINATION),
+    "vincent-zack": (17, 19, 1839, *COMBINATION),
+    "django-koji": (12, 14, 1839, *COMBINATION),
+    "django-guard": (14, 12, 3970,
+                     "1500 right 10\n1560 triangle 5\n1620 cross 5\n1700 cross 8\n1790 triangle 6" +
+                     "".join(f"\n{n} right 8\n{n+40} cross 5" for n in range(1900, 3900, 115)),
+                     "1500 left 10\n1600 r2 180\n1850 up 43"),
+    "django-mirror": (12, 12, 2370,
+                      "1500 right 12\n1540 triangle 5\n1565 triangle 5\n1660 cross 5\n"
+                      "1740 right 30\n1780 cross 4\n1850 left 36\n1930 triangle 5\n"
+                      "2020 r2 99\n2135 left 55\n2220 triangle 5",
+                      "1500 left 8\n1640 triangle 5\n1890 right 23\n2040 left 28\n2080 cross 7"),
+    "jumps": (12, 11, 2145, JUMPS, JUMPS),
 }
+for case in ("tifa-han", "doza-godhand", "cloud-sephiroth", "lee-yoko", "clair-jo",
+             "yuffie-sasuke", "vincent-zack", "django-koji", "koji-inoba"):
+    one, two = CASES[case if case != "koji-inoba" else "knockout"][:2]
+    CASES["ropes-" + case] = (one, two, 2290, *ROPES)
+for case, (p1, p2, _, _) in ALTERNATES.items():
+    CASES[case] = (p1, p2, 1839, *COMBINATION)
 
 
-def pads(text: str, last: int) -> list[int]:
-    values = [0]*(last - START)
+def pads(text: str, start: int, last: int) -> list[int]:
+    values = [0]*(last - start)
     for line in text.splitlines():
         frame, key, length = line.split()
         for n in range(int(frame), int(frame) + int(length)):
-            if START <= n < last:
-                values[n-START] |= BUTTONS[key]
+            if start <= n < last:
+                values[n-start] |= BUTTONS[key]
     return values
 
 
-def compare(name: str, folder: Path, last: int) -> None:
-    actual = (folder / "native.bin").read_bytes()
-    reference = (folder / "reference.bin").read_bytes()
-    ticks = last - START
-    if len(actual) != len(reference) or len(actual) != 2*ticks*STATE.size:
+def selection(name: str):
+    one, two = CASES[name][:2]
+    start = OPENING.get((one, two), START)
+    outfits = (0, int(one == two or name == "django-guard"))
+    if name in ALTERNATES:
+        _, _, costume, start = ALTERNATES[name]
+        outfits = (costume, costume)
+    records = [THIRD[who] if costume == 2 else 120+who*6+3*costume
+               for who, costume in zip((one, two), outfits)]
+    return start, outfits, records
+
+
+def mcp_replay(name: str, tick: int) -> list[dict]:
+    """Turn an observer tick into native tools/call parameters. No files or emulator required."""
+    start, _, records = selection(name)
+    _, _, last, p1, p2 = CASES[name]
+    if not start < tick <= last:
+        raise ValueError(f"{name} compares reference ticks {start+1} through {last}")
+    keys = {v: k for k, v in BUTTONS.items() if k != "square"}
+    sequence = []
+    for masks, group in groupby(zip(pads(p1, start, tick), pads(p2, start, tick))):
+        hold = {"frames": sum(1 for _ in group)}
+        for player, mask in zip(("p1", "p2"), masks):
+            if mask:
+                hold[player] = [key for bit, key in keys.items() if mask & bit]
+        sequence.append(hold)
+    return [{"name": "start", "arguments": dict(zip(("p1", "p2"), records))},
+            {"name": "step", "arguments": {"sequence": sequence}},
+            {"name": "pose", "arguments": {}}]
+
+
+def compare(name: str, folder: Path, start: int, last: int) -> tuple[int, int]:
+    actual = memoryview((folder / "native.bin").read_bytes())
+    reference = memoryview((folder / "reference.bin").read_bytes())
+    ticks = last - start
+    if len(actual) != len(reference) or len(actual) != 2*ticks*RECORD:
         raise SystemExit(f"{name} incomplete trace, {len(actual)} and {len(reference)} bytes")
-    digest, ko = hashlib.sha256(), 0
-    for n, (a, b) in enumerate(zip(STATE.iter_unpack(actual), STATE.iter_unpack(reference))):
-        side, tick = n % 2, START + n//2 + 1
+    digest, ko, poses = hashlib.sha256(), 0, 0
+    bound = [[], []]
+    for n in range(2*ticks):
+        side, tick = n % 2, start + n//2 + 1
+        offset = n*RECORD
+        a = STATE.unpack_from(actual, offset)
+        b = STATE.unpack_from(reference, offset)
         if a != b:
             k = next(k for k, (x, y) in enumerate(zip(a, b)) if x != y)
             field = {86: "look_z", 87: "look_y", 88: "twist"}.get(k, str(k))
             raise SystemExit(f"{name} tick {tick} P{side+1} field {field} native {a[k]} reference {b[k]}")
-        digest.update(STATE.pack(*a))
+        digest.update(actual[offset:offset+RECORD])
+        if n < 2:
+            bound[side] = [i for i in range(70)
+                           if JOINT.unpack_from(actual, offset+STATE.size+i*JOINT.size)[9]]
+            if len(bound[side]) < 20 or not {2, 3, 47}.issubset(bound[side]):
+                raise SystemExit(f"{name} P{side+1} missing body, torso or head")
+        for i in bound[side]:
+            pos = offset+STATE.size+i*JOINT.size
+            if actual[pos:pos+JOINT.size] != reference[pos:pos+JOINT.size]:
+                x = JOINT.unpack_from(actual, pos)
+                y = JOINT.unpack_from(reference, pos)
+                raise SystemExit(f"{name} tick {tick} P{side+1} bone {i} native {x} reference {y}")
+            poses += 1
         if not a[13] and not ko:
             ko = tick
     if ko != (3247 if name in ("knockout", "mirror-ko") else 0):
         raise SystemExit(f"{name} unexpected knockout time {ko}")
     print(f"{name}  {ticks} matching ticks for both players  KO {ko or '-'}  "
-          f"89 fields including head and torso  SHA-256 {digest.hexdigest()}", flush=True)
+          f"89 fields and {poses} joint transforms  SHA-256 {digest.hexdigest()}", flush=True)
+    return ticks, poses
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--disc", type=Path, required=True)
-    parser.add_argument("--exes", type=Path, required=True)
-    parser.add_argument("--psx-work", type=Path, required=True)
+    parser.add_argument("--disc", type=Path)
+    parser.add_argument("--exes", type=Path)
+    parser.add_argument("--psx-work", type=Path)
     parser.add_argument("--cc", default=trial.base.find_cc())
     parser.add_argument("--case", choices=list(CASES), action="append", help="Repeat for a subset")
+    parser.add_argument("--mcp-at", type=int, metavar="TICK",
+                        help="Only print native MCP calls to pause one case at this reference tick")
     args = parser.parse_args()
+    if args.mcp_at is not None:
+        if not args.case or len(args.case) != 1:
+            parser.error("--mcp-at requires exactly one --case")
+        try:
+            print(json.dumps(mcp_replay(args.case[0], args.mcp_at), indent=2))
+        except ValueError as error:
+            parser.error(str(error))
+        return
+    if not (args.disc and args.exes and args.psx_work):
+        parser.error("Comparison requires --disc, --exes and --psx-work")
     if not args.cc:
         parser.error("A C11 compiler is required")
     build = trial.arcade_cache.external(args.psx_work)
@@ -95,30 +213,40 @@ def main():
         observe, native = trial.binaries(args.cc, build, root, versus=True)["versus"]
         title = trial.launch.title_state(build / "build" / ("ehrgeiz-headless-top00" + trial.SUFFIX),
                                          exes, str(disc), root / "title.bin", disabled)
-        for name in dict.fromkeys(args.case or CASES):
+        cases = dict.fromkeys(args.case or CASES)
+        total_ticks = total_poses = 0
+        for name in cases:
             one, two, last, p1, p2 = CASES[name]
+            start, outfits, records = selection(name)
             folder = root / name
             folder.mkdir()
             with (folder / "buttons.bin").open("xb") as out:
-                for x, y in zip(pads(p1, last), pads(p2, last)):
+                for x, y in zip(pads(p1, start, last), pads(p2, start, last)):
                     out.write(struct.pack("<HH", x, y))
             # Run the independent program first, before reference.bin even exists.
-            run = [native, disc, str(120+one*6), str(120+two*6+3*(one == two))]
-            subprocess.run(run, cwd=folder, check=True, timeout=60)
+            run = [native, disc, *map(str, records)]
             select = []
-            for j, who in enumerate((one, two)):
-                costume = int(j == 1 and one == two)
+            for j, (who, costume) in enumerate(zip((one, two), outfits)):
                 select += ["--poke", f"870:{0x800ea9c8+4*j:#x}={who}",
                            "--poke", f"870:{0x800f69fc+48*j:#x}={who+65536*costume}"]
+            if 2 in outfits:
+                # Third outfits need the title's unlock flags. Change only
+                # this observation process, without a save or memory card.
+                select += ["--poke", "870:0x801f19f8=255", "--poke", "870:0x801f19fc=196608"]
+            subprocess.run(run, cwd=folder, check=True, timeout=60)
             cmd = [observe, exes / "EZ00.EXE", "--stack", "0x801ffff0", "--disc", disc,
                    "--frames", str(last+2), "--disable-device", disabled, "--vram-in", title,
                    "--input", trial.inputs(folder, 1, p1), "--input2", trial.inputs(folder, 2, p2),
                    *select, "--report", "report.txt"]
             result = subprocess.run(cmd, cwd=folder, capture_output=True, timeout=240,
-                                    env=dict(os.environ, EHR_TRIAL_LAST=str(last)))
+                                    env=dict(os.environ, EHR_TRIAL_FIRST=str(start), EHR_TRIAL_LAST=str(last)))
             if result.returncode != trial.launch.PSX_STOP_BUDGET:
                 raise SystemExit(f"{name} observer stopped {result.returncode}, {result.stderr[-300:]!r}")
-            compare(name, folder, last)
+            ticks, poses = compare(name, folder, start, last)
+            total_ticks += ticks
+            total_poses += poses
+        print(f"{len(cases)} cases, {total_ticks} matching ticks for both players, "
+              f"{total_poses} matching joint transforms")
 
 
 if __name__ == "__main__":

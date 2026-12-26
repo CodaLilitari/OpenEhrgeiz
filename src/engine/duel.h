@@ -17,7 +17,7 @@ enum {
 typedef enum ehr_state {
     EHR_STANDING, EHR_RUNNING, EHR_BRAKING, EHR_STRIKING, EHR_BLOCKING,
     EHR_DEFLECTING, EHR_REELING, EHR_RECOVERING, EHR_JUMPING,
-    EHR_FALLING, EHR_TURNING, EHR_VICTORY
+    EHR_FALLING, EHR_TURNING, EHR_RECOILING
 } ehr_state;
 
 typedef enum ehr_event {
@@ -39,21 +39,23 @@ typedef struct ehr_combatant {
     ehr_vec pelvis;
     unsigned stance, ready, weight, life, trail, meter;
     unsigned tick, input, pressed, buffered, buffer_time;
-    unsigned next, recover, contact, impact, stun, repeat;
-    int lift, fraction, wall, grounded;
+    unsigned next, recover, contact, impact, stun, repeat, charge, wall_ticks;
+    int lift, fraction, wall, grounded, jump_ticks, skip_recovery;
     ehr_vec flight;
     int direction, impulse_yaw, heading, run_yaw, turn_yaw;
-    ehr_state state;
+    ehr_state state, response;
 } ehr_combatant;
 
 typedef struct ehr_duel {
     const ehr_motion_tables *tables;
     ehr_actions common;
+    const uint8_t *responses; /* borrowed directional reaction table */
     ehr_contact_table volumes;
     ehr_collision collision;
     ehr_combatant player[2];
     ehr_focus framing;
     unsigned clock, elapsed, finish, phase;
+    int stance_distance;
     int winner; /* -1 while playing, 0 or 1 for winner, 2 for a draw */
     ehr_event event[2];
 } ehr_duel;

@@ -2,15 +2,20 @@
 
 ## Native Versus on main
 
-These captures show the [source build](../native-versus.md). The v0.6.0 downloads below have **Native fighter** and use the earlier **Enhanced PSX** label.
+These captures show the [source build](../native-versus.md). Both launchers keep **Play (recompiled)** for the full game. **Native Versus** plays one ring with all 17 US fighters and 44 outfits. The v0.6.0 downloads below have the earlier **Native fighter** viewer and **Enhanced PSX** label.
 
 | Windows launcher | Linux launcher |
 | --- | --- |
 | [![Windows native launch buttons](windows-native.png)](windows-native.png) | [![Linux native launch buttons](linux-native.png)](linux-native.png) |
-| Match setup | Two-hit sequence |
-| [![Select both fighters and choose the win count](native-versus-setup.png)](native-versus-setup.png) | [![Koji against Inoba in the ring](native-versus.png)](native-versus.png) |
+| Tifa and Django in match setup | Yoko lands a two-hit sequence against Jo |
+| [![Tifa in outfit 3 and Django in outfit 2](native-versus-setup.png)](native-versus-setup.png) | [![Yoko and Jo in The Ring](native-versus.png)](native-versus.png) |
 
-The two launchers were built from this revision and rendered with `--preview FILE --preview-state ready`. The last two images are window captures from the Windows SDL3 OpenGL build using the US disc and locally prepared textures. Run `ehrgeiz-fighter --versus --disc US.bin --window --textures DIR --frames 65 --shot setup.ppm` for setup. For the hit, use `--demo --quick --frames 113` in place of `--frames 65` and change the output filename. The two PPMs were saved as PNGs at their original 1280 × 720 resolution.
+Both launchers use `--preview FILE --preview-state ready`. The bottom row comes from the Windows SDL3 OpenGL build using the US disc. Set `DIR` to the locally prepared `packs/detail` directory. Outfits without matching replacements use the original disc tiles. Both PPMs were saved as PNGs at their original 1280 × 720 resolution.
+
+~~~text
+ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 240 --p2 195 --local --frames 65 --shot setup.ppm
+ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 174 --p2 168 --demo --quick --frames 106 --shot fight.ppm
+~~~
 
 ## Launcher
 

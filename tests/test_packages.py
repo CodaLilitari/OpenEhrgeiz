@@ -47,6 +47,8 @@ class WindowsPackage(unittest.TestCase):
         self.assertIn("viewer/window.c", files)
         self.assertIn("engine/rig.c", files)
         self.assertIn("versus/window.c", files)
+        self.assertIn("versus/agent.c", files)
+        self.assertIn("tools/native_mcp.py", self.extras)
         self.assertIn("engine/duel.c", files)
         self.assertTrue(all(p.startswith(("engine/", "viewer/", "versus/")) for p in files))
         for source in self.sources.values():
@@ -86,6 +88,10 @@ class WindowsPackage(unittest.TestCase):
             text = (ROOT / "launcher" / page).read_text(encoding="utf-8")
             self.assertIn(version, text.splitlines()[0])
             self.assertIn(f"/blob/{version}/docs/", text)
+            self.assertIn("Play (recompiled)", text)
+            self.assertIn("Native Versus", text)
+            self.assertIn("native_mcp.py --print-config", text)
+            self.assertIn("psxmcp.py --print-config", text)
 
 
 if __name__ == "__main__":

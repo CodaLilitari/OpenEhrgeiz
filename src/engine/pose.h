@@ -27,5 +27,8 @@ void ehr_normals(const ehr_part *p, ehr_pose *pose);
 ehr_vec3 ehr_light(const ehr_part *p, const ehr_pose *pose, unsigned face, unsigned vertex, unsigned character);
 /* A closed triangle mesh is required. A seam is welded only within the same bone. */
 int ehr_topology_build(const ehr_part *p, ehr_topology *topology);
+/* Native Versus owns the whole mesh. Pin boundaries and shared seams
+ * while refining the remaining two-sided edges. */
+int ehr_topology_open(const ehr_part *p, ehr_topology *topology);
 int ehr_round_joints(const ehr_part *p, const ehr_topology *topology, ehr_pose *pose, ehr_xy lens);
 #endif

@@ -175,6 +175,7 @@ static int pointer(video *v, match *g, float x, float y, int click) {
     if (x<445 || x>835 || y<247 || y>612) return 1;
     unsigned n=(unsigned)(y-247)/42;
     g->selection=n>=BEGIN ? BEGIN : n;
+    if (click && (n==ONE || n==TWO) && x>=631 && x<806) return match_key(g,ACCEPT);
     return !click || match_key(g,n>=BEGIN ? ACCEPT : x<718 ? LESS : MORE);
 }
 

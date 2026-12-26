@@ -2,9 +2,9 @@
 
 ## Pick up here (26 December 2026)
 
-**On main** · [Native Versus](native-versus.md) runs Koji and Inoba in one ring through selection, a match and rematch without translation. The full games still use the translated players. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus-on-main)
+**On main** · [Native Versus](native-versus.md) plays all 17 US fighters in 44 costumes through selection, a match in The Ring and rematch without translation. Keep **Play (recompiled)** available for the full game. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus-on-main)
 
-Reproduce the eight [reference cases](../tools/check_versus.py) before expanding the roster. All 89 fields including head and torso rotation must match. The next checks are untested attacks and additional costume rigs. Keep unsupported outfits out of the selector until their full meshes, actions and contacts have passed.
+Reproduce the [reference cases](../tools/check_versus.py) before extending combat. All 89 fields and every bound joint transform must match, including head and torso rotations. Use the [native MCP adapter](native-versus.md#offline-test-controls) to pause and inspect individual ticks. The next checks are aerial attacks, throws, powers and round transitions. Keep the US reference build separate from the native executable.
 
 ### Latest release
 
