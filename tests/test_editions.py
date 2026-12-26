@@ -85,6 +85,25 @@ class Editions(unittest.TestCase):
         self.assertEqual(self.world.read_bytes(), b"keep parent")
         self.assertEqual(clone.read_bytes(), b"keep clone")
 
+    def test_offline_agents_get_only_options_understood_by_the_stdio_player(self):
+        self.world.touch()
+        presets = json.loads((ROOT / "launcher/agent.json").read_text())
+        with (mock.patch.object(setup, "APP", ROOT), mock.patch.object(setup, "cached", return_value=True),
+              mock.patch.object(cache, "valid", return_value=True),
+              mock.patch.object(setup, "title_state")):
+            for name, entry in presets.items():
+                with self.subTest(preset=name):
+                    cmd = editions.agent_command(setup, self.home, entry, "4", self.home / "session")
+                    self.assertEqual(cmd[-1], "--agent")
+                    self.assertEqual(cmd.count("--agent"), 1)
+                    flags = {arg for arg in cmd[2:-1] if str(arg).startswith("--")}
+                    self.assertFalse(flags - {"--disc", "--stack", "--disable-device", "--vram-in",
+                                              "--option", "--ram-4mb", "--vram-2mb"}, cmd)
+                    self.assertEqual("--disc" in flags, entry["target"] != "arcade")
+                    expanded = name == "enhanced" or entry["target"] == "arcade"
+                    for key in ("--ram-4mb", "--vram-2mb"):
+                        self.assertEqual(key in flags, expanded)
+
     def test_board_version_and_every_rom_required_before_agent_launch(self):
         root = editions.native_root(self.home, "arcade")
         self.assertNotEqual(root, editions.native_root(self.home, "arcade-us"))
@@ -170,6 +189,8 @@ class Editions(unittest.TestCase):
         for key in ("arcade", "arcade-us"):
             opts = setup.controls(setup.parse_args(["--edition", key, "--mode", "mixed"]))
             self.assertNotIn("--card", opts)
+            region = "US" if key == "arcade-us" else "World"
+            self.assertEqual(opts[opts.index("--title") + 1], "OpenEhrgeiz - Arcade " + region)
             self.assertIn("--gamepad-port", opts)
 
     def test_only_fighter_uses_packs_when_returning_to_title_and_quest(self):
@@ -185,6 +206,7 @@ class Editions(unittest.TestCase):
             pos = len(seen)
             seen.append(cmd[1])
             self.assertEqual(cmd[1], steps[pos])
+            self.assertEqual(cmd[cmd.index("--title") + 1], "OpenEhrgeiz")
             for opt in ("--texture-pack", "--audio-pack", "--vram-2mb", "--ram-4mb"):
                 self.assertEqual(opt in cmd, pos == 2)
             self.assertIn("../save.mcd", cmd)

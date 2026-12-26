@@ -63,8 +63,7 @@ def native_root(folder, edition):
 
 
 def native_command(setup, root):
-    title = "OpenEhrgeiz - Arcade " + ("US" if root.name == "arcade-eg3" else "World")
-    return [root / setup.player("arcade"), cache.PROGRAM, "--ram-4mb", "--vram-2mb", "--title", title]
+    return [root / setup.player("arcade"), cache.PROGRAM, "--ram-4mb", "--vram-2mb"]
 
 
 def native_smoke(setup, root):

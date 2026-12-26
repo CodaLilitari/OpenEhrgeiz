@@ -109,13 +109,17 @@ def compile_target(target, disc, manifest):
 
 def player_command(directory, manifest, target, stack=None):
     # Narrow C file I/O only sees relative ASCII names, even under a Unicode profile.
-    return [directory / player(target), executable(manifest, target), "--disc", DISC, "--title", "OpenEhrgeiz",
+    return [directory / player(target), executable(manifest, target), "--disc", DISC,
             "--stack", "0x" + (stack or manifest["system_cnf"]["STACK"]),
             "--disable-device", "sio0,cdrom,gpu,mdec,spu,dma,irq,timers"]
 
 
 def controls(args):
-    options = ["--kb-layout", args.kb_layout]
+    # Only interactive sessions accept a window title. The same base commands
+    # also feed the offline agent, whose argument set is deliberately smaller.
+    edition = getattr(args, "edition", "psx")
+    arcade_titles = {"arcade": "OpenEhrgeiz - Arcade World", "arcade-us": "OpenEhrgeiz - Arcade US"}
+    options = ["--title", arcade_titles.get(edition, "OpenEhrgeiz"), "--kb-layout", args.kb_layout]
     if args.stick_dpad:
         options.append("--stick-dpad")
     if args.host or args.join or args.relay:
@@ -126,7 +130,7 @@ def controls(args):
         if args.relay_host:
             options.append("--relay-host")
     else:
-        if getattr(args, "edition", "psx") not in ("arcade", "arcade-us"):
+        if edition not in arcade_titles:
             options += ["--card", "../save.mcd", "--card2", "../save2.mcd"]
         if args.mode == "two":
             options.append("--p2")
