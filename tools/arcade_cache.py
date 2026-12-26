@@ -13,6 +13,7 @@ ROM_NAMES = ("mainrom", "bankedroms_raw", "sub_h83002", "c352_wave0")
 ROM_FILES = tuple("roms/" + name + ".bin" for name in ROM_NAMES)
 PROGRAM = "arcade_main.exe"
 MARKER = "ready.json"
+SOURCE_VERSION = "source-2"
 
 
 def external(folder: Path) -> Path:
@@ -30,11 +31,10 @@ def digest(path: Path) -> str:
     return sha.hexdigest()
 
 
-def save_roms(folder, roms, wrap):
+def save_roms(folder, roms):
     (folder / "roms").mkdir(parents=True, exist_ok=True)
     for name in ROM_NAMES:
         (folder / "roms" / (name + ".bin")).write_bytes(getattr(roms, name))
-    (folder / PROGRAM).write_bytes(wrap(roms.mainrom))
 
 
 def files(root):
@@ -124,7 +124,7 @@ def source_ready(root: Path, binary: Path, us: bool) -> bool:
     names = [binary.relative_to(root).as_posix(), PROGRAM, *ROM_FILES]
     try:
         record = json.loads((root / MARKER).read_text(encoding="utf-8"))
-        expected = describe(root, "EG3" if us else "EG2", "source-1", names)
+        expected = describe(root, "EG3" if us else "EG2", SOURCE_VERSION, names)
         return {**record, "files": {n: record["files"][n] for n in names}} == expected
     except (ValueError, OSError, TypeError, KeyError):
         return False

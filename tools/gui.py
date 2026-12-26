@@ -237,7 +237,7 @@ def build_arcade_launch_command(cfg: dict, work_dir: Path) -> list[str]:
     _, binary, exe = arcade_target_paths(work_dir)
     online_flags = build_online_flags(cfg)
     title = "OpenEhrgeiz - Arcade " + ("US" if str(cfg.get("arcade_clone_zip") or "").strip() else "World")
-    cmd = [str(binary), str(exe), "--scale", str(cfg.get("scale", 3)), "--title", title, "--ram-4mb", "--vram-2mb"]
+    cmd = [str(binary), str(exe), "--scale", str(cfg.get("scale", 3)), "--title", title, "--target", "system12"]
     if cfg.get("mute"):
         cmd.append("--mute")
     cmd += build_display_flags(cfg, include_renderer=True)

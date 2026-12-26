@@ -7,10 +7,9 @@
         --work-dir /path/to/external/work-dir \
         [--target headless|play|both]
 
-Unpacks and verifies the user-supplied System 12 ROM archive(s) read-only into <work-dir>/roms/,
-wraps the MIPS R3000A program region (mainrom 0x028000..0x16D000 -> RAM 0x80010000) in a standard
-2,048-byte PS-X EXE header at <work-dir>/arcade_main.exe, recompiles with psyq-recomp +
-config/arcade.json into <work-dir>/gen/, and compiles/links:
+Verifies the user-supplied System 12 archives and stores the ROM regions in <work-dir>/roms/.
+psyq-recomp --target system12 reads mainrom.bin with the layout from config/arcade.json.
+It writes the local load image (kept as arcade_main.exe) and C sources for these players:
   - <work-dir>/build/ehrgeiz-arcade-headless
   - <work-dir>/build/ehrgeiz-arcade-play  (SDL3 + gpu_hw.c)
 
@@ -23,7 +22,6 @@ import concurrent.futures
 import os
 import platform
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
@@ -32,17 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arcade_rom  # noqa: E402
-
-# Main MIPS executable layout inside Ehrgeiz System 12 mainrom (EG2/VER.A and EG3/VER.A):
-#   ROM 0x028000 .. 0x16CDD8 loads to RAM 0x80010000 .. 0x80154DD8 (0x144DD8 bytes, rounded to 0x145000).
-#   _start (0x8001C1C8) zeroes .bss (0x80154DD8..0x803F0120), sets gp=0x80153B34, sp=0x80400000,
-#   calls InitHeap, and jumps to main() (0x80015468).
-ARCADE_ROM_CODE_OFF = 0x028000
-ARCADE_TEXT_ADDR    = 0x80010000
-ARCADE_TEXT_SIZE    = 0x145000
-ARCADE_ENTRY_PC     = 0x8001C1C8
-ARCADE_INIT_GP      = 0x80153B34
-ARCADE_INIT_SP      = 0x803FFF00
+import arcade_cache as cache  # noqa: E402
 
 HEADLESS_RUNTIME_SOURCES = [
     "cpu.c", "memory.c", "bios.c", "gte.c", "time.c", "irq.c", "timers.c", "gpu.c", "dma.c",
@@ -107,29 +95,6 @@ def find_sdl(given: str | None, cc: str) -> tuple[list[str], list[str], Path | N
             flags = out.stdout.split()
             return [f for f in flags if f.startswith("-I")], [f for f in flags if not f.startswith("-I")], None
     raise SystemExit("SDL3 not found: pass --sdl <dir> or install SDL3 dev package (pkg-config sdl3)")
-
-
-def write_if_changed(path: Path, data: bytes) -> None:
-    if path.is_file() and path.stat().st_size == len(data) and path.read_bytes() == data:
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
-
-
-def wrap_psx_exe(mainrom: bytes) -> bytes:
-    code = mainrom[ARCADE_ROM_CODE_OFF : ARCADE_ROM_CODE_OFF + ARCADE_TEXT_SIZE]
-    if len(code) != ARCADE_TEXT_SIZE:
-        raise SystemExit(f"mainrom too short ({len(mainrom):#x}) for executable slice")
-    hdr = bytearray(0x800)
-    hdr[0:8] = b"PS-X EXE"
-    struct.pack_into(
-        "<10I", hdr, 0x10,
-        ARCADE_ENTRY_PC, ARCADE_INIT_GP,
-        ARCADE_TEXT_ADDR, ARCADE_TEXT_SIZE,
-        0, 0, 0, 0,
-        ARCADE_INIT_SP, 0,
-    )
-    return bytes(hdr) + code
 
 
 def compile_one(cc: str, flags: list[str], source: Path, obj: Path, newest_header: float) -> str | None:
@@ -242,14 +207,13 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError:
         pass
 
-    import arcade_cache as cache
     if any(p and Path(p).resolve().is_relative_to(work_dir) for p in [args.arcade_zip, args.clone_zip]):
         raise SystemExit("Use a work folder separate from the input archives.")
     roms = arcade_rom.load_arcade_roms(args.arcade_zip, clone_zip=args.clone_zip, verify=not args.no_verify)
     with cache.staged(work_dir) as staging:
-        cache.save_roms(staging, roms, wrap_psx_exe)
+        cache.save_roms(staging, roms)
         build_programs(staging, args)
-        cache.seal(staging, roms.variant if not args.no_verify else "unverified", "source-1")
+        cache.seal(staging, roms.variant if not args.no_verify else "unverified", cache.SOURCE_VERSION)
     print(f"Installed {roms.variant} in {work_dir}", flush=True)
     return 0
 
@@ -257,18 +221,19 @@ def main(argv: list[str] | None = None) -> int:
 def build_programs(work_dir, args):
     gen_dir = work_dir / "gen"
     build_dir = work_dir / "build"
-    exe_path = work_dir / "arcade_main.exe"
     config_path = ROOT / "config" / "arcade.json"
     kit = find_toolkit()
     gen_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [
             sys.executable, "-B", str(kit / "recomp" / "psxrecomp.py"),
-            str(exe_path), "--out", str(gen_dir), "--config", str(config_path),
+            str(work_dir / "roms/mainrom.bin"), "--target", "system12",
+            "--out", str(gen_dir), "--config", str(config_path),
         ],
         check=True,
     )
 
+    (gen_dir / "system12.exe").replace(work_dir / cache.PROGRAM)
     cc = args.cc or find_cc()
     targets = ("headless", "play") if args.target == "both" else (args.target,)
     for kind in targets:

@@ -63,7 +63,7 @@ def native_root(folder, edition):
 
 
 def native_command(setup, root):
-    return [root / setup.player("arcade"), cache.PROGRAM, "--ram-4mb", "--vram-2mb"]
+    return [root / setup.player("arcade"), cache.PROGRAM, "--target", "system12"]
 
 
 def native_smoke(setup, root):
@@ -81,7 +81,6 @@ def native_smoke(setup, root):
 
 
 def ensure_native(setup, folder, parent, clone, version, args):
-    from build_arcade_target import wrap_psx_exe
     variant = NATIVE[args.edition]
     root = native_root(folder, args.edition)
     cache.recover(root)
@@ -95,7 +94,7 @@ def ensure_native(setup, folder, parent, clone, version, args):
     setup.say(f"Checking the {variant} System 12 program and board files...")
     roms = arcade_rom.load_arcade_roms(parent, clone if variant == "EG3" else None)
     with cache.staged(root) as new:
-        cache.save_roms(new, roms, wrap_psx_exe)
+        cache.save_roms(new, roms)
         setup.compile_target("arcade", new / cache.PROGRAM, None)
         shutil.copyfile(setup.ENGINE / psxhost.SDL, new / psxhost.SDL)
         native_smoke(setup, new)

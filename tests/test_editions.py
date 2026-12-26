@@ -98,11 +98,13 @@ class Editions(unittest.TestCase):
                     self.assertEqual(cmd.count("--agent"), 1)
                     flags = {arg for arg in cmd[2:-1] if str(arg).startswith("--")}
                     self.assertFalse(flags - {"--disc", "--stack", "--disable-device", "--vram-in",
-                                              "--option", "--ram-4mb", "--vram-2mb"}, cmd)
+                                              "--option", "--ram-4mb", "--vram-2mb", "--target"}, cmd)
                     self.assertEqual("--disc" in flags, entry["target"] != "arcade")
-                    expanded = name == "enhanced" or entry["target"] == "arcade"
+                    self.assertEqual("--target" in flags, entry["target"] == "arcade")
+                    if "--target" in flags:
+                        self.assertEqual(cmd[cmd.index("--target") + 1], "system12")
                     for key in ("--ram-4mb", "--vram-2mb"):
-                        self.assertEqual(key in flags, expanded)
+                        self.assertEqual(key in flags, name == "enhanced")
 
     def test_board_version_and_every_rom_required_before_agent_launch(self):
         root = editions.native_root(self.home, "arcade")

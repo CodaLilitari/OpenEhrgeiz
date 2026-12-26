@@ -82,13 +82,17 @@ def compile_target(target, disc, manifest):
     with tempfile.TemporaryDirectory(prefix="compile-", dir=disc.parent) as temp:
         build = Path(temp)
         cc = psxhost.Compiler(APP, build)
-        boot = disc if target == "arcade" else disc.parent / executable(manifest, target)
+        boot = disc.parent / ("roms/mainrom.bin" if target == "arcade" else executable(manifest, target))
         command = [sys.executable, "-I", "-B", "-X", "utf8", KIT / "recomp/psxrecomp.py",
                    boot, "--out", build, "--config", APP / "config" / f"{target}.json"]
+        if target == "arcade":
+            command += ["--target", "system12"]
         say(f"Translating {boot.name} and checking its overlays...")
         for name, path, base in collect_overlays(target, disc, build):
             command += ["--overlay", f"{name}={path}@{base:#x}"]
         invoke(command, build, cc.env, f"Translating {target}")
+        if target == "arcade":
+            (build / "system12.exe").replace(disc)
         units = sorted([*build.glob("recomp_*.c"), *build.glob("ovl_*.c")])
         if not (build / "recomp_000.c").is_file() or not (build / "recomp_table.c").is_file():
             raise RuntimeError(f"No translated functions for {boot.name}.")

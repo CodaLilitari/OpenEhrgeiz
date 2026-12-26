@@ -689,6 +689,7 @@ class SetupMetadataTest(unittest.TestCase):
 
                 self.assertEqual(lcmd[0], str((work / "arcade-target" / "build" / "ehrgeiz-arcade-play").resolve()))
                 self.assertEqual(lcmd[1], str((work / "arcade-target" / "arcade_main.exe").resolve()))
+                self.assertEqual(lcmd[lcmd.index("--target") + 1], "system12")
                 self.assertEqual(lcmd[lcmd.index("--renderer") + 1], "gpu")
                 self.assertEqual(lcmd[lcmd.index("--res-scale") + 1], "4")
                 self.assertEqual(lcmd[lcmd.index("--aspect") + 1], "16:9-wide")
@@ -711,6 +712,8 @@ class SetupMetadataTest(unittest.TestCase):
                 for rom in gui.arcade_cache.ROM_FILES:
                     (target_dir / rom).write_bytes(b"test")
                 gui.arcade_cache.seal(target_dir, "EG3", "source-1")
+                self.assertFalse(gui.inspect_status(cfg)["arcade_target_ok"])
+                gui.arcade_cache.seal(target_dir, "EG3", gui.arcade_cache.SOURCE_VERSION)
                 self.assertFalse(gui.inspect_status(dict(cfg, arcade_clone_zip=""))["arcade_target_ok"])
                 st_after = gui.inspect_status(cfg)
                 self.assertTrue(st_after["arcade_target_ok"])

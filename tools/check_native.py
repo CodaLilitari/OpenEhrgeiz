@@ -130,7 +130,7 @@ def main(argv=None):
                          arcade_cache.source_ready(path, binary, kind == "EG3")), None)
             if not name or name in results:
                 parser.error("Use separate, verified EG2 and/or EG3 headless builds.")
-            cmd = [binary, "arcade_main.exe", "--ram-4mb", "--vram-2mb",
+            cmd = [binary, "arcade_main.exe", "--target", "system12",
                    "--input", ROOT / "runs/arcade-fight-1p.txt"]
             results[name] = compare(name, path, cmd, 2580, work, arcade=True)
     print(json.dumps(results, sort_keys=True, indent=2))
