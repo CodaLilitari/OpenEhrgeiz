@@ -169,7 +169,7 @@ namespace DiscLauncher {
     }
 
     static class Launcher {
-        static string Quoted(string path) {
+        internal static string Quoted(string path) {
             path = Path.GetFullPath(path.Trim().Trim('"'));
             return "\"" + path + (path.EndsWith("\\") ? "\\" : "") + "\"";
         }
@@ -1017,7 +1017,20 @@ namespace DiscLauncher {
                     status.Text="Native viewer missing. Extract the complete release ZIP.";
                     return;
                 }
-                Next=new ProcessStartInfo(exe) { WorkingDirectory=Path.GetDirectoryName(exe), UseShellExecute=false };
+                string image;
+                try {
+                    image=Clean(disc);
+                } catch (Exception) {
+                    status.Text="Check the disc path in Files and options.";
+                    return;
+                }
+                if (image!=null && !File.Exists(image)) {
+                    status.Text="Disc image missing. Check Files and options.";
+                    return;
+                }
+                Next=new ProcessStartInfo(exe, image==null ? "" : "--disc "+Launcher.Quoted(image)) {
+                    WorkingDirectory=Path.GetDirectoryName(exe), UseShellExecute=false
+                };
                 Close();
             });
             start=ButtonAt(main,"",510,302,298,54,delegate { BeginPlay(); },true);

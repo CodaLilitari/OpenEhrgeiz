@@ -10,13 +10,12 @@
 #endif
 #ifdef EHR_WINDOW
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
 #endif
 
 static void usage(void) {
     puts("OpenEhrgeiz native fighter viewer\n"
          "Usage: ehrgeiz-fighter [--disc] US-disc.bin [options]\n"
-         "Without a path the viewer uses the installed US disc.\n"
+         "Use a US BIN, single-track CUE or data ISO. Omit for the installed US disc.\n"
          "  --sequence       Loop idle, punch and kick (default unless --clip or --bank)\n"
          "  --bind           Inspect the rig in a constructed T-pose\n"
          "  --costume 1|2     --bank koji|shared   --clip N   --tick N\n"
@@ -202,7 +201,7 @@ static int pictures(viewer *v, const options *op) {
     return ok;
 }
 
-int main(int argc, char **argv) {
+int viewer_command(int argc, char **argv) {
     options op;
     int result = parse(argc, argv, &op);
     if (result <= 0) {
@@ -217,7 +216,7 @@ int main(int argc, char **argv) {
     }
 #endif
     if (!d) {
-        const char *error = "OpenEhrgeiz needs the original US PlayStation BIN or data ISO (SLUS-00809).\n"
+        const char *error = "OpenEhrgeiz needs the original US PlayStation BIN, CUE or data ISO (SLUS-00809).\n"
                             "Use one-time setup or drop the image onto ehrgeiz-fighter.";
         fprintf(stderr, "%s\n", error);
 #ifdef EHR_WINDOW

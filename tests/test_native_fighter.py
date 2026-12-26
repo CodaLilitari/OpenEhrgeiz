@@ -23,7 +23,8 @@ class NativeFighter(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             test = root / ("test" + EXE)
-            files = [ROOT / "src" / p for p in build_viewer.sources(False) if p != "viewer/main.c"]
+            files = [ROOT / "src" / p for p in build_viewer.sources(False)
+                     if p not in ("viewer/main.c", "viewer/entry.c")]
             subprocess.run([CC, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-D_CRT_SECURE_NO_WARNINGS", "-I", ROOT / "src",
                             ROOT / "tests/native_fighter.c", *files, *([] if EXE else ["-lm"]),
@@ -59,6 +60,25 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(b"3797 clips, 287031 ticks, 914580 keys, 757 external streams", result.stdout)
                 self.assertEqual(result.stdout.count(b"347 vertices  634 triangles"), 2)
+                with image.open("rb") as disc:
+                    raw = disc.read((1212 + 9848)*2352)
+                if raw.startswith(b"\x00" + b"\xff"*10 + b"\x00") and raw[15] == 2:
+                    # A different name for each file catches accidental extension swapping.
+                    child = root / "Disc \u00e9 \u6b66.bin"
+                    child.write_bytes(raw)
+                    cue = root / "single track.CUE"
+                    lines = (f'FILE "{child.name}" BINARY\n  TRACK 01 MODE2/2352\n'
+                             '    INDEX 01 00:00:00\n')
+                    cue.write_text(lines, encoding="utf-8-sig")
+                    still = ("--bind", "--width", "480", "--stream", "--frames", "1")
+                    pixels = run(cue, *still)
+                    self.assertEqual(pixels.returncode, 0, pixels.stderr)
+                    self.assertEqual(pixels.stdout, run(image, *still).stdout)
+                    for wrong in (lines.replace("00:00:00", "00:02:00"),
+                                  lines.replace(child.name, str(child)),
+                                  lines + "TRACK 02 AUDIO\n", lines + lines):
+                        cue.write_text(wrong, encoding="utf-8")
+                        self.assertEqual(run(cue, *still).returncode, 1)
                 seq = run(image, "--stream", "--width", "480", "--frames", "2", "--tick", "29")
                 self.assertEqual(seq.returncode, 0, seq.stderr)
                 self.assertEqual(len(seq.stdout), 2*480*270*3)
@@ -68,6 +88,10 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(len(ref.stdout), 2*480*270*3)
                 self.assertEqual(ref.stdout[:480*270*3], ref.stdout[480*270*3:])
                 self.assertNotEqual(ref.stdout[:480*270*3], seq.stdout[:480*270*3])
+                output = root / "Entr\u00e9e-\u6b66\u8853.ppm"
+                result = run(image, "--bind", "--width", "480", "--shot", output)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(output.read_bytes().startswith(b"P6\n480 270\n255\n"))
                 shot = root / "pose.ppm"
                 shot.write_bytes(b"keep")
                 self.assertNotEqual(run(image, "--shot", shot).returncode, 0)

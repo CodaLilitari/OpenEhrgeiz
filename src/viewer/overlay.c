@@ -191,7 +191,7 @@ void start_screen(uint32_t *pixels, const char *error, int hover) {
     print(a, 215, 106, 8, "KOJI", ivory, 1);
     print(a, 455, 106, 8, "MASUDA", amber, 1);
     centered(a, 214, 3, "DROP YOUR US PLAYSTATION IMAGE HERE", ivory);
-    centered(a, 254, 2, "RAW BIN OR DATA ISO     /     FOR A CUE USE THE BIN BESIDE IT", muted);
+    centered(a, 254, 2, "RAW BIN    /    SINGLE TRACK CUE + BIN    /    DATA ISO", muted);
     box(a, 312, 306, 336, 58, hover ? ivory : amber);
     print(a, 347, 328, 2, "CHOOSE IMAGE   [ENTER]", ink, 0);
     if (error) centered(a, 392, 2, error, amber);

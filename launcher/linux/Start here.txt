@@ -19,9 +19,10 @@ Switch editions on the main screen. Each keeps its own files. Both
 PlayStation choices share your memory cards, Quest and minigames.
 
 To see Koji without building the game, choose PlayStation or Enhanced PSX
-and click Native fighter. Drop your US BIN or data ISO on the viewer.
-It reuses an installed US disc. Press V for bind view, J for joints, C to
-change outfit or F1 / gamepad Start for controls. Space pauses the move.
+and click Native fighter. It reuses a selected or installed US image.
+You can also drop the BIN, single-track CUE or data ISO on the viewer.
+Press V for bind view, J for joints, C to change outfit or F1 / gamepad
+Start for controls. Space pauses the move.
 The viewer runs separately and leaves your game and cards alone.
 
 In Enhanced PSX, try Files and options. Fighter detail adds shading and

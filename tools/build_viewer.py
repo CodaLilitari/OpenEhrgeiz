@@ -12,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ("catalog", "texture", "fighter", "motion", "rig", "blend", "combat", "pose", "raster")
-VIEWER = ("main", "disc", "player", "scene", "overlay")
+VIEWER = ("entry", "main", "disc", "player", "scene", "overlay")
 
 
 def sources(window: bool) -> list[str]:
@@ -47,6 +47,13 @@ def sdl_flags(path: Path | None) -> tuple[list[str], Path | None]:
     return [*flags, "-L", str(path / "lib"), "-lSDL3"], None
 
 
+def windows_console(cc: str) -> list[str]:
+    if os.name != "nt":
+        return []
+    triple = subprocess.check_output([cc, "-dumpmachine"], text=True, timeout=15)
+    return [] if "msvc" in triple else ["-municode"]
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, required=True, help="Build directory, preferably outside the checkout")
@@ -63,7 +70,9 @@ def main() -> int:
     if os.name == "nt":
         flags.append("-D_CRT_SECURE_NO_WARNINGS")
     libs, dll = [], None
-    if not a.headless:
+    if a.headless:
+        flags.extend(windows_console(a.cc))
+    else:
         flags.append("-DEHR_WINDOW")
         libs, dll = sdl_flags(a.sdl.resolve() if a.sdl else None)
         if dll:

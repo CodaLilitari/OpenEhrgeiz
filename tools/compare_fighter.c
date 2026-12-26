@@ -82,7 +82,7 @@ static int compare(const viewer_disc *disc, const ehr_costume *costume, FILE *in
     return fgetc(in) == EOF && feof(in);
 }
 
-int main(int argc, char **argv) {
+int viewer_command(int argc, char **argv) {
     if (argc != 3 || (strcmp(argv[2], "1") && strcmp(argv[2], "2"))) return 2;
     FILE *image = viewer_path(argv[1], 0);
     if (!image) return 1;

@@ -230,7 +230,7 @@ static int over_button(SDL_Renderer *r, float x, float y) {
 }
 
 int viewer_choose(viewer_disc **result) {
-    static const SDL_DialogFileFilter filters[] = {{"US disc image", "bin;iso"}, {"All files", "*"}};
+    static const SDL_DialogFileFilter filters[] = {{"US disc image", "bin;cue;iso"}, {"All files", "*"}};
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
     SDL_Texture *texture = NULL;
@@ -278,7 +278,7 @@ int viewer_choose(viewer_disc **result) {
             pending = 0;
             if (path) {
                 *result = viewer_open_image(path);
-                if (!*result) error = "CANNOT READ SLUS-00809. CHECK YOUR BIN OR ISO.";
+                if (!*result) error = "CANNOT READ SLUS-00809. CHECK YOUR BIN, CUE OR ISO.";
             } else if (e.type == picked && e.user.code) {
                 error = "NO FILE PICKER. DROP A DISC IMAGE ON THIS WINDOW.";
             }

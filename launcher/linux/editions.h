@@ -127,22 +127,27 @@ static void drop_file(const char *text) {
     accept_file(clone ? 2 : 1, text);
 }
 
+/* An image dropped on the launcher can be opened directly in Native fighter. */
+static void media_path(int i, char path[sizeof disc.text]) {
+    const char *start = inputs[i]->text;
+    start += strspn(start, " \t");
+    size_t n = strlen(start);
+    while (n && strchr(" \t", start[n - 1])) n--;
+    if (n > 1 && (start[0] == '"' || start[0] == '\'') && start[n - 1] == start[0]) { start++; n -= 2; }
+    memcpy(path, start, n);
+    path[n] = 0;
+}
+
 static bool prepare_media(options *o) {
     if (shown == MAIN && choosing && !has_selection()) { open_media(); return false; }
     static char paths[3][PATH];
     const char **out[] = {&o->disc, &o->archive, &o->variant};
     for (int i = 0; i < 3; i++) {
         if (!uses_file(i)) continue;
-        const char *start = inputs[i]->text;
-        start += strspn(start, " \t");
-        size_t n = strlen(start);
-        while (n && strchr(" \t", start[n - 1])) n--;
-        if (n > 1 && (start[0] == '"' || start[0] == '\'') && start[n - 1] == start[0]) { start++; n -= 2; }
-        if (!n && (cached_file(i) || (i == 1 && edition == 1))) continue;
         char path[sizeof disc.text];
-        memcpy(path, start, n);
-        path[n] = 0;
-        if (!n || !realpath(path, paths[i])) {
+        media_path(i, path);
+        if (!*path && (cached_file(i) || (i == 1 && edition == 1))) continue;
+        if (!*path || !realpath(path, paths[i])) {
             open_media();
             media_error = !i ? "Choose the US disc (CUE or raw BIN) to continue." :
                             i == 1 ? "Choose ehrgeiz.zip (World) to continue." : "Choose ehrgeizua.zip (US) to continue.";
@@ -172,8 +177,16 @@ static bool edition_panel(float top, int flags) {
             say_status("Native viewer missing. Extract the complete release archive.", true);
             return true;
         }
+        static char image[sizeof disc.text];
+        media_path(0, image);
+        if (*image && access(image, R_OK)) {
+            say_status("Disc image missing. Check Files and options.", true);
+            return true;
+        }
         next_program[0] = viewer;
-        next_program[1] = NULL;
+        next_program[1] = *image ? "--disc" : NULL;
+        next_program[2] = *image ? image : NULL;
+        next_program[3] = NULL;
         quit = true;
         return true;
     }
