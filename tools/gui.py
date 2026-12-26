@@ -134,6 +134,8 @@ def default_config() -> dict:
         "arcade_zip": "",
         "arcade_clone_zip": "",
         "arcade_hd_textures": False,
+        "fighter_detail": False,
+        "smooth_fighters": False,
         "arcade_c352_audio": False,
         "arcade_geometry_2mb": False,
     }
@@ -281,9 +283,9 @@ def build_online_flags(cfg: dict) -> list[str]:
 def build_arcade_flags(cfg: dict, work_dir: Path, online: bool = False) -> list[str]:
     """Translate opt-in Arcade enhancement checkboxes into runtime CLI flags (default: empty)."""
     arcade_root = work_dir.expanduser().resolve() / "arcade"
-    flags: list[str] = []
-    if cfg.get("arcade_hd_textures"):
-        flags += ["--texture-pack", str(arcade_root / "texpack")]
+    from build_fighter_detail import display_flags
+    flags = display_flags(arcade_root, cfg.get("arcade_hd_textures"), cfg.get("fighter_detail"),
+                          cfg.get("smooth_fighters"), online, ordinary="texpack")
     if cfg.get("arcade_c352_audio"):
         flags += ["--audio-pack", str(arcade_root / "audio-pack")]
     if cfg.get("arcade_geometry_2mb") and not online:
@@ -519,6 +521,7 @@ def inspect_status(cfg: dict) -> dict:
 
     arcade_dir = work / "arcade"
     arcade_tex_ok = (arcade_dir / "texpack" / "texpack-manifest.json").is_file()
+    fighter_ok = (arcade_dir / "detail" / "fighters.bin").is_file()
     arcade_audio_ok = (arcade_dir / "audio-pack" / "audio-pack-manifest.json").is_file()
     arcade_allbin_ok = (
         (arcade_dir / "allbin" / "arcade-allbin.bin").is_file()
@@ -534,7 +537,14 @@ def inspect_status(cfg: dict) -> dict:
         az = Path(cfg["arcade_zip"].strip()).expanduser()
         arcade_detail = f"{az.name} selected (not built)" if az.is_file() else "ROM ZIP not found"
     else:
-        arcade_detail = "Optional (select ehrgeiz.zip)"
+        arcade_detail = "Build from the US disc. The World ZIP is optional."
+    if cfg.get("fighter_detail") or cfg.get("smooth_fighters"):
+        if not fighter_ok:
+            arcade_ok = False
+            arcade_detail = "Choose Build Asset Packs to prepare fighter options from the US disc."
+        elif not cfg.get("arcade_zip", "").strip() and arcade_tex_ok:
+            arcade_ok = True
+            arcade_detail = "Disc textures and fighter options ready"
 
     _, arcade_bin, arcade_exe = arcade_target_paths(work)
     arcade_target_ok = arcade_cache.source_ready(arcade_exe.parent, arcade_bin, bool(str(cfg.get("arcade_clone_zip") or "").strip()))
@@ -561,6 +571,7 @@ def inspect_status(cfg: dict) -> dict:
         "sdl_detail": sdl_detail,
         "arcade_ok": arcade_ok,
         "arcade_texpack_ok": arcade_tex_ok,
+        "fighter_options_ok": fighter_ok,
         "arcade_audio_ok": arcade_audio_ok,
         "arcade_allbin_ok": arcade_allbin_ok,
         "arcade_detail": arcade_detail,
@@ -822,15 +833,18 @@ class TaskManager:
                     rc = 0
                 elif action == "build_arcade_packs":
                     arcade_zip = str(cfg.get("arcade_zip") or "").strip()
-                    if not arcade_zip:
-                        raise ValueError("Select your Ehrgeiz Arcade ROM archive (ehrgeiz.zip) first.")
                     cmd = [
                         sys.executable, "-B", str(ROOT / "tools" / "setup_arcade.py"),
-                        "--arcade-zip", str(Path(arcade_zip).expanduser().resolve()),
                         "--bin", str(disc_bin),
                         "--out", str(work_dir / "arcade"),
                     ]
                     clone_zip = str(cfg.get("arcade_clone_zip") or "").strip()
+                    if arcade_zip:
+                        cmd += ["--arcade-zip", str(Path(arcade_zip).expanduser().resolve())]
+                    elif clone_zip:
+                        raise ValueError("The US arcade archive needs the World archive (ehrgeiz.zip).")
+                    else:
+                        cmd += ["--skip-allbin", "--skip-audio"]
                     if clone_zip:
                         cmd += ["--clone-zip", str(Path(clone_zip).expanduser().resolve())]
                     rc = self._run_subprocess(cmd)
@@ -1067,11 +1081,13 @@ WEB_HTML = f"""<!doctype html>
     </div>
     <div class="checks">
       <label><input id="arcade_hd_textures" type="checkbox"> HD Textures (<code>--texture-pack</code>)</label>
+      <label><input id="fighter_detail" type="checkbox"> Fighter detail (local GPU lighting and HD materials)</label>
+      <label><input id="smooth_fighters" type="checkbox"> Smooth fighters (local GPU, includes Koji's joints)</label>
       <label><input id="arcade_c352_audio" type="checkbox"> C352 Arcade Audio (<code>--audio-pack</code>, press <code>F7</code> to toggle BGM)</label>
       <label><input id="arcade_geometry_2mb" type="checkbox"> Arcade Geometry + 2 MB VRAM (<code>--vram-2mb --ram-4mb --option arcade_assets</code>, offline)</label>
     </div>
     <div class="actions">
-      <button data-act="build_arcade_packs" onclick="runAct('build_arcade_packs')">⚙ Build Arcade Asset Packs</button>
+      <button data-act="build_arcade_packs" onclick="runAct('build_arcade_packs')">⚙ Build Asset Packs</button>
       <button data-act="build_arcade_target" onclick="runAct('build_arcade_target')">🕹 Build Native Arcade (512×480i)</button>
       <span style="color:var(--muted);font-size:.82rem;margin-left:6px">Native Arcade mode only needs <code>ehrgeiz.zip</code> (no PSX disc required); PSX defaults stay 100% stock.</span>
     </div>
@@ -1153,6 +1169,8 @@ function getCfg() {{
     arcade_zip: document.getElementById('arcade_zip').value,
     arcade_clone_zip: document.getElementById('arcade_clone_zip').value,
     arcade_hd_textures: document.getElementById('arcade_hd_textures').checked,
+    fighter_detail: document.getElementById('fighter_detail').checked,
+    smooth_fighters: document.getElementById('smooth_fighters').checked,
     arcade_c352_audio: document.getElementById('arcade_c352_audio').checked,
     arcade_geometry_2mb: document.getElementById('arcade_geometry_2mb').checked,
   }};
@@ -1179,7 +1197,7 @@ async function init() {{
   for (const k of ['disc_path','work_dir','sdl_dir','mode','renderer','res_scale','aspect','kb_layout','online_mode','net_port','net_host','relay_server','room_code','room_name','input_delay','arcade_zip','arcade_clone_zip']) {{
     if (cfg[k] !== undefined) document.getElementById(k).value = cfg[k];
   }}
-  for (const k of ['disable_devices','extract_all','instant_cd','widescreen','stick_dpad','mute','arcade_hd_textures','arcade_c352_audio','arcade_geometry_2mb']) document.getElementById(k).checked = !!cfg[k];
+  for (const k of ['disable_devices','extract_all','instant_cd','widescreen','stick_dpad','mute','arcade_hd_textures','fighter_detail','smooth_fighters','arcade_c352_audio','arcade_geometry_2mb']) document.getElementById(k).checked = !!cfg[k];
   await refreshStatus();
   await refreshLobbies();
   setInterval(pollLogs, 400);
@@ -1275,7 +1293,7 @@ function pickFile(p) {{
   document.getElementById(browseTarget).value = p;
   closeBrowser(); refreshStatus();
 }}
-for (const id of ['disc_path','work_dir','sdl_dir','mode','renderer','res_scale','aspect','widescreen','kb_layout','stick_dpad','online_mode','net_port','net_host','relay_server','room_code','room_name','input_delay','arcade_zip','arcade_clone_zip','arcade_hd_textures','arcade_c352_audio','arcade_geometry_2mb']) document.getElementById(id).addEventListener('change', refreshStatus);
+for (const id of ['disc_path','work_dir','sdl_dir','mode','renderer','res_scale','aspect','widescreen','kb_layout','stick_dpad','online_mode','net_port','net_host','relay_server','room_code','room_name','input_delay','arcade_zip','arcade_clone_zip','arcade_hd_textures','fighter_detail','smooth_fighters','arcade_c352_audio','arcade_geometry_2mb']) document.getElementById(id).addEventListener('change', refreshStatus);
 init();
 </script>
 </body>
@@ -1440,6 +1458,8 @@ def run_tk_gui() -> int:
     arcade_zip_var = tk.StringVar(value=str(cfg["arcade_zip"]))
     arcade_clone_var = tk.StringVar(value=str(cfg["arcade_clone_zip"]))
     arcade_tex_var = tk.BooleanVar(value=bool(cfg["arcade_hd_textures"]))
+    fighter_detail_var = tk.BooleanVar(value=bool(cfg["fighter_detail"]))
+    smooth_fighters_var = tk.BooleanVar(value=bool(cfg["smooth_fighters"]))
     arcade_aud_var = tk.BooleanVar(value=bool(cfg["arcade_c352_audio"]))
     arcade_geo_var = tk.BooleanVar(value=bool(cfg["arcade_geometry_2mb"]))
 
@@ -1475,6 +1495,8 @@ def run_tk_gui() -> int:
             "arcade_zip": arcade_zip_var.get(),
             "arcade_clone_zip": arcade_clone_var.get(),
             "arcade_hd_textures": arcade_tex_var.get(),
+            "fighter_detail": fighter_detail_var.get(),
+            "smooth_fighters": smooth_fighters_var.get(),
             "arcade_c352_audio": arcade_aud_var.get(),
             "arcade_geometry_2mb": arcade_geo_var.get(),
         }
@@ -1564,10 +1586,14 @@ def run_tk_gui() -> int:
     ttk.Checkbutton(arcade_opts, text="HD Textures (--texture-pack)", variable=arcade_tex_var).pack(side=tk.LEFT, padx=(0, 10))
     ttk.Checkbutton(arcade_opts, text="C352 Audio (--audio-pack, F7)", variable=arcade_aud_var).pack(side=tk.LEFT, padx=(0, 10))
     ttk.Checkbutton(arcade_opts, text="Arcade Geometry + 2 MB VRAM (offline)", variable=arcade_geo_var).pack(side=tk.LEFT, padx=(0, 10))
-    build_arcade_target_btn = ttk.Button(arcade_opts, text="Build Native Arcade (512x480i)",
+    more_opts = ttk.Frame(arcade_frame)
+    more_opts.grid(row=3, column=0, columnspan=3, sticky=tk.EW, pady=(4, 0))
+    ttk.Checkbutton(more_opts, text="Fighter detail (offline)", variable=fighter_detail_var).pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Checkbutton(more_opts, text="Smooth fighters (offline)", variable=smooth_fighters_var).pack(side=tk.LEFT, padx=(0, 10))
+    build_arcade_target_btn = ttk.Button(more_opts, text="Build Native Arcade (512x480i)",
                                          command=lambda: run_action("build_arcade_target"))
     build_arcade_target_btn.pack(side=tk.RIGHT)
-    build_arcade_btn = ttk.Button(arcade_opts, text="Build Arcade Asset Packs",
+    build_arcade_btn = ttk.Button(more_opts, text="Build Asset Packs",
                                   command=lambda: run_action("build_arcade_packs"))
     build_arcade_btn.pack(side=tk.RIGHT, padx=(0, 6))
 

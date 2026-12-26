@@ -4,6 +4,7 @@
 #include "arcade_assets.h"
 
 void ehr_archive_init(void);
+void ehr_fighter_init(int us_fighter);
 
 void psx_game_init(psx_cpu *c) {
     ehr_archive_init();
@@ -14,5 +15,7 @@ void psx_game_init(psx_cpu *c) {
      * hands to VectorNormalS (800B17F8) is too long to square: the add at 800B1890 overflows, and an overflow
      * hangs a console. Only a lighting normal of that effect depends on the sum. */
     psx_overflow_wraps = 1;
+    /* Identify the US fighter before optional arcade records change its catalog. */
+    ehr_fighter_init(is_us_ez00_loaded());
     ez_arcade_assets_init(c);
 }

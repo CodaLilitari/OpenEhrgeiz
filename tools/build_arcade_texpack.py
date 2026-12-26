@@ -45,7 +45,7 @@ for _cand in (ROOT / "psyq-recomp" / "tools", ROOT.parent / "psyq-recomp" / "too
         break
 
 import arcade_rom as ar  # noqa: E402
-from arcade_cache import complete_pack  # noqa: E402
+from arcade_cache import complete_pack, external  # noqa: E402
 try:
     import psxdisc  # noqa: E402
 except ImportError:
@@ -409,8 +409,14 @@ def build_texpack(
     clone_zip: Path | None = None,
     min_ncc: float = 0.70,
     include_tims: bool = True,
+    detail_dir: Path | None = None,
 ) -> dict:
     """Build a clean-room psyq-recomp `--texture-pack` directory from user assets."""
+    if detail_dir is not None:
+        detail = external(detail_dir)
+        if out_dir.resolve().is_relative_to(detail) or any(
+                p is not None and p.resolve().is_relative_to(detail) for p in (psx_disc, arcade_zip, clone_zip)):
+            raise ValueError("Choose a separate folder for fighter detail, outside both the input and output folders.")
     manifest_ref = json.loads((ROOT / "data" / "arcade-eg2.json").read_text(encoding="utf-8"))
     ez00, allbin = read_psx_ez00_and_allbin(psx_disc)
 
@@ -601,6 +607,9 @@ def build_texpack(
         "entries": sorted(emitted.values(), key=lambda e: (e["tag"], e["hash"])),
     }
     (out_dir / "texpack-manifest.json").write_text(json.dumps(manifest_out, indent=2) + "\n", encoding="utf-8")
+    if detail_dir is not None:
+        import build_fighter_detail
+        build_fighter_detail.build(allbin, toc, roms, out_dir, detail_dir)
     return manifest_out
 
 
@@ -612,6 +621,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="External output directory for PNGs and texpack-manifest.json")
     parser.add_argument("--min-ncc", type=float, default=0.70, help="Minimum NCC match threshold for ROBTEX tiles (default: 0.70)")
     parser.add_argument("--no-tims", action="store_true", help="Skip 4bpp -> 8bpp 2D TIM matching")
+    parser.add_argument("--fighter-detail-dir", type=Path, help="Build the optional fighter set in a separate sibling folder")
     args = parser.parse_args(argv)
 
     result = build_texpack(
@@ -621,6 +631,7 @@ def main(argv: list[str] | None = None) -> int:
         clone_zip=args.clone_zip,
         min_ncc=args.min_ncc,
         include_tims=not args.no_tims,
+        detail_dir=args.fighter_detail_dir,
     )
     st = result["stats"]
     matched = st["fighter_v1_tiles_matched_arcade"] + st["fighter_v1_tiles_matched_psx_v2"]

@@ -3,7 +3,15 @@
 
 static const char *const edition_names[] = {"PlayStation", "Enhanced PSX", "Arcade · World", "Arcade · US"};
 static const char *const mix_names[] = {"PSX soundtrack", "Keep PSX arrangements", "Arcade mixes"};
-static const char *const features[] = {"HD textures", "Restored geometry", "Voices and effects"};
+static const char *const features[] = {"HD textures", "Restored geometry", "Voices and effects",
+                                       "Fighter detail", "Smooth fighters"};
+static const char *const feature_help[] = {
+    "Use textures built from your files. F6 switches textures during play.",
+    "Use shared fighters and stages from the World archive in local play.",
+    "Use voices and sound effects from the World archive.",
+    "Light selected outfits in local play. Enable HD textures for the matching materials.",
+    "Steady selected fighters and round Koji's elbows and knees in local play."
+};
 static const char *const sources[] = {"US disc    ·    SLUS-00809", "US disc   +   optional ehrgeiz.zip",
                                       "ehrgeiz.zip    ·    EG2", "ehrgeiz.zip   +   ehrgeizua.zip    ·    EG3"};
 static const char *const local_paths[] = {"game/disc.bin", "media/ehrgeiz.zip", "media/ehrgeizua.zip"};
@@ -17,7 +25,7 @@ static const char *const instructions[] = {
 static field world, usa;
 static field *const inputs[] = {&disc, &world, &usa};
 static int edition, music = 1;
-static bool effects[] = {true, true, true};
+static bool effects[] = {true, true, true, false, false};
 static const char *media_error;
 
 static bool uses_file(int i) { return i == 0 ? edition < 2 : i == 1 ? edition != 0 : edition == 3; }
@@ -28,7 +36,8 @@ static bool has_selection(void) {
 }
 
 static void save_edition(FILE *f) {
-    fprintf(f, "%s\n%s\n%d\n%d\n%d\n", edition_ids[edition], music_ids[music], effects[0], effects[1], effects[2]);
+    fprintf(f, "%s\n%s\n", edition_ids[edition], music_ids[music]);
+    for (int i = 0; i < 5; i++) fprintf(f, "%d\n", effects[i]);
 }
 
 static void load_edition(options *o, char lines[][40]) {
@@ -36,12 +45,14 @@ static void load_edition(options *o, char lines[][40]) {
     o->edition = edition_ids[game_edition(lines[3]) - 1];
     if (!o->music && game_music(lines[4])) o->music = music_ids[game_music(lines[4]) - 1];
     for (int i = 0; i < 3; i++) if (!strcmp(lines[5 + i], "0")) o->disabled[i] = true;
+    for (int i = 0; i < 2; i++) if (!strcmp(lines[8 + i], "1")) o->enabled[i] = true;
 }
 
 static void selected_edition(options *o) {
     o->edition = edition_ids[edition];
     o->music = music_ids[music];
     for (int i = 0; i < 3; i++) o->disabled[i] = !effects[i];
+    for (int i = 0; i < 2; i++) o->enabled[i] = edition == 1 && effects[3 + i];
 }
 
 static bool edition_status(void) {
@@ -89,6 +100,7 @@ static void prepare_edition(const options *o) {
     if (o->variant) set_field(&usa, o->variant);
     music = game_music(o->music) ? game_music(o->music) - 1 : 1;
     for (int i = 0; i < 3; i++) effects[i] = !o->disabled[i];
+    for (int i = 0; i < 2; i++) effects[3 + i] = o->enabled[i];
     select_edition(SDL_max(0, game_edition(o->edition) - 1));
     if (o->setup) open_media(); else show(MAIN);
 }
@@ -163,7 +175,7 @@ static void media_page(void) {
     char title[96];
     snprintf(title, sizeof title, "%s    /    %s", edition_names[edition], installed ? "Files and options" : "One-time setup");
     write_text(title, 40, top + 18, 768, 24, 1, GAME_TEXT);
-    write_text(media_error ? media_error : instructions[edition], 40, top + 50, 768, 15, 0, media_error ? GAME_GOLD : GAME_SOFT);
+    const char *hint = instructions[edition];
     int row = 0;
     for (int i = 0; i < 3; i++) {
         if (!uses_file(i)) continue;
@@ -174,10 +186,15 @@ static void media_page(void) {
         if (button("Browse…", 659, y, 149, 46, 0)) browse_for(i);
     }
     if (edition == 1) {
-        for (int i = 0; i < 3; ++i)
-            if (check_box(features[i], 40 + i * 258, top + 179, 251, 34, effects[i], true)) effects[i] = !effects[i];
-        write_text("MUSIC    /    F7 switches to the disc during a fight", 40, top + 230, 768, 14, 1, GAME_ACCENT);
-        rows(mix_names, 3, top + 244, music, true, select_music);
+        for (int i = 0; i < 5; ++i) {
+            float x = 40 + (i % 3) * 258, y = top + 175 + (i / 3) * 34;
+            bool focus = ui.marked && ui.focus == ui.count;
+            if (check_box(features[i], x, y, 251, 34, effects[i], true)) effects[i] = !effects[i];
+            if (focus || (!ui.marked && ui.x >= x && ui.x < x+251 && ui.y >= y && ui.y < y+34))
+                hint = feature_help[i];
+        }
+        write_text("F7    /    Disc music in battle", 556, top + 226, 252, 14, 1, GAME_ACCENT);
+        rows(mix_names, 3, top + 248, music, true, select_music);
         if (button("Apply options", 181, top + 309, 166, 46, 0)) {
             select_edition(edition);
             show(MAIN);
@@ -189,6 +206,7 @@ static void media_page(void) {
                    "DISC FORMAT    /    Single-track Mode 2, 2352 bytes per sector. Keep the BIN beside the CUE.",
                    40, top + 230, 768, 14, 1, GAME_ACCENT);
     }
+    write_text(media_error ? media_error : hint, 40, top + 50, 768, 15, 0, media_error ? GAME_GOLD : GAME_SOFT);
     if (button("Back", 40, top + 309, 129, 46, 0)) { select_edition(edition); show(MAIN); return; }
     if (button(installed ? "Apply and play" : "Set up and play", 500, top + 304, 308, 53, PRIMARY)) begin_play();
 }

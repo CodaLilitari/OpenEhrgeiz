@@ -1,6 +1,6 @@
-# Native game code in v0.4.0
+# Native game code in v0.5.0
 
-The PlayStation game uses native PSY-Q services and still runs translated game logic. The System 12 editions use the [shared ROM reader and compiler target](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.5/docs/system12.md) with a [game-specific board adapter](../src/arcade/s12_glue.c). This release moves the first game-specific decompression work into [portable C11](../src/engine). The same texture decoder runs in the standalone catalog check below. See the [roadmap](roadmap.md) for the remaining work.
+The PlayStation game uses native PSY-Q services and still runs translated game logic. The System 12 editions use the [shared ROM reader and compiler target](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/docs/system12.md) with a [game-specific board adapter](../src/arcade/s12_glue.c). The [portable C11 engine](../src/engine) decodes game data. It also reads selected PlayStation fighter meshes and prepares [lighting and smoother joints](fighter-detail.md) from a pose. These additions operate at display time. The existing comparisons below still measure the decompression calls. The same texture decoder runs in the standalone catalog check below. See the [roadmap](roadmap.md) for the remaining work.
 
 ## Which calls moved?
 
@@ -31,7 +31,7 @@ The implementation uses the [existing format readers](../tools/arcade_rom.py), [
 2. **compare** decodes into separate buffers and calls the original once. The texture check compares the block, its return values, read cursor, bit queue and cache. The LZSS check compares the returned length, decoded bytes and complete history.
 3. **trace** runs the portable decoders and records each invocation. Both this pass and compare fail on an unsupported caller. Normal **native** mode is quieter and allows fallback for unrecognized callers.
 
-The [six recorded results](releases/v0.4.0-native.json) match on call sequences between the two instrumented passes and on final frame, full audio, RAM, VRAM and virtual time across all three. That covers 3,212 texture calls and 22 LZSS calls. It does not establish parity for every game mode, every frame, or every internal register. The [stock suite](../data/runs-us.json) checks a further set of gameplay outcomes. No reference value was changed to accept the replacements.
+The [six recorded results](releases/v0.5.0-native.json) match on call sequences between the two instrumented passes and on final frame, full audio, RAM, VRAM and virtual time across all three. That covers 3,212 texture calls and 22 LZSS calls. It does not establish parity for every game mode, every frame, or every internal register. The [stock suite](../data/runs-us.json) checks a further set of gameplay outcomes. No reference value was changed to accept the replacements.
 
 To repeat the comparisons, clone recursively, use Python 3.10 or later and a C11 compiler, and keep the work directories outside Git. Here `HOME_DIR` is the installed OpenEhrgeiz/us folder, `WORK` a private development directory, and the two ZIP variables point to your own arcade archives. Omit either family of inputs to check just the other one.
 
@@ -60,7 +60,7 @@ cc -std=c11 -O2 -I src src/engine/catalog.c src/engine/texture.c tools/native_ca
 
 Each numeric row gives the ID, sector, flags, size, raw fingerprint, member count, decoded stream count, decoded byte count, decoded fingerprint and rejected candidate count. These FNV fingerprints are for comparison only. The tool exports no pictures, sound, game instructions or extracted files.
 
-[check_assets.py](../tools/check_assets.py) builds that reader temporarily, checks the media SHA-256 values and compares the rows against independent Python parsing. Run `python3 -B tools/check_assets.py --home "$HOME_DIR"` to check the installed editions. The [Windows and Linux results](releases/v0.4.0-catalog.json) agree.
+[check_assets.py](../tools/check_assets.py) builds that reader temporarily, checks the media SHA-256 values and compares the rows against independent Python parsing. Run `python3 -B tools/check_assets.py --home "$HOME_DIR"` to check the installed editions. The [Windows and Linux results](releases/v0.5.0-catalog.json) agree.
 
 | Data | Entries | PACK containers | Members | DF0B streams | Decoded bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |

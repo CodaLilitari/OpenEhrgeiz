@@ -6,10 +6,10 @@ Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayS
 
 | Windows 10 or 11 x64 | Linux x64 |
 | --- | --- |
-| **[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.4.0/OpenEhrgeiz-US-win64.zip)** | **[Download the Linux tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.4.0/OpenEhrgeiz-US-linux-x64.tar.gz)** |
+| **[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/OpenEhrgeiz-US-win64.zip)** | **[Download the Linux tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/OpenEhrgeiz-US-linux-x64.tar.gz)** |
 | .NET Framework 4.8 · [Windows guide](docs/windows-launcher.md) | glibc 2.35 or newer · [Linux guide](docs/linux-launcher.md) |
 
-[v0.4.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.4.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.4.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
+[v0.5.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.5.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
 
 1. Extract the whole package to a writable folder. Open **`OpenEhrgeiz.exe`** on Windows or **`OpenEhrgeiz`** on Linux. Keep the `app` folder beside it.
 2. Pick an edition. Choose **Files and options** or **Choose files…**. Browse, paste a path or drop your own files. Leave the arcade ZIPs intact.
@@ -19,7 +19,7 @@ Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayS
 | Edition | What you supply once | What you play |
 | --- | --- | --- |
 | **PlayStation** | US `SLUS-00809` CUE and raw BIN, or the raw BIN by itself | The original console game with Practice, extra fighters, Brand New Quest and minigames |
-| **Enhanced PSX** | Same disc, plus optional `ehrgeiz.zip` | The console game and the same saves. The disc alone enables texture upgrades. Add the World ZIP for arcade models, stages, voices, effects and music. |
+| **Enhanced PSX** | Same disc, plus optional `ehrgeiz.zip` | The console game and the same saves. The disc alone enables texture upgrades and optional fighter lighting and smoothing. Add the World ZIP for arcade models, stages, voices, effects and music. |
 | **Arcade · World** | `ehrgeiz.zip` | System 12 World EG2/VER.A |
 | **Arcade · US** | `ehrgeiz.zip` and `ehrgeizua.zip` | System 12 US EG3/VER.A |
 
@@ -27,9 +27,11 @@ Both arcade editions work without a PlayStation disc. **Insert a coin** with Rig
 
 | Choose an edition · Windows | Choose your upgrades · Linux |
 | --- | --- |
-| [![One-time setup with the four edition buttons](docs/screenshots/windows-setup.png)](docs/screenshots/windows-setup.png) | [![Enhanced PSX files, three switches and the soundtrack choices](docs/screenshots/linux-enhanced.png)](docs/screenshots/linux-enhanced.png) |
+| [![One-time setup with the four edition buttons](docs/screenshots/windows-setup.png)](docs/screenshots/windows-setup.png) | [![Enhanced PSX files, five switches and the soundtrack choices](docs/screenshots/linux-enhanced.png)](docs/screenshots/linux-enhanced.png) |
 | **Arcade US files · Windows** | **After setup · Linux** |
 | [![Arcade US asks for the parent and US archives](docs/screenshots/windows-arcade-us.png)](docs/screenshots/windows-arcade-us.png) | [![Ready to play with the installed copy](docs/screenshots/linux-ready.png)](docs/screenshots/linux-ready.png) |
+
+**Try Zack against Cloud.** In **Enhanced PSX → Files and options**, leave **HD textures** on and check **Fighter detail** and **Smooth fighters**. Choose **Apply and play** on an installed game. Zack gets more definition in his armor and steadier edges. Try Koji for rounder elbows and knees. Both switches start off and affect selected outfits in local GPU fights. [Before and after, supported outfits and how it works](docs/fighter-detail.md)
 
 **Music is on the disc.** The US release has [eight XA files on one MODE2/2352 track](docs/disc-notes.md). A data-only 2,048-byte-sector ISO loses the XA audio. In Enhanced PSX, **Keep PSX arrangements** is the default. Choose **PSX soundtrack** for disc music throughout or **Arcade mixes** to replace the mapped arrangements too. Use **F7** during a fight to compare replacements with the disc. [How the choices work](docs/arcade-assets.md)
 
@@ -39,11 +41,11 @@ Both arcade editions work without a PlayStation disc. **Insert a coin** with Rig
 
 ## Native engine work
 
-OpenEhrgeiz is a **port in progress**. [psyq-recomp](https://github.com/CodaLilitari/psyq-recomp/tree/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5) still translates the original gameplay code into C during setup. The PlayStation players use native library replacements with all eight device models disabled. Both System 12 players use the [System 12 target in Preview 5](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.5/docs/system12.md) to translate the board program from your archives.
+OpenEhrgeiz is a **port in progress**. [psyq-recomp](https://github.com/CodaLilitari/psyq-recomp/tree/fcb83a3f6cc93c8d03835e9299795683ac83485f) still translates the original gameplay code into C during setup. The PlayStation players use native library replacements with all eight device models disabled. Both System 12 players use the [System 12 target in Preview 6](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/docs/system12.md) to translate the board program from your archives.
 
-The [port roadmap](docs/roadmap.md) sets the goal of a complete game built and played without translated code. [Portable game routines](docs/native-port.md) already decode textures in the fighter, Quest, both minigames and both arcade revisions. The arcade player also uses a native archive decoder. A standalone C tool reads game catalogs without a guest runtime.
+The [port roadmap](docs/roadmap.md) sets the goal of a complete game built and played without translated code. [Portable game routines](docs/native-port.md) already decode textures in the fighter, Quest, both minigames and both arcade revisions. The arcade player also uses a native archive decoder. A standalone C tool reads game catalogs without a guest runtime. Native code now reads fighter meshes, computes lighting from each pose and refines selected joints before display.
 
-[Release checks and limitations](docs/releases/v0.4.0.md) · [Arcade integration](docs/arcade-assets.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Mode switching](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Contributing](AGENTS.md)
+[Release checks and limitations](docs/releases/v0.5.0.md) · [Arcade integration](docs/arcade-assets.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Mode switching](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Contributing](AGENTS.md)
 
 ## Gameplay screenshots
 
@@ -85,7 +87,7 @@ For `tools/build_play.py --run` and `tools/launch.py --play`, add `--p2` for two
 
 ## Build from source
 
-The [Windows and Linux packages](#play-on-windows-or-linux) handle compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.4.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.4.0/OpenEhrgeiz-v0.4.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
+The [Windows and Linux packages](#play-on-windows-or-linux) handle compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.5.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/OpenEhrgeiz-v0.5.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
 
 The source GUI uses Python 3.10+ with Tk or a local browser. Building the windowed player from source also requires a C11 compiler and SDL3 development files. In the source GUI, choose a mode under **Players, Controls & Online Lobbies**. Rebuild after updating the toolkit.
 

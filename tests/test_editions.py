@@ -47,6 +47,28 @@ class Editions(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 setup.parse_args(options)
 
+    def test_local_fighter_choices_are_independent_and_opt_in(self):
+        for detail, smooth, style in [(False, False, None), (True, False, "detail"),
+                                      (False, True, "smooth"), (True, True, "both")]:
+            switches = (["--fighter-detail"] if detail else []) + (["--smooth-fighters"] if smooth else [])
+            args = setup.parse_args(["--edition", "enhanced", *switches])
+            expect = ["--option", "fighter_pack=../packs/detail/fighters.bin",
+                      "--option", "fighter_style=" + style] if style else []
+            textures = ["--texture-pack", "../packs/detail" if detail else "../packs/textures"]
+            self.assertEqual(editions.enhanced_flags(self.home, args), textures + expect)
+            self.assertEqual(editions.enhanced_flags(self.home, args, online=True),
+                             ["--texture-pack", "../packs/textures"])
+            args.textures = False
+            self.assertEqual(editions.enhanced_flags(self.home, args), expect)
+            self.assertEqual(editions.enhanced_flags(self.home, args, online=True), [])
+            cfg = dict(fighter_detail=detail, smooth_fighters=smooth)
+            flags = gui.build_arcade_flags(cfg, self.home)
+            self.assertEqual("fighter_style=" + (style or "") in flags, bool(style))
+            self.assertEqual(gui.build_arcade_flags(cfg, self.home, online=True), [])
+        for name in ("psx", "arcade", "arcade-us"):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                setup.parse_args(["--edition", name, "--fighter-detail"])
+
     def test_audio_choice_is_independent_of_geometry_textures_and_network(self):
         args = setup.parse_args(["--edition", "enhanced"])
         self.assertEqual(editions.enhanced_flags(self.home, args), ["--texture-pack", "../packs/textures"])
@@ -200,7 +222,7 @@ class Editions(unittest.TestCase):
         game = self.home / "game"
         game.mkdir()
         manifest = json.loads((ROOT / "data/disc-us.json").read_text())
-        args = setup.parse_args(["--edition", "enhanced", "--mode", "mixed"])
+        args = setup.parse_args(["--edition", "enhanced", "--mode", "mixed", "--fighter-detail", "--smooth-fighters"])
         seen = []
         steps = ["SLUS_008.09", "TOP00.EXE", "EZ00.EXE", "TOP00.EXE", "RPG00.EXE"]
 
@@ -209,7 +231,8 @@ class Editions(unittest.TestCase):
             seen.append(cmd[1])
             self.assertEqual(cmd[1], steps[pos])
             self.assertEqual(cmd[cmd.index("--title") + 1], "OpenEhrgeiz")
-            for opt in ("--texture-pack", "--audio-pack", "--vram-2mb", "--ram-4mb"):
+            for opt in ("--texture-pack", "--audio-pack", "--vram-2mb", "--ram-4mb", "fighter_style=both",
+                        "fighter_pack=../packs/detail/fighters.bin", "../packs/detail"):
                 self.assertEqual(opt in cmd, pos == 2)
             self.assertIn("../save.mcd", cmd)
             self.assertIn("../save2.mcd", cmd)

@@ -360,6 +360,8 @@ def parse_args(argv):
         parser.error("Use --disc or --verify-reference with the PlayStation editions.")
     if args.edition == "psx" and (args.arcade_zip or args.clone_zip):
         parser.error("Select Enhanced PlayStation or Native Arcade to import arcade archives.")
+    if args.edition != "enhanced" and (args.fighter_detail or args.smooth_fighters):
+        parser.error("Fighter detail and smoothing require --edition enhanced.")
     if args.mode != "solo" and (args.host or args.join or args.relay):
         parser.error("Choose solo local controls for online play.")
     if not args.relay and (args.room is not None or args.relay_host):
@@ -409,6 +411,8 @@ def main(argv=None):
         edition_setup.ensure_packs(setup, folder, parent)
         if args.geometry and (args.host or args.join or args.relay):
             say("Online play uses stock PlayStation geometry for synchronization.")
+        if (args.fighter_detail or args.smooth_fighters) and (args.host or args.join or args.relay):
+            say("Fighter detail and smoothing are local play options. Both are off online.")
     if args.smoke_test and not rebuilt:
         check_player(current, manifest)
     if args.verify_reference:

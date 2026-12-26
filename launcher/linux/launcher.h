@@ -23,12 +23,15 @@
 #define GAME_TOGGLE_1 "--no-textures"
 #define GAME_TOGGLE_2 "--no-geometry"
 #define GAME_TOGGLE_3 "--no-sfx"
+#define GAME_OPT_IN_1 "--fighter-detail"
+#define GAME_OPT_IN_2 "--smooth-fighters"
 #define GAME_ARCHIVE_LABEL "System 12 ZIP"
 #define GAME_ARCHIVE_FILTER "zip"
 #define GAME_EDITION_HELP \
     "  --edition psx|enhanced|arcade|arcade-us\n" \
     "  --arcade-zip ehrgeiz.zip [--clone-zip ehrgeizua.zip]\n" \
-    "  --music psx|mixed|arcade [--no-textures] [--no-geometry] [--no-sfx]"
+    "  --music psx|mixed|arcade [--no-textures] [--no-geometry] [--no-sfx]\n" \
+    "  --edition enhanced [--fighter-detail] [--smooth-fighters]   Local GPU effects"
 
 static const char *const edition_ids[] = {"psx", "enhanced", "arcade", "arcade-us"};
 static const char *const music_ids[] = {"psx", "mixed", "arcade"};

@@ -39,6 +39,12 @@ class WindowsPackage(unittest.TestCase):
         packaged = {name for names in self.sources.values() for name in names}
         self.assertEqual(packaged, {p.relative_to(ROOT / "src").as_posix() for p in (ROOT / "src").rglob("*.c")})
 
+    def test_optional_fighter_support_is_in_both_setup_paths(self):
+        self.assertIn("tools/build_fighter_detail.py", self.extras)
+        self.assertIn("fighter_bridge.c", self.sources["ez00"])
+        self.assertNotIn("fighter_bridge.c", self.sources["arcade"])
+        self.assertFalse(any(name.endswith(("fighters.bin", "fighters.json")) for name in self.extras))
+
     def test_the_presets_have_their_input_scripts(self):
         cases = {c["name"]: c for c in json.loads((ROOT / "data/runs-us.json").read_text(encoding="utf-8"))["cases"]}
         presets = json.loads((ROOT / "launcher/agent.json").read_text(encoding="utf-8"))

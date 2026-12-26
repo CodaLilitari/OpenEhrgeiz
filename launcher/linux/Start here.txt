@@ -1,4 +1,4 @@
-OpenEhrgeiz   /   PlayStation + System 12   /   Linux x64   /   v0.4.0
+OpenEhrgeiz   /   PlayStation + System 12   /   Linux x64   /   v0.5.0
 
 Extract the entire archive to a writable folder. Open OpenEhrgeiz in your
 file manager or run ./OpenEhrgeiz. Use glibc 2.35 or newer.
@@ -18,7 +18,13 @@ The tools are bundled and setup works offline. Next time choose Play.
 Switch editions on the main screen. Each keeps its own files. Both
 PlayStation choices share your memory cards, Quest and minigames.
 
-In Enhanced PSX choose textures, geometry, voices and music independently.
+In Enhanced PSX, try Files and options. Fighter detail adds shading and
+uses new materials when HD textures is on. Smooth fighters stabilizes
+edges and rounds Koji's elbows and knees. Both start off, work with the
+disc alone and apply only to selected outfits in local GPU fights.
+Use both for Zack or Koji. Turn them off to return to the previous look.
+
+Choose textures, geometry, voices and music independently.
 Keep PSX arrangements replaces only the arcade mixes. F7 switches between
 the selected replacement music and the disc during a fight. Online matches
 use the original PlayStation geometry. Match the other player's edition
@@ -49,5 +55,5 @@ Add the printed entry only to a trusted client. It can receive game frames.
 No MCP service or client registration is enabled by default.
 
 Guide and source
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.4.0/docs/linux-launcher.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.5.0/docs/linux-launcher.md
 Credits and licenses are under app/notices.

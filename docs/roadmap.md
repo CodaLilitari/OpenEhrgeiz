@@ -2,7 +2,7 @@
 
 **The finish line is a native engine that plays the complete game using the player's original data.** It must build, boot, load saves, run a match and return to the menu without the recompiler, translated functions, a guest CPU, console device models or a BIOS. Removing those dependencies must leave the US PlayStation content and the two supported arcade revisions playable. Continue to require the appropriate original media.
 
-OpenEhrgeiz uses the staged approach of [OpenOutwars](https://github.com/CodaLilitari/OpenOutwars/blob/e498b9baf2444e191917f211885a1e94cb1f098d/docs/roadmap.md) and [OpenHellbender](https://github.com/CodaLilitari/OpenHellbender/blob/05782621e072119e5e2e2b6997e374b58e171ec5/docs/roadmap.md). A working game provides a reference while individual systems move into portable source. The v0.4.0 player still translates gameplay locally. Its [first native game code](native-port.md) now runs during play. An independent program reads the game's asset catalogs without the guest runtime.
+OpenEhrgeiz uses the staged approach of [OpenOutwars](https://github.com/CodaLilitari/OpenOutwars/blob/e498b9baf2444e191917f211885a1e94cb1f098d/docs/roadmap.md) and [OpenHellbender](https://github.com/CodaLilitari/OpenHellbender/blob/05782621e072119e5e2e2b6997e374b58e171ec5/docs/roadmap.md). A working game provides a reference while individual systems move into portable source. The v0.5.0 player still translates gameplay locally. Its [portable game code](native-port.md) decodes archives and textures and can light and refine posed fighters during play. An independent program reads the game's asset catalogs without the guest runtime.
 
 ## 0. Preserve a playable reference
 
@@ -18,10 +18,11 @@ Next, map how a confirmed character choice becomes fighter, costume and stage re
 
 ## 2. Replace one system at a time
 
-| System | Evidence in v0.4.0 | Next acceptance check |
+| System | Evidence in v0.5.0 | Next acceptance check |
 | --- | --- | --- |
 | Game data | [Portable directory and PACK views](../src/engine/catalog.h), [DF0B](../src/engine/texture.h), [LZSS](../src/engine/archive.h) and [local geometry index](../src/engine/allbin.h) | Resolve a complete scene from IDs on disc and board media. Match member boundaries, palette and texture data before drawing. |
 | Menu, settings and saves | [Launcher handoffs](../launcher/setup_game.py) preserve the title settings and local cards | Replace the menu state transfer with a typed settings model. Round-trip each card in a copy and compare after reopening in the reference. |
+| Fighter rendering | [Mesh reader](../src/engine/fighter.h) and [pose processing](../src/engine/pose.h) drive [optional GPU enhancements](fighter-detail.md) during local console fights | Read bind and animation data directly, compare transformed positions with recorded poses and draw a complete fighter without observing the guest projection unit. |
 | Fighter | [Scripted matches](../runs/online-p1.txt) and the [offline controller](../launcher/agent.json) provide repeatable inputs | Compare spawn, facing, input buffers, move transitions, collision and hit response frame by frame. Extend through round and score rules. |
 | Quest and minigames | Native textures already run in each of these programs | Compare dungeon movement, rooms, drops, inventory, persistence and each minigame's score and return path separately. |
 | Arcade | [Board services](../src/arcade/s12_glue.c) and [sound](../src/arcade/c352_quattro.c) bridge two revisions | Move credit, service, selection and game rules out of the board address space. Check both regions and two-player joins. |

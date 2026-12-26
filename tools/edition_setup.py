@@ -15,7 +15,7 @@ import psxhost
 WORLD = "ehrgeiz.zip"
 USA = "ehrgeizua.zip"
 NATIVE = {"arcade": "EG2", "arcade-us": "EG3"}
-PACK_REVISION = "4"
+PACK_REVISION = "5"
 MEDIA_LIMIT = 128 * 1024 * 1024
 
 
@@ -25,6 +25,8 @@ def add_arguments(parser):
     parser.add_argument("--clone-zip", type=Path, help="USA EG3 program archive, requires World")
     for feature in ("textures", "geometry", "sfx"):
         parser.add_argument("--no-" + feature, dest=feature, action="store_false")
+    parser.add_argument("--fighter-detail", action="store_true", help="Local fighter lighting and HD materials")
+    parser.add_argument("--smooth-fighters", action="store_true", help="Steady selected fighters and round Koji's joints")
     parser.add_argument("--music", choices=("psx", "mixed", "arcade"), default="mixed")
 
 
@@ -120,7 +122,7 @@ def ensure_packs(setup, folder, parent):
     full = kind == "combined"
     with cache.staged(root) as new:
         setup.say("Matching fighter textures...")
-        build_texpack(disc, new / "textures", parent if full else None)
+        build_texpack(disc, new / "textures", parent if full else None, detail_dir=new / "detail")
         if full:
             setup.say("Restoring shared fighters and stages...")
             build_patched_allbin(disc, parent, new / "geometry", fighter_variant="best")
@@ -147,8 +149,9 @@ def ensure_packs(setup, folder, parent):
 
 def enhanced_flags(folder, args, online=False):
     """Only the PSX fighter uses the additional banks. Paths are relative to game/ or an MCP session."""
+    from build_fighter_detail import display_flags
     root = "../packs/"
-    flags = ["--texture-pack", root + "textures"] if args.textures else []
+    flags = display_flags(Path(root), args.textures, args.fighter_detail, args.smooth_fighters, online)
     if pack_kind(folder) != "combined":
         return flags
     if args.geometry and not online:

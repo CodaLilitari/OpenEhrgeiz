@@ -24,7 +24,7 @@ For either PlayStation choice, also supply the [US disc](disc-notes.md). If you 
 
 ## Choosing enhancements
 
-In **Files and options**, switch **HD textures**, **Restored geometry** and **Voices and effects** independently. The music buttons are separate. The launcher applies these options to the PlayStation fighter (`EZ00.EXE`). Boot, the title, Brand New Quest, Battle Beach and Battle Panel use their original programs. PlayStation and Enhanced PSX share `save.mcd` and `save2.mcd`. Choose **PlayStation** to return to the original presentation without removing the packs.
+In **Files and options**, switch **HD textures**, **Restored geometry** and **Voices and effects** independently. The two [fighter options](fighter-detail.md) and the music buttons are separate. The launcher applies these options to the PlayStation fighter (`EZ00.EXE`). Boot, the title, Brand New Quest, Battle Beach and Battle Panel use their original programs. PlayStation and Enhanced PSX share `save.mcd` and `save2.mcd`. Choose **PlayStation** to return to the original presentation without removing the packs.
 
 ### Music and effects
 
@@ -36,7 +36,7 @@ The disc carries six `BGM` and two `RPG` XA files. The [audio builder](../tools/
 | **Keep PSX arrangements** (default) | `--music mixed` | Arcade replacements for 27 arcade-mix slots, disc playback for the 13 arrangements |
 | **Arcade mixes** | `--music arcade` | Arcade replacements for all 40 mapped slots |
 
-Eight other `BGM` channel positions and both `RPG` files stay out of the replacement table. **F7** changes between replacement and disc playback during a mapped fight track. The [runtime](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/runtime/audio_pack.c) tracks playback position and shares the switch between threads. An unmapped channel or a launch without replacement music gives F7 nothing to change.
+Eight other `BGM` channel positions and both `RPG` files stay out of the replacement table. **F7** changes between replacement and disc playback during a mapped fight track. The [runtime](https://github.com/CodaLilitari/psyq-recomp/blob/fcb83a3f6cc93c8d03835e9299795683ac83485f/runtime/audio_pack.c) tracks playback position and shares the switch between threads. An unmapped channel or a launch without replacement music gives F7 nothing to change.
 
 **Voices and effects** supplies 131 mapped samples from the board. The builder leaves voice banks 2, 5, 10 and 13–16 outside its replacement list. The [C352 mixer and Quattro sequencer](../src/arcade/c352_quattro.c) handle 32 voices, interpolate with a widened product and output 44.1 kHz stereo. Enhanced PSX prepares sounds locally. The System 12 program drives sound live through the [board interface](../src/arcade/s12_glue.c).
 
@@ -44,7 +44,9 @@ Eight other `BGM` channel positions and both `RPG` files stay out of the replace
 
 **F6** toggles the external textures in the GPU renderer. The [texture builder](../tools/build_arcade_texpack.py) looks up tiles by their original VRAM contents. A missing match leaves the original visible. Texture substitution and restored geometry are different mechanisms. F6 does not swap models or undo the textures built into a model.
 
-These values come from `texpack-manifest.json` on the US disc, with and without the verified parent. Five of the 235 fighter tiles were already full size. Multiple matches can share a single output image.
+**Fighter detail** adds pose lighting and switches HD textures to a second pack. F6 leaves lighting and **Smooth fighters** alone. Both options start off and stay off online.
+
+These values for the ordinary HD pack come from `texpack-manifest.json` on the US disc, with and without the verified parent. Five of the 235 fighter tiles were already full size. Multiple matches can share a single output image.
 
 | Sources | Arcade tile matches | Higher-detail PSX matches | Unmatched | 2D TIM upgrades | Unique PNGs |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -57,13 +59,13 @@ The [geometry builder](../tools/build_arcade_allbin.py) adds 42 submeshes and 2,
 
 ### What stays on PlayStation
 
-Sephiroth, Koji, Clair, Yuffie, Vincent, Zack and the additional console outfits retain their PlayStation geometry. The texture builder can still select a higher-detail **PlayStation** tile, including Koji's V2 texture. A console-only fighter can meet an arcade-enhanced opponent on a restored stage. This is the [Sephiroth versus Cloud check](screenshots/README.md#gameplay-and-movie-captures).
+Sephiroth, Koji, Clair, Yuffie, Vincent, Zack and the additional console outfits retain their PlayStation geometry. The texture builder can still select a higher-detail **PlayStation** tile, including Koji's V2 texture. Two [optional local GPU effects](fighter-detail.md) refine the displayed surfaces of 14 outfits, including the outline of Koji's elbows and knees. A console-only fighter can meet an arcade-enhanced opponent on a restored stage. This is the [Sephiroth versus Cloud check](screenshots/README.md#gameplay-and-movie-captures).
 
-For online PlayStation matches, both launchers omit restored geometry and expanded memory. Local textures and sound can differ. System 12 players must match the same board revision. [Pairing rules and checks](online.md#with-the-launcher)
+For online PlayStation matches, both launchers omit restored geometry, expanded memory and both fighter effects. Local textures and sound can differ. System 12 players must match the same board revision. [Pairing rules and checks](online.md#with-the-launcher)
 
 ## System 12 controls and program
 
-The [reader](../tools/arcade_rom.py) verifies the chips and joins the even and odd program lanes. Both one-time setup and the [source builder](../tools/build_arcade_target.py) call [psyq-recomp Preview 5](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.5/docs/system12.md) with `--target system12`. The game supplies [the load addresses and entry point](../config/arcade.json). The recompiler writes a PS-X EXE load record and MIPS text to `system12.exe`. Setup keeps this file as `arcade_main.exe` next to the compiled player. It is input to the player, even on Windows.
+The [reader](../tools/arcade_rom.py) verifies the chips and joins the even and odd program lanes. Both one-time setup and the [source builder](../tools/build_arcade_target.py) call [psyq-recomp Preview 5](https://github.com/CodaLilitari/psyq-recomp/blob/v0.1.0-preview.6/docs/system12.md) with `--target system12`. The game supplies [the load addresses and entry point](../config/arcade.json). The recompiler writes a PS-X EXE load record and MIPS text to `system12.exe`. Setup keeps this file as `arcade_main.exe` next to the compiled player. It is input to the player, even on Windows.
 
 The original [build script by Vespera](https://github.com/CodaLilitari/OpenEhrgeiz/blob/551436949f15e1e6da421e941a08aa0b47020922/tools/build_arcade_target.py#L116-L135) built that load record locally. For each arcade revision, using the new target on the combined ROM and again on the separate chips reproduced the previous load image and all 25 generated C and header files byte for byte. The complete ROM hashes distinguish EG2 from EG3 even though the executable slice is the same.
 

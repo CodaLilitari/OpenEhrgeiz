@@ -238,6 +238,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.dump_audio:
                 cmd += ["--dump-audio", args.dump_audio]
             for opt in args.option:
+                if opt.startswith(("fighter_pack=", "fighter_style=", "fighter_trace=")):
+                    if target != "ez00" or online:
+                        continue
                 if enhance or not opt.startswith("arcade_assets="):
                     cmd += ["--option", opt]
             if args.card:

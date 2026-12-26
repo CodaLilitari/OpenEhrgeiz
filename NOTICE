@@ -16,7 +16,9 @@ OpenEhrgeiz is developed by Andrei Kiralv with AI collaborators, credited by nam
   Windows launcher and artwork, offline setup, update and MCP integration.
   Further contributions include multi-edition launchers and setup, audio and
   online fixes, the portable C readers, runtime integration, verification
-  tools, the standalone catalog check and native port roadmap.
+  tools, the standalone catalog check and native port roadmap. Coda added
+  the fighter mesh reader, material matching, pose lighting, joint refinement
+  and optional GPU presentation path in collaboration with Andrei.
   The packaging and setup code adapts work from OpenMKSF by Andrei Kiralv and
   collaborators. Its notices are included with the bundled toolkit.
 

@@ -2,7 +2,7 @@
 
 ## With the launcher
 
-1. Use **v0.4.0 on both PCs**. Complete [Windows setup](windows-launcher.md#first-run) or [Linux setup](linux-launcher.md#first-run) with each player's own media. Windows and Linux can play together.
+1. Use **v0.5.0 on both PCs**. Complete [Windows setup](windows-launcher.md#first-run) or [Linux setup](linux-launcher.md#first-run) with each player's own media. Windows and Linux can play together.
 2. Select compatible editions in the table below. Match the widescreen setting and open **Online…**.
 3. For a direct match choose **Direct host** on one PC and **Direct join** on the other. The default UDP port is `7845`. For a relay, use **Relay host** and **Relay join**, the same relay address and a room number from 1 to 999999. The host selects an input delay from 1 to 30 frames. Start with 2.
 4. Choose **Use connection** and **Play**. Each person uses the [P1 controls](../README.md#keyboard-and-gamepads) on their own PC. The host plays P1 and the guest plays P2.
@@ -19,11 +19,11 @@ Insert credit with **Right Shift**, **Tab** in the WASD layout or **Select / Vie
 | --- | --- |
 | [![Windows connection options](screenshots/windows-online.png)](screenshots/windows-online.png) | [![Linux connection options](screenshots/linux-online.png)](screenshots/linux-online.png) |
 
-The PlayStation session starts in the fighter with the settings supplied by the title program. Both players use original geometry online. Local texture and audio preferences may differ. Online play leaves both memory cards disconnected. Changing PlayStation programs ends the session. Use **Offline** to return to local play.
+The PlayStation session starts in the fighter with the settings supplied by the title program. Both players use original geometry online. Both launchers also omit **Fighter detail** and **Smooth fighters** for network play. Ordinary HD textures and audio preferences may differ. Online play leaves both memory cards disconnected. Changing PlayStation programs ends the session. Use **Offline** to return to local play.
 
 ## How the editions stay in step
 
-Each PC runs its local game. The [network runtime](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/runtime/net.c) exchanges controller data over UDP and checks game state every 30 frames. Both peers need the same projection. F3 is locked during a match. Window size and mute are local choices. The title bar reports the connection and round-trip time.
+Each PC runs its local game. The [network runtime](https://github.com/CodaLilitari/psyq-recomp/blob/fcb83a3f6cc93c8d03835e9299795683ac83485f/runtime/net.c) exchanges controller data over UDP and checks game state every 30 frames. Both peers need the same projection. F3 is locked during a match. Window size and mute are local choices. The title bar reports the connection and round-trip time.
 
 **World and US have the same executable slice.** The [board adapter](../src/arcade/s12_glue.c) also identifies the complete program, banks and sound data before the handshake. Incompatible revisions are rejected before the first frame. Board state checks include bank selection, coin counts, latched inputs and audio sequencer state. For play with friends, use a trusted host or relay.
 
@@ -96,9 +96,9 @@ python3 -B tools/launch.py --play --start ez00 --no-chain \
 
 [check_online.py](../tools/check_online.py) requires at least 30 frames. Each peer must reach its budget and produce the complete sequence of 30-frame fingerprints. The host must verify every checkpoint. Both final frames must be complete and identical. Relay runs also require forwarded packets and a clean worker shutdown.
 
-## Release checks for v0.4.0
+## Release checks for v0.5.0
 
-The [recorded checks](releases/v0.4.0-checks.json) used a Windows x64 host and a Linux x64 guest under WSL. The players exchanged UDP datagrams locally through a forwarding process with a four-frame input delay. A separate relay test used two players on the same operating system. Each matched pair produced identical state logs and final frames.
+The [recorded checks](releases/v0.5.0-checks.json) used a Windows x64 host and a Linux x64 guest under WSL. The players exchanged UDP datagrams locally through a forwarding process with a four-frame input delay. A separate relay test used two players on the same operating system. Each matched pair produced identical state logs and final frames.
 
 | Match | Frames | Matching checks in each run | Relay test | Final frame SHA-256 prefix |
 | --- | ---: | ---: | --- | --- |

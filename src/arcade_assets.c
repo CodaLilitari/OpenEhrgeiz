@@ -54,7 +54,7 @@ static void write_guest_u32(uint32_t addr, uint32_t val) {
  * patching its ALLBIN TOC or registering the ALLBIN sector range. Other executables in a
  * multi-EXE chain (SLUS_008.09, TOP00, RPG00, BATFLG00, BATPNL00) accept --option cleanly
  * and remain 100% untouched. */
-static int is_us_ez00_loaded(void) {
+int is_us_ez00_loaded(void) {
     uint32_t e0_w0 = read_guest_u32(EZ00_TOC_RAM_ADDR + 0u * 8u);
     uint32_t e0_w1 = read_guest_u32(EZ00_TOC_RAM_ADDR + 0u * 8u + 4u);
     uint32_t e1_w0 = read_guest_u32(EZ00_TOC_RAM_ADDR + 1u * 8u);

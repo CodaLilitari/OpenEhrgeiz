@@ -71,7 +71,7 @@ namespace DiscLauncher {
         public bool Check, Smoke, Verify, Prepare, Setup, Play, RelayHost, Help;
         public string Disc, Mode, Layout, Host, Join, Relay, Room, Delay, Preview, State = "setup";
         public string Edition, Archive, Clone, Music;
-        public bool NoTextures, NoGeometry, NoSfx;
+        public bool NoTextures, NoGeometry, NoSfx, FighterDetail, SmoothFighters;
         public float Scale = 1;
         public bool Quiet { get { return Check || Smoke || Verify || Prepare || Play || Help; } }
         public static Options Parse(string[] args) {
@@ -82,6 +82,8 @@ namespace DiscLauncher {
                     case "--no-textures": o.NoTextures=true; continue;
                     case "--no-geometry": o.NoGeometry=true; continue;
                     case "--no-sfx": o.NoSfx=true; continue;
+                    case "--fighter-detail": o.FighterDetail=true; continue;
+                    case "--smooth-fighters": o.SmoothFighters=true; continue;
                     case "--setup": o.Setup = true; continue;
                     case "--setup-only": o.Prepare = true; continue;
                     case "--check-updates": o.Check = true; continue;
@@ -195,6 +197,8 @@ namespace DiscLauncher {
             if (o.NoTextures) args += " --no-textures";
             if (o.NoGeometry) args += " --no-geometry";
             if (o.NoSfx) args += " --no-sfx";
+            if (o.FighterDetail) args += " --fighter-detail";
+            if (o.SmoothFighters) args += " --smooth-fighters";
             if (o.Mode != null) args += " --mode " + o.Mode;
             if (o.Layout != null) args += " --kb-layout " + o.Layout;
             if (o.Host != null) args += " --host " + o.Host;
@@ -271,6 +275,7 @@ namespace DiscLauncher {
                     Console.WriteLine("  --edition psx|enhanced|arcade|arcade-us   Choose a game");
                     Console.WriteLine("  --arcade-zip PATH [--clone-zip PATH]      World parent and optional US archive");
                     Console.WriteLine("  --music psx|mixed|arcade [--no-textures] [--no-geometry] [--no-sfx]");
+                    Console.WriteLine("  --edition enhanced [--fighter-detail] [--smooth-fighters]   Local GPU effects");
                     Console.WriteLine("  --check-updates              Check for a release without installing");
                     Console.WriteLine("  --verify-reference           Check against the reference movie");
                     Console.WriteLine("  --smoke-test                 Verify the local player");
@@ -647,7 +652,7 @@ namespace DiscLauncher {
         MenuButton browse, start, close, controls, apply;
         readonly Panel media=new Panel();
         readonly MenuButton[] editions=new MenuButton[4], mixes=new MenuButton[3];
-        readonly UpdateCheckBox[] effects=new UpdateCheckBox[3];
+        readonly UpdateCheckBox[] effects=new UpdateCheckBox[5];
         readonly Label[] fileLabels=new Label[3];
         readonly MenuButton[] fileButtons=new MenuButton[3];
         TextBox[] fields;
@@ -760,6 +765,9 @@ namespace DiscLauncher {
                             o.Edition=saved[3];
                             if (o.Music==null) o.Music=saved[4];
                             o.NoTextures|=saved[5]=="0"; o.NoGeometry|=saved[6]=="0"; o.NoSfx|=saved[7]=="0";
+                            if (saved.Length>=10) {
+                                o.FighterDetail|=saved[8]=="1"; o.SmoothFighters|=saved[9]=="1";
+                            }
                         }
                         automatic.Checked=saved.Length>=3 && saved[2]=="check-updates";
                         if (o.Mode==null && Array.IndexOf(Game.Modes,saved[0])>=0) o.Mode=saved[0];
@@ -789,7 +797,7 @@ namespace DiscLauncher {
             if (preview) {
                 if (o.State=="online") { SetRole(2); address.Text="relay.example:7847"; ShowPage(network); }
                 else if (o.State=="controls") ShowPage(help);
-                else if (o.State=="update") Offer("v0.4.1");
+                else if (o.State=="update") Offer("v9.9.9");
                 else if (Array.IndexOf(Game.Editions,o.State)>=0) OpenMedia();
                 else if (o.State=="working") { SetBusy(true); Report("Compiling player (42 of 75)...",false); }
                 else if (o.State!="setup" && o.State!="ready") throw new ArgumentException("Invalid preview state.");
@@ -854,6 +862,8 @@ namespace DiscLauncher {
             o.Layout=wasd ? "wasd" : "classic";
             o.Edition=Game.Editions[edition]; o.Music=Game.Mixes[music];
             o.NoTextures=!effects[0].Checked; o.NoGeometry=!effects[1].Checked; o.NoSfx=!effects[2].Checked;
+            o.FighterDetail=edition==1 && effects[3].Checked;
+            o.SmoothFighters=edition==1 && effects[4].Checked;
             return o;
         }
         bool SaveSettings() {
@@ -864,7 +874,8 @@ namespace DiscLauncher {
                                                    automatic.Checked ? "check-updates" : "offline",
                                                    Game.Editions[edition],Game.Mixes[music],
                                                    effects[0].Checked?"1":"0", effects[1].Checked?"1":"0",
-                                                   effects[2].Checked?"1":"0"});
+                                                   effects[2].Checked?"1":"0", effects[3].Checked?"1":"0",
+                                                   effects[4].Checked?"1":"0"});
                 return true;
             } catch (IOException) {} catch (UnauthorizedAccessException) {}
             return false;
@@ -1094,13 +1105,23 @@ namespace DiscLauncher {
                 fileButtons[i].AccessibleName="Browse for "+FileDescription(i);
             }
             disc=fields[0];
-            for (int i=0;i<3;i++) {
-                effects[i]=new UpdateCheckBox { Text=new[]{"HD textures","Restored geometry","Voices and effects"}[i],
-                    Checked=!new[]{o.NoTextures,o.NoGeometry,o.NoSfx}[i], Font=FontAt(16,false), ForeColor=Game.Text,Cursor=Cursors.Hand };
-                Place(media,effects[i],40+i*258,179,251,34);
+            string[] labels={"HD textures","Restored geometry","Voices and effects","Fighter detail","Smooth fighters"};
+            string[] help={
+                "Use replacement textures built from your files. F6 switches textures during play.",
+                "Use shared fighters and stages from the World archive in local play.",
+                "Use voices and sound effects from the World archive.",
+                "Light selected outfits in local play. Enable HD textures for the matching materials.",
+                "Steady selected fighters and round Koji's elbows and knees in local play."};
+            bool[] selected={!o.NoTextures,!o.NoGeometry,!o.NoSfx,o.FighterDetail,o.SmoothFighters};
+            for (int i=0;i<effects.Length;i++) {
+                effects[i]=new UpdateCheckBox { Text=labels[i], Checked=selected[i],
+                    Font=FontAt(16,false), ForeColor=Game.Text,Cursor=Cursors.Hand };
+                Place(media,effects[i],40+i%3*258,175+i/3*34,251,34);
+                effects[i].AccessibleDescription=help[i];
+                tips.SetToolTip(effects[i],help[i]);
             }
-            optionLabel=Caption(media,"",40,217,773,28,14,Game.Accent,true);
-            Row(mixes,media,244,new[]{"PSX soundtrack","Keep PSX arrangements","Arcade mixes"},delegate(int i) {
+            optionLabel=Caption(media,"",40,213,773,28,14,Game.Accent,true);
+            Row(mixes,media,248,new[]{"PSX soundtrack","Keep PSX arrangements","Arcade mixes"},delegate(int i) {
                 music=i; Mark(mixes,i);
             });
             Mark(mixes,music);
@@ -1134,7 +1155,9 @@ namespace DiscLauncher {
             foreach (var x in effects) x.Visible=edition==1;
             foreach (var x in mixes) x.Visible=edition==1;
             media.Controls["apply-effects"].Visible=edition==1;
-            optionLabel.Text=edition==1 ? "MUSIC    /    F7 switches to the disc during a fight" : Native ?
+            optionLabel.Left=S(edition==1 ? 556 : 40);
+            optionLabel.Width=S(edition==1 ? 252 : 773);
+            optionLabel.Text=edition==1 ? "F7    /    Disc music in battle" : Native ?
                 "INSERT COIN    /    Select on a gamepad, Right Shift on Classic or Tab on WASD." :
                 "DISC FORMAT    /    Single-track Mode 2, 2352 bytes per sector. Keep the BIN beside the CUE.";
             finish.Text=installed ? "Apply and &play" : "Set up and &play";

@@ -9,7 +9,7 @@ import build_play  # noqa: E402
 TITLE = "OpenEhrgeiz"
 HELPERS = [("c352_render", "arcade/c352_quattro.c", "C352_STANDALONE_MAIN")]
 EXTRAS = ["tools/edition_setup.py", "runs/arcade-fight-1p.txt", "tools/arcade_cache.py", "data/arcade-eg2.json", "tools/arcade_rom.py", "tools/build_arcade_target.py",
-          "tools/build_arcade_texpack.py", "tools/build_arcade_allbin.py", "tools/build_arcade_audio.py",
+          "tools/build_arcade_texpack.py", "tools/build_fighter_detail.py", "tools/build_arcade_allbin.py", "tools/build_arcade_audio.py",
           "data/overlays-ez00-us.tsv", "tools/launch.py", "runs/ez00-arcade.txt",
           "runs/minigame-start.txt", "runs/rpg00-dungeon.txt", "runs/top00-menu.txt"]
 

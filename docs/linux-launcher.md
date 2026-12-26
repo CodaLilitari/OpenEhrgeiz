@@ -1,6 +1,6 @@
 # OpenEhrgeiz for Linux
 
-**[Download OpenEhrgeiz-US-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.4.0/OpenEhrgeiz-US-linux-x64.tar.gz)** · [Release v0.4.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.4.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.4.0/SHA256SUMS.txt) · [Launcher screens](screenshots/README.md#linux-launcher)
+**[Download OpenEhrgeiz-US-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/OpenEhrgeiz-US-linux-x64.tar.gz)** · [Release v0.5.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.5.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.5.0/SHA256SUMS.txt) · [Launcher screens](screenshots/README.md#linux-launcher)
 
 Use x86-64 Linux with glibc 2.35 or newer and your own media. The package includes Python, a compiler and SDL3. Setup and local play work offline. GitHub tests the package on Ubuntu, Debian, Fedora, Arch Linux and openSUSE. A physical Steam Deck remains untested.
 
@@ -31,6 +31,7 @@ Use x86-64 Linux with glibc 2.35 or newer and your own media. The package includ
 
 - **[PlayStation](screenshots/linux-psx.png)** uses the [US SLUS-00809 CUE or raw BIN](windows-launcher.md#disc-requirements). Unpack a compressed disc backup first.
 - **Enhanced PSX** uses that same disc and shares the same memory cards. For arcade geometry and audio, add `ehrgeiz.zip`. With the disc alone, texture upgrades come from the PlayStation files. [Music, voices, textures and geometry](arcade-assets.md)
+  - In **Files and options**, **Fighter detail** adds pose lighting and materials with **HD textures**. **Smooth fighters** steadies edges and rounds Koji’s elbows and knees. These [local GPU options](fighter-detail.md) start off, work with the disc alone and apply only to selected outfits. Choose **Apply options** to save them.
 - **[Arcade · World](screenshots/linux-arcade.png)** needs `ehrgeiz.zip`. **Arcade · US** uses that plus `ehrgeizua.zip`. Keep the archives zipped. Neither arcade edition needs a disc. Press Right Shift, Tab on WASD, or Select / View to insert credit, then Enter or Start.
 
 Allow several GB of free space for all editions and temporary files. On the tested Linux installation, the PlayStation directory used about 697 MiB, the full enhancement packs 373 MiB and each arcade player with board files about 55 MiB. A rebuild can temporarily keep both versions.
@@ -51,7 +52,7 @@ The [local files](windows-launcher.md#saves-and-recovery) live under `~/.local/s
 
 ## Updates
 
-For a manual upgrade, extract v0.4.0 beside your old folder. Open it under the same Linux account and let it rebuild from the installed disc. The launcher reads the previous controls and update preference.
+For a manual upgrade, extract v0.5.0 beside your old folder. Open it under the same Linux account and let it rebuild from the installed disc. The launcher reads the previous controls and update preference.
 
 **Check now** checks GitHub. **Auto update checks** starts off. Enable it for daily checks. Before downloading an update the launcher asks for approval. It checks the package and opens the new copy in a separate folder beside the old one. [Details](windows-launcher.md#optional-updates)
 
@@ -73,7 +74,7 @@ Run these examples individually inside the extracted `OpenEhrgeiz` directory. Th
 ./OpenEhrgeiz --edition arcade-us --setup-only --arcade-zip ~/Arcade/ehrgeiz.zip --clone-zip ~/Arcade/ehrgeizua.zip
 ./OpenEhrgeiz --edition arcade-us --smoke-test
 ./OpenEhrgeiz --verify-reference
-./OpenEhrgeiz --edition enhanced --play --music mixed --mode mixed --kb-layout classic
+./OpenEhrgeiz --edition enhanced --play --music mixed --mode mixed --kb-layout classic --fighter-detail --smooth-fighters
 ```
 
 Only the play example opens a game window. `./OpenEhrgeiz --help` lists the options. Both platforms use the same [options and exit codes](windows-launcher.md#command-line-and-verification).
@@ -86,7 +87,7 @@ For [local MCP control](windows-launcher.md#local-mcp-control), print the entry 
 
 ## Building the package
 
-GitHub builds the [Linux package](../.github/workflows/packages.yml) on Ubuntu 22.04. To do that locally, use a checkout with its submodule and install Python 3, GCC and the packages listed in [build_sdl3.sh](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/tools/linux/build_sdl3.sh).
+GitHub builds the [Linux package](../.github/workflows/packages.yml) on Ubuntu 22.04. To do that locally, use a checkout with its submodule and install Python 3, GCC and the packages listed in [build_sdl3.sh](https://github.com/CodaLilitari/psyq-recomp/blob/fcb83a3f6cc93c8d03835e9299795683ac83485f/tools/linux/build_sdl3.sh).
 
 ```sh
 python3 -B psyq-recomp/tools/get_build_tools.py linux ../downloads
@@ -94,4 +95,4 @@ bash psyq-recomp/tools/linux/build_sdl3.sh ../downloads/SDL3-3.4.22.tar.gz ../sd
 python3 -B tools/package_linux.py --downloads ../downloads --sdl ../sdl3 --out ../OpenEhrgeiz-linux
 ```
 
-[Package contents](https://github.com/CodaLilitari/psyq-recomp/blob/8d109fd6f3a9f8d20a5cb1e819c6688c15d905a5/docs/packaging.md) · [How releases are made](releasing.md)
+[Package contents](https://github.com/CodaLilitari/psyq-recomp/blob/fcb83a3f6cc93c8d03835e9299795683ac83485f/docs/packaging.md) · [How releases are made](releasing.md)

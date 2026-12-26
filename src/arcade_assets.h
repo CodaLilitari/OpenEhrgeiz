@@ -16,6 +16,7 @@
 #include "runtime.h"
 
 void ez_arcade_assets_init(psx_cpu *c);
+int is_us_ez00_loaded(void);
 int ez_arcade_assets_active(void);
 uint32_t ez_arcade_assets_vram_y_limit(void);
 void ez_arcade_assets_note_2mb_upload(void);

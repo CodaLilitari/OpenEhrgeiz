@@ -4,7 +4,7 @@
 Runs all three local offline asset builders from the user's own read-only Ehrgeiz
 Arcade ROM (`ehrgeiz.zip`, optional `ehrgeizua.zip`) and US PSX disc (`SLUS-00809`):
 
-  1. `tools/build_arcade_texpack.py` -> `<out>/texpack/`     (HD PNG texture pack)
+  1. `tools/build_arcade_texpack.py` -> `<out>/texpack/` and `<out>/detail/` (HD and fighter options)
   2. `tools/build_arcade_audio.py`   -> `<out>/audio-pack/`  (C352/Quattro BGM + SFX WAVs)
   3. `tools/build_arcade_allbin.py`  -> `<out>/allbin/`      (Restored stages + 2MB VRAM fighters)
 
@@ -67,6 +67,7 @@ def build_stage_commands(
             sys.executable, "-B", str(ROOT / "tools" / "build_arcade_texpack.py"),
             "--psx-disc", str(disc_bin),
             "--out", str(tex_out),
+            "--fighter-detail-dir", str(out_dir / "detail"),
         ]
         if arcade_zip is not None:
             cmd += ["--arcade-zip", str(arcade_zip)]
@@ -118,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bin", "--disc", dest="disc_bin", type=Path, required=True,
                         help="Path to US SLUS-00809 .bin or .cue disc image (read-only)")
     parser.add_argument("--out", type=Path, required=True,
-                        help="External output directory (creates texpack/, audio-pack/, allbin/)")
+                        help="External output directory (creates texpack/, detail/, audio-pack/, allbin/)")
     parser.add_argument("--bgm-mode", choices=("all", "arcade-only", "none"), default="arcade-only",
                         help="Arcade BGM replacement mode for build_arcade_audio.py (default: arcade-only, retain PSX arrangements)")
     parser.add_argument("--no-sfx", action="store_true",
