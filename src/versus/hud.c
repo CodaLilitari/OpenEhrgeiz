@@ -155,12 +155,13 @@ static void controls(surface p, int wasd) {
         {"LOW","Z","N","SOUTH"},
         {"CROUCH","3 / E","9 / P","RT / RB"},
         {"JUMP","1 / Q","7 / Y","LT / LB"},
+        {"GRAB","F","H / KP4","EAST"},
         {"PAUSE","ESC","ESC","START"}
     };
     int xs[]={275,455,615,827};
     for (unsigned i=0; i<sizeof rows/sizeof rows[0]; ++i) {
-        int y=209+39*i;
-        static const char *alt[]={"P1 WASD","WASD","C / V","E / SPACE","R / CTRL","Q / SHIFT","ESC"};
+        int y=202+34*i;
+        static const char *alt[]={"P1 WASD","WASD","C / V","E / SPACE","R / CTRL","Q / SHIFT","F","ESC"};
         for (unsigned j=0; j<4; ++j)
             glyph(p,xs[j],y,2,wasd && j==1 ? alt[i] : rows[i][j],!i ? gold : j ? cream : steel,0);
         line(p,272,y+26,736,0xff344154);

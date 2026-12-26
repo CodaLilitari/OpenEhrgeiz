@@ -42,6 +42,7 @@ static unsigned key_mask(SDL_Scancode key, int wasd, unsigned *player) {
         case SDL_SCANCODE_E: return wasd ? EHR_LOW : EHR_GUARD;
         case SDL_SCANCODE_R: case SDL_SCANCODE_3: case SDL_SCANCODE_LCTRL: return EHR_GUARD;
         case SDL_SCANCODE_Q: case SDL_SCANCODE_1: case SDL_SCANCODE_LSHIFT: return EHR_LEAP;
+        case SDL_SCANCODE_F: return EHR_THROW_INPUT;
         default: break;
     }
     *player=1;
@@ -54,6 +55,7 @@ static unsigned key_mask(SDL_Scancode key, int wasd, unsigned *player) {
         case SDL_SCANCODE_N: case SDL_SCANCODE_KP_2: return EHR_LOW;
         case SDL_SCANCODE_P: case SDL_SCANCODE_9: case SDL_SCANCODE_KP_3: return EHR_GUARD;
         case SDL_SCANCODE_Y: case SDL_SCANCODE_7: case SDL_SCANCODE_KP_5: return EHR_LEAP;
+        case SDL_SCANCODE_H: case SDL_SCANCODE_KP_4: return EHR_THROW_INPUT;
         default: return 0;
     }
 }
@@ -68,6 +70,7 @@ static unsigned pad_mask(SDL_GamepadButton b) {
         case SDL_GAMEPAD_BUTTON_SOUTH: return EHR_LOW;
         case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return EHR_GUARD;
         case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return EHR_LEAP;
+        case SDL_GAMEPAD_BUTTON_EAST: return EHR_THROW_INPUT;
         default: return 0;
     }
 }

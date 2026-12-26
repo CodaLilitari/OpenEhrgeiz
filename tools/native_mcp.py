@@ -42,7 +42,8 @@ def tools():
     tool["state"]["description"] = "Read the paused match, actions, inputs, health and head/torso angles."
     step = tool["step"]
     step["description"] = ("Hold buttons for 60 Hz ticks or submit a sequence. Omitted buttons release. "
-                           "Triangle/square high, cross low, r2 guard, l2 jump. Stops at match result.")
+                           "Triangle/square high, cross low, r2 guard, l2 jump. "
+                           "Press r2 + triangle + cross together to grab. Stops at match result.")
     props = step["inputSchema"]["properties"]
     for group in (props, props["sequence"]["items"]["properties"]):
         for key in ("p1", "p2"):

@@ -106,6 +106,7 @@ int ehr_blend_begin(const ehr_targets *from, const ehr_targets *to, unsigned dur
         ehr_vec d = {step(a.x - b.x - x, duration), step(a.y - b.y, duration),
                      step(a.z - b.z - z, duration)};
         out->step[i] = d;
+        out->point_time[i] = (unsigned char)duration;
         out->initial[i] = (ehr_vec){a.x - d.x, a.y - d.y, a.z - d.z};
     }
     out->rotation[0] = out->rotation[1] = out->rotation[2] = 0;
@@ -129,8 +130,10 @@ void ehr_transition_apply(const ehr_transition *change, unsigned tick, ehr_targe
         tick >= change->duration - 1) return;
     int factor = (int)(change->duration - 1 - tick);
     for (unsigned i = 0; i < 6; ++i) {
+        if (tick+1 >= change->point_time[i]) continue;
+        int left = (int)(change->point_time[i]-1-tick);
         ehr_vec p = targets->point[i], d = change->step[i];
-        targets->point[i] = tick ? (ehr_vec){p.x + factor*d.x, p.y + factor*d.y, p.z + factor*d.z}
+        targets->point[i] = tick ? (ehr_vec){p.x + left*d.x, p.y + left*d.y, p.z + left*d.z}
                                  : change->initial[i];
     }
     for (unsigned i = 0; i < EHR_ROTATIONS; ++i)

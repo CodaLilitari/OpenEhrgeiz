@@ -505,6 +505,7 @@ int ehr_rig_track(const ehr_rig *rig, const ehr_targets *targets, const ehr_acto
     axes spine = aim(euler(base, rot + 3*6), sub(points[3], points[0]), NULL);
     ehr_tracking twist = tracking(actor->twist);
     axes torso = swivel(spine, twist);
+    out->torso = (joint){spine,pelvis};
     /* Long bones advance along the local X axis, including on bodies whose
      * bind dimensions contain small nonzero Y or Z components. */
     vec neck = add(pelvis, rotate(torso, (vec){b[11].x, 0, 0}));
@@ -563,6 +564,92 @@ int ehr_rig_track(const ehr_rig *rig, const ehr_targets *targets, const ehr_acto
         bone[62].origin = (vec){(int)ehr_down(m.x,1),(int)ehr_down(m.y,1),(int)ehr_down(m.z,1)};
     }
     return 1;
+}
+
+static int quarter_step(int from, int to, int time) {
+    return from + time*(int)ehr_down(to-from,2);
+}
+
+/* The hand has to meet a world point on the actual costumed bodies.
+ * Include the palm for the reach calculation, then place the wrist at
+ * the end of the forearm. US EZ00 0x8004590c and 0x800488b0. */
+static void grasp(const ehr_rig *rig, const ehr_targets *q, ehr_skeleton *pose, unsigned side,
+                  vec target, int lead, int entering, int leaving) {
+    const vec *b = rig->bind;
+    const int16_t *arm = q->rotation + 3*(8+3*side);
+    unsigned j = 12 + 4*side, id = 34 + 6*side;
+    joint *bone = pose->bone;
+    axes collar = euler(pose->torso.axes,arm);
+    vec shoulder = add(add(pose->torso.origin, rotate(pose->torso.axes,b[j])),
+                       rotate(collar,(vec){b[j+1].x,0,0}));
+    vec pivot = shoulder;
+    if (leaving) {
+        vec common = add(add(q->point[0],rotate(pose->torso.axes,rig->standard[j])),
+                         rotate(collar,rig->standard[j+1]));
+        pivot = (vec){quarter_step(shoulder.x,common.x,leaving),
+                      quarter_step(shoulder.y,common.y,leaving),
+                      quarter_step(shoulder.z,common.z,leaving)};
+    }
+    vec v = sub(target,pivot);
+    if (square(v.x)+square(v.y)+square(v.z) <= 30000) return;
+    int upper = b[j+2].x, lower = b[j+3].x + b[34].x;
+    int16_t angles[3];
+    for (unsigned i = 0; i < 3; ++i)
+        angles[i] = lead ? arm[3+i] : entering == 4 ? 0 : ehr_s16(quarter_step(arm[3+i],0,entering));
+    if (!lead) {
+        int u = rig->standard[j+2].x, l = rig->standard[j+3].x;
+        upper = leaving ? quarter_step(upper,u,leaving) : entering < 4 ? quarter_step(u,upper,entering) : upper;
+        lower = leaving ? quarter_step(lower,l,leaving) : entering < 4 ? quarter_step(l,lower,entering) : lower;
+    }
+    axes a, f;
+    limb(euler(collar,angles),v,upper,lower,1,&a,&f);
+    vec elbow = add(shoulder,rotate(a,b[j+2]));
+    bone[id] = (joint){a,shoulder};
+    bone[id+2] = (joint){f,elbow};
+    bone[id+4] = (joint){euler(f,arm+6),add(elbow,rotate(f,b[j+3]))};
+    bone[id+1] = seam(bone[id],bone[id+2],4000,16);
+    if (rig->used[id-1]) bone[id-1] = seam((joint){0},bone[id],0,0);
+}
+
+void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *actor,
+                    const ehr_rig *other, const ehr_skeleton *opponent, int lead,
+                    unsigned tick, int releasing, ehr_grip *grip, ehr_skeleton *pose) {
+    if (lead) {
+        if (tick < 3 || releasing) return;
+        pose->torso.axes = swivel(pose->torso.axes,tracking(actor->twist));
+        vec offset = other->bind[32];
+        joint torso = opponent->torso;
+        vec right = add(torso.origin,rotate(torso.axes,offset));
+        offset.z = 153;
+        vec left = add(torso.origin,rotate(torso.axes,offset));
+        vec delta = sub(right,pose->bone[44].origin);
+        delta.y = 0;
+        for (unsigned i = 0; i < EHR_BONES; ++i)
+            pose->bone[i].origin = add(pose->bone[i].origin,delta);
+        pose->torso.origin = add(pose->torso.origin,delta);
+        grasp(rig,q,pose,0,left,1,0,0);
+        grasp(rig,q,pose,1,right,1,0,0);
+        return;
+    }
+    int time = tick < 3 ? (int)tick+1 : 4;
+    vec t;
+    if (releasing) {
+        if (time == 4) return;
+        t = q->point[5];
+    } else {
+        joint arm = opponent->bone[34];
+        int reach = (282 - (int)rig->height)*4;
+        if (reach > other->bind[14].x) reach = other->bind[14].x;
+        t = reach > 0 ? add(arm.origin,rotate(arm.axes,(vec){reach,0,0})) : arm.origin;
+        t.x += q12(-102*ehr_sine(actor->yaw+1024));
+        t.z -= q12(-102*ehr_sine(actor->yaw));
+        grip->contact = t;
+    }
+    if (time < 4) {
+        vec s = releasing ? grip->contact : grip->start;
+        t = (vec){quarter_step(s.x,t.x,time),quarter_step(s.y,t.y,time),quarter_step(s.z,t.z,time)};
+    }
+    grasp(rig,q,pose,1,t,0,releasing ? 4 : time,releasing ? time : 0);
 }
 
 /* Put the targets beyond full extension along the principal axes. The

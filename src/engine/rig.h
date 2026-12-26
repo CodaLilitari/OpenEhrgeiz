@@ -40,7 +40,17 @@ typedef struct ehr_targets {
 
 typedef struct ehr_skeleton {
     ehr_joint bone[EHR_BONES]; /* command -3 indices, in world space */
+    ehr_joint torso; /* before the costume's upper-body rotations */
 } ehr_skeleton;
+
+typedef struct ehr_grip {
+    ehr_vec start, contact;
+} ehr_grip;
+
+/* Resolve a two-person clinch after solving the authored positions. */
+void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,
+                    const ehr_rig *other, const ehr_skeleton *opponent, int lead,
+                    unsigned tick, int releasing, ehr_grip *grip, ehr_skeleton *pose);
 
 typedef struct ehr_tracking {
     int16_t cosine, sine;

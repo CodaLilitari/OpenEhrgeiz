@@ -12,12 +12,13 @@
 enum {
     EHR_LEFT = 1, EHR_RIGHT = 2, EHR_UP = 4, EHR_DOWN = 8,
     EHR_HIGH = 16, EHR_LOW = 32, EHR_GUARD = 64, EHR_LEAP = 128,
+    EHR_THROW_INPUT = EHR_GUARD | EHR_HIGH | EHR_LOW,
     EHR_POWER = 256, EHR_TICKS_PER_SECOND = 60, EHR_LIFE = 184
 };
 typedef enum ehr_state {
     EHR_STANDING, EHR_RUNNING, EHR_BRAKING, EHR_STRIKING, EHR_BLOCKING,
     EHR_DEFLECTING, EHR_REELING, EHR_RECOVERING, EHR_JUMPING,
-    EHR_FALLING, EHR_TURNING, EHR_RECOILING
+    EHR_FALLING, EHR_TURNING, EHR_RECOILING, EHR_GRAPPLING, EHR_PRONE, EHR_GETTING_UP
 } ehr_state;
 
 typedef enum ehr_event {
@@ -28,7 +29,7 @@ typedef struct ehr_combatant {
     const ehr_costume *costume;
     ehr_actions actions;
     ehr_action action;
-    ehr_sample idle;
+    ehr_sample idle, floor[2];
     ehr_actor actor;
     ehr_tracking tracking;
     ehr_targets targets;
@@ -46,6 +47,13 @@ typedef struct ehr_combatant {
     ehr_state state, response;
 } ehr_combatant;
 
+typedef struct ehr_grapple {
+    ehr_pairing attack, victim;
+    ehr_grip hands;
+    unsigned lead, next;
+    int yaw, lift, release_grip;
+} ehr_grapple;
+
 typedef struct ehr_duel {
     const ehr_motion_tables *tables;
     ehr_actions common;
@@ -53,6 +61,7 @@ typedef struct ehr_duel {
     ehr_contact_table volumes;
     ehr_collision collision;
     ehr_combatant player[2];
+    ehr_grapple grapple;
     ehr_focus framing;
     unsigned clock, elapsed, finish, phase;
     int stance_distance;

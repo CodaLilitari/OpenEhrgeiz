@@ -16,16 +16,21 @@ unsigned ehr_action_slot(const ehr_actions *bank, unsigned index) {
     return ehr_u16(bank->slots.data + index*2);
 }
 
-/* Read the command prefix of a normal attack or its recoil. A timing
- * or mask payload can look like a button link when read a word at a time.
- * Leave unsupported commands and the following effects stream alone. */
+/* Read one complete option. A timing or mask payload can look like
+ * a button link or damage event when read a word at a time. Stop at
+ * unknown commands rather than interpreting their operands as opcodes. */
 static const uint8_t *next_option(ehr_bytes data, size_t *pos) {
     if (!data.data || *pos > data.length || data.length - *pos < 4) return NULL;
     const uint8_t *c = data.data + *pos;
     size_t length;
     switch (c[0]) {
-    case 7: case 0x14: case 0x27: case 0x28: case 0xa9: length = 4; break;
-    case 9: case 0x0b: case 0x25: case 0x89: case 0x90: length = 8; break;
+    case 2: case 3: case 7: case 0x0a: case 0x0e: case 0x14:
+    case 0x27: case 0x28: case 0x39: case 0x3c:
+    case 0x88: case 0x8b: case 0x9c: case 0xa2: case 0xa3: case 0xa5:
+    case 0xa6: case 0xa9: case 0xac: case 0xc1: case 0xc2: case 0xc3:
+    case 0xc4: case 0xc7: case 0xd0: length = 4; break;
+    case 9: case 0x0b: case 0x0d: case 0x1c: case 0x25: case 0x37:
+    case 0x80: case 0x89: case 0x90: case 0x99: case 0xbc: length = 8; break;
     case 0xa0: length = 12; break;
     case 0x20: length = 20; break;
     default: return NULL;
@@ -36,7 +41,8 @@ static const uint8_t *next_option(ehr_bytes data, size_t *pos) {
 }
 
 unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button) {
-    if (!action || (!action->damage && !action->release)) return 0;
+    if (!action || !action->commands.data || action->commands.length < 4 ||
+        (!action->damage && !action->release)) return 0;
     size_t pos = action->damage ? 16 : 4;
     const uint8_t *c;
     while ((c = next_option(action->commands,&pos)))
@@ -58,6 +64,72 @@ unsigned ehr_action_ignore(const ehr_action *action, unsigned time) {
             if (c[1] & (1u << k)) ignore |= 15u << (4+4*k);
     }
     return ignore;
+}
+
+/* US EZ00. The command at the start of a coupled motion can be
+ * preceded by a state header or by a link to the next phase. */
+int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
+    if (!a || !out || !a->commands.data || a->commands.length < 4) return 0;
+    *out = (ehr_pairing){0};
+    const uint8_t *c = a->commands.data;
+    size_t size = a->commands.length;
+    if (a->kind == 14 || a->kind == 15) out->floor = EHR_FLOOR;
+    if (!lead) out->turn = 2048;
+    if ((c[0]&0x60) == 0x60) {
+        if (size < 12) return 0;
+        if (c[1]&0x40) out->floor = EHR_FLOOR + (c[3]>>7);
+        c += 8;
+        size -= 8;
+    }
+    if (c[0] == 2 && ehr_u16(c+2) == 0xffff) {
+        if (!lead) return 1;
+        if (size < 12) return 0;
+        c += 4;
+        size -= 4;
+    }
+    if (lead) {
+        if (c[0] != 5 || size < 8) return 0;
+        out->damage = c[1];
+        out->partner = ehr_u16(c+2);
+        if (!out->partner) return 0;
+        c += 8;
+        size -= 8;
+    } else {
+        if (c[0] != 6) return 0;
+        out->hit = ehr_u16(c+2);
+        c += 4;
+        size -= 4;
+    }
+    while (size >= 4) {
+        size_t len = 4;
+        if (c[0] == 2) out->next = ehr_u16(c+2);
+        else if (c[0] == 3) out->turn += ehr_s16(ehr_u16(c+2));
+        else if (c[0] == 0x0a) out->turn = ehr_s16(ehr_u16(c+2));
+        else if (c[0] == 9 && size >= 8) {
+            if (c[1] == 0x1a && c[4] && c[5] >= c[4]) {
+                out->branch = ehr_u16(c+2);
+                out->branch_tick = c[4];
+            }
+            len = 8;
+        } else if (c[0] == 0x0d && size >= 8) len = 8;
+        else if (c[0] != 0x0e && c[0] != 0x14 && c[0] != 0x27 && c[0] != 0x28) break;
+        c += len;
+        size -= len;
+    }
+    return 1;
+}
+
+unsigned ehr_action_damage(const ehr_action *action, unsigned tick) {
+    if (!action || !action->commands.data || action->commands.length < 4) return 0;
+    unsigned damage = 0;
+    ehr_bytes s = action->commands;
+    size_t pos = (s.data[0]&0x60) == 0x60 ? 8 : 0;
+    if (s.length < pos+4 || s.data[pos] != 6) return 0;
+    pos += 4;
+    const uint8_t *c;
+    while ((c = next_option(s,&pos)))
+        if (c[0] == 0xac && (c[3]&0x40) && c[2] == tick) damage += c[1];
+    return damage;
 }
 
 static int commands(const ehr_actions *bank, unsigned index, ehr_bytes *out) {
@@ -87,10 +159,12 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->recoil = out->response = out->counter = 0;
     /* US EZ00 0x8002ec48, 0x8002f0a8. Nonattack branches can read
      * their recovery tick from the high byte of the command index. */
+    out->kind = bank->commands.data[6+4*index];
     out->release = bank->commands.data[7+4*index];
     out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = 0;
     const uint8_t *c = out->commands.data;
-    if (out->commands.length >= 16 && (ehr_u16(c) & 0x260) == 0x260) {
+    if (out->commands.length >= 16 && ((ehr_u16(c) & 0x260) == 0x260 ||
+                                       (ehr_u32(c) & 0x40060) == 0x40060)) {
         /* Windows are one-based on disc. Some commands only start another
          * action. Only count an attack with a nonempty window and damage. */
         if (c[4] && c[4] <= c[5] && c[4] <= out->clip.ticks && c[10]) {

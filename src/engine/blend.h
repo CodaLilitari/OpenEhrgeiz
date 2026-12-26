@@ -8,6 +8,7 @@ typedef struct ehr_transition {
     ehr_vec initial[6], step[6];
     int16_t rotation[EHR_ROTATIONS];
     unsigned duration;
+    unsigned char point_time[6];
 } ehr_transition;
 
 /* In a bout, a transition may hold an ankle in place. Use point 0 for

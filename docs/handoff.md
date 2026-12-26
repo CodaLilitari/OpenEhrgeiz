@@ -4,7 +4,7 @@
 
 **On main** · [Native Versus](native-versus.md) plays all 17 US fighters in 44 costumes through selection, a match in The Ring and rematch without translation. Keep **Play (recompiled)** available for the full game. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus-on-main)
 
-Reproduce the [reference cases](../tools/check_versus.py) before extending combat. All 89 fields and every bound joint transform must match, including head and torso rotations. Use the [native MCP adapter](native-versus.md#offline-test-controls) to pause and inspect individual ticks. The next checks are aerial attacks, throws, powers and round transitions. Keep the US reference build separate from the native executable.
+Reproduce the [reference cases](../tools/check_versus.py) before extending combat. All 89 fields and every bound joint transform must match, including head and torso rotations. Use the [native MCP adapter](native-versus.md#offline-test-controls) to pause and inspect individual ticks. Standing grabs now cover the roster, including Django's alternative strike. Try `--case grab-4 --mcp-at 1594` for the clinch and `--case grab-14 --mcp-at 2139` for knockdown recovery. Next check powers, directional throws, escapes, aerial attacks and round transitions. Keep the US reference build separate from the native executable.
 
 ### Latest release
 

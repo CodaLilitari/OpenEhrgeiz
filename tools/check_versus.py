@@ -95,6 +95,29 @@ for case in ("tifa-han", "doza-godhand", "cloud-sephiroth", "lee-yoko", "clair-j
 for case, (p1, p2, _, _) in ALTERNATES.items():
     CASES[case] = (p1, p2, 1839, *COMBINATION)
 
+# The same reach and input on both sides. Observe the entire release,
+# including the partner's return to stance after a knockdown. Django
+# has his own strike on this chord and cannot be held in a human grip.
+GRAB = "r2 triangle cross"
+DUOS = ((14, 4), (11, 1), (7, 2), (10, 13), (3, 8), (15, 9), (16, 6), (17, 19), (12, 14))
+
+
+def chord(keys: str, time: int = 1560, hold: int = 5) -> str:
+    return "\n".join(f"{time} {key} {hold}" for key in keys.split())
+
+
+def close_range(keys: str, side: int) -> tuple[str, str]:
+    inputs = ["1500 right 10", BOTH]
+    inputs[side] += "\n" + chord(keys)
+    return inputs[0], inputs[1]
+
+
+CASES["grab-miss"] = (14, 4, 1720, chord(GRAB, 1500), "")
+for one, two in DUOS:
+    for side, who in enumerate((one, two)):
+        label = "vs-django" if (one, side) == (12, 1) else str(who)
+        CASES["grab-" + label] = (one, two, 2260 if who == 14 else 2160, *close_range(GRAB, side))
+
 
 def pads(text: str, start: int, last: int) -> list[int]:
     values = [0]*(last - start)

@@ -239,6 +239,21 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(koji["record"], 204)
                 self.assertEqual((koji["look_z"], koji["look_y"], koji["twist"]), angles)
 
+        # P2 Inoba grabs P1 Koji. Check both sides of the hold, the impact
+        # frame and the release. The input is the same as the SDL shortcut.
+        replay = check_versus.mcp_replay("grab-4", 1561)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in replay] +
+                         [("step", {"frames": 33}), ("step", {"frames": 86}),
+                          ("step", {"frames": 1}), ("step", {"frames": 78}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual(data(1)["players"][1]["pressed"], 112)
+        self.assertEqual([p["action"] for p in data(3)["players"]], [0x500c, 0x500b])
+        self.assertEqual(data(4)["players"][0]["hp"], 184)
+        self.assertEqual(data(5)["players"][0]["hp"], 149)
+        self.assertEqual(data(5)["players"][1]["damage"], 35)
+        self.assertEqual([p["action"] for p in data(6)["players"]], [0x6b81, 0x5281])
+        self.assertFalse(data(7)["running"])
+
         # A specific half-turn that used to twist the upper body the wrong way.
         # US EZ00 observer ticks 2516 and 2533, including the turn into the kick.
         replay = check_versus.mcp_replay("django-guard", 2516)
