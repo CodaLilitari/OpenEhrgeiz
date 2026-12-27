@@ -17,6 +17,14 @@ typedef struct lens {
     const match_view *v;
 } lens;
 
+/* Round once after evaluating each angle in double precision. At the
+ * Elevator pitch in the sword replay, sinf differs by one float step
+ * between the Windows and Linux libraries, shifting filtered colors. */
+static lens camera_lens(const match_view *v) {
+    return (lens){(float)cos(v->pitch), (float)sin(v->yaw),
+                  (float)cos(v->yaw), (float)sin(v->pitch), 1,0,0,v};
+}
+
 static vec project(const lens *c, float x, float y, float z) {
     x -= c->v->x;
     y -= c->v->y;
@@ -37,7 +45,7 @@ static ehr_xy pixel(const lens *c, vec v) {
 int match_camera(match_view *v, const ehr_duel *d, int cut) {
     ehr_vec a = d->player[0].pelvis, b = d->player[1].pelvis;
     v->yaw = d->stage.angle*(6.2831853f/4096);
-    float s = sinf(v->yaw), co = cosf(v->yaw);
+    float s = (float)sin(v->yaw), co = (float)cos(v->yaw);
     float dx = fabsf(co*(a.x-b.x)-s*(a.z-b.z)), dz = fabsf(s*(a.x-b.x)+co*(a.z-b.z));
     float lead = fmaxf(0,dz-1800)*.19f;
     float x = .5f*(a.x+b.x) + s*lead, z = .5f*(a.z+b.z) + co*lead;
@@ -52,7 +60,7 @@ int match_camera(match_view *v, const ehr_duel *d, int cut) {
     v->z = follow(v->z,z,pan);
     v->pitch = follow(v->pitch,pitch,pan);
     v->focal = 1.19f;
-    lens c = {cosf(v->pitch),sinf(v->yaw),cosf(v->yaw),sinf(v->pitch),1,0,0,v};
+    lens c = camera_lens(v);
     /* Zoom only when the two silhouettes need more room together.
      * Moving the camera along its up vector shifts both projected Y
      * coordinates before division, without changing their depths. */
@@ -90,7 +98,7 @@ static lens portrait(match_view *v, const ehr_combatant *p, unsigned side) {
     float turn = (p->actor.yaw-(side ? 1024 : 3072))*(6.2831853f/4096);
     *v = (match_view){(float)p->actor.origin.x,745.f+p->ground,(float)p->actor.origin.z,
                       .165f,turn + (side ? -.72f : .72f),3800,1};
-    return (lens){cosf(v->pitch),sinf(v->yaw),cosf(v->yaw),sinf(v->pitch),1,0,0,v};
+    return camera_lens(v);
 }
 
 /* Fit the complete silhouette once, in the initial stance. Refitting on
@@ -395,8 +403,10 @@ int match_submit(match_frame *f, const match_view *v, const match_assets *models
     f->count = 0;
     f->filter = style.filter;
     f->preview = style.preview;
-    lens c = {cosf(v->pitch),sinf(v->yaw),cosf(v->yaw),sinf(v->pitch),
-              v->focal*fminf((float)height,width*.75f),width*.5f,height*center_line,v};
+    lens c = camera_lens(v);
+    c.focal = v->focal*fminf((float)height,width*.75f);
+    c.ox = width*.5f;
+    c.oy = height*center_line;
     /* Frame each preview in the open space beside the menu. Keep
      * shadows in the same view, without moving the actors in the duel. */
     lens side[2] = {c,c};

@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import subprocess
 import sys
@@ -187,6 +188,19 @@ class NativeFighter(unittest.TestCase):
                                      (title, number, records[number-1]))
                     self.assertEqual([p["floor"] for p in state["players"]], [floors[number-1]]*2)
                     self.assertGreater((root / shot).stat().st_size, 10000)
+                # Both x64 packages must reproduce the same software frame.
+                # At this exact camera pitch, single-precision sine used to
+                # move 80 filtered pixels by one or two color levels on Linux.
+                (root / "lift.txt").write_text("0 0 0\n30 1 2\n41 0 0\n78 256 256\n83 0 0\n", encoding="ascii")
+                lift = run("--versus", image, "--stage", "Elevator", "--width", "640",
+                           "--p1", "234", "--p2", "183", "--no-textures", "--input", "lift.txt",
+                           "--frames", "160", "--shot", "lift.ppm", "--report", "lift.json")
+                self.assertEqual(lift.returncode, 0, lift.stderr)
+                state = json.loads((root / "lift.json").read_bytes())
+                self.assertTrue(all(p["equipped"] for p in state["players"]))
+                if platform.machine().lower() in ("x86_64", "amd64") and sys.platform in ("win32", "linux"):
+                    self.assertEqual(hashlib.sha256((root / "lift.ppm").read_bytes()).hexdigest(),
+                                     "9264513f9ca2834c0cc4ed5149363cba8f1a2e4603fa3ec44e131cfba3f237bc")
                 match = run("--versus", image, "--check")
                 self.assertEqual(match.returncode, 0, match.stderr)
                 self.assertIn(b"1936 costume pairings", match.stdout)
