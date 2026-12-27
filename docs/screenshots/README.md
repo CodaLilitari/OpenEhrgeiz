@@ -113,6 +113,20 @@ The [standalone viewer](../native-fighter.md) drew these frames from a locally s
 | --- | --- |
 | ![Reference T-pose reconstructed from the bind vectors](native-bind.png) | ![Kick with a joint overlay](native-kick.png) |
 
+## Classic vs Enhanced
+
+The [README comparisons](../../README.md#classic-vs-enhanced) use the [v0.6.0 Windows player](../releases/v0.6.0.sha256) offline. Both sides use the same US disc, Direct3D 12, 2× internal resolution and 4:3 display. The player captured the full 736 × 960 framebuffer. FFmpeg converted each capture to 1280 × 960 with the same bilinear scaling.
+
+| Match | Classic · PlayStation | Enhanced | What changes |
+| --- | --- | --- | --- |
+| Lee vs Inoba on the Airship | [Frame 1,770](classic-airship.png) | [Frame 1,791](enhanced-airship.png) | Both arcade fighters load. The deck keeps its PlayStation geometry. |
+| Koji vs Cloud in The Ring | [Frame 1,569](classic-koji.png) | [Frame 1,569](fighter-koji-after.png) | Koji gains lighting and smoother joints. Cloud and The Ring use arcade geometry. |
+| Zack vs Cloud in The Ring | [Frame 1,489](classic-zack.png) | [Frame 1,500](fighter-zack-after.png) | Zack keeps his console model with extra shading. Cloud and The Ring use arcade geometry. |
+
+**Classic** uses the launcher's **PlayStation** edition with no replacement packs. **Enhanced** uses the World archive with **HD textures**, **Restored geometry**, **Fighter detail** and **Smooth fighters** enabled. The Airship run loaded fighter entries 138 and 144 with zero external texture matches. The Ring runs loaded entries 336 and 180 and matched external textures. [How the packs work](../arcade-assets.md#textures-and-geometry)
+
+The extra loading time changes when the fight starts. The pairs line up by move, animation tick and round clock. For the Airship, replay [P1](../../runs/ez00-versus-p1.txt) and [P2](../../runs/ez00-versus-p2.txt) as written for Classic. For Enhanced, add 21 frames to each input starting at frame 1,560 on both pads. The different fighter models leave small differences in position. For Koji and Zack, use the [inputs below](#reproducing-the-pairs) on both sides and stop at the frames in the table. Both fighters' joint transforms matched across editions in those two comparisons.
+
 ## Fighter comparisons
 
 Both pictures in each pair use **Enhanced** with **HD textures** and **Restored geometry** on. Cloud uses his World arcade model. On the right, the two [fighter options](../fighter-detail.md) are on as well. Select a picture to see it at full size.

@@ -2,6 +2,19 @@
 
 Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayStation disc, Namco System 12 archives, or both. Choose the original console game, keep its extra fighters and Quest with selected arcade upgrades, or put a coin into the World or US arcade game.
 
+[Download and set up](#play-on-windows-or-linux) · [Classic vs Enhanced](#classic-vs-enhanced) · [Native Versus](docs/native-versus.md) · [Controls](#keyboard-and-gamepads)
+
+## Classic vs Enhanced
+
+Choose **PlayStation** in the launcher for the classic look. On the right, **Enhanced** uses the same US disc plus the World arcade archive and all four visual upgrades. Select a screenshot to open it at full size.
+
+| Classic · PlayStation | Enhanced |
+| --- | --- |
+| [![Lee Shuwen guards against Inoba on the Airship with the PlayStation models](docs/screenshots/classic-airship.png)](docs/screenshots/classic-airship.png) | [![The same rush on the Airship with the arcade models for Lee and Inoba](docs/screenshots/enhanced-airship.png)](docs/screenshots/enhanced-airship.png) |
+| [![Koji Masuda punches into Cloud’s guard in The Ring on PlayStation](docs/screenshots/classic-koji.png)](docs/screenshots/classic-koji.png) | [![Koji’s punch with smoother joints, the arcade Cloud model and the restored ring](docs/screenshots/fighter-koji-after.png)](docs/screenshots/fighter-koji-after.png) |
+
+On the **Airship**, compare the pattern on Lee’s coat and the shape of Inoba’s shoulders. In **The Ring**, look at Koji’s bent knee and Cloud’s hair. Koji is a console exclusive, so Enhanced refines his original model. [Compare Zack and Cloud](#enhanced) · [Capture settings and timing](docs/screenshots/README.md#classic-vs-enhanced)
+
 ## Recomp tracker
 
 [Project manifest](.recomp.json) for [recomp.board](https://recomp.fyi/) · [Native port roadmap](docs/roadmap.md) · [Functions replaced in the full game](data/engine-boundary.tsv)
@@ -58,13 +71,13 @@ Choose **PlayStation** or **Enhanced** and click **Native fighter**. Drop your U
 
 ### Enhanced
 
-**Try Zack against Cloud.** In **Enhanced → Files and options**, leave **HD textures** on and check **Fighter detail** and **Smooth fighters**. Choose **Apply and play** on an installed game. Zack gets more definition in his armor and steadier edges. Try Koji for rounder elbows and knees. Both switches start off and affect selected outfits in local GPU fights. [Supported outfits and how it works](docs/fighter-detail.md)
+**Try Zack against Cloud.** In **Enhanced → Files and options**, add `ehrgeiz.zip` for the arcade models and stages. Turn on **HD textures**, **Restored geometry**, **Fighter detail** and **Smooth fighters**. Choose **Apply and play** on an installed game. Look at Zack’s shoulder plate and the studs on Cloud’s gloves.
 
-| Zack against Cloud · Both off | Fighter detail and Smooth fighters on |
+| Classic · PlayStation | Enhanced |
 | --- | --- |
-| [![Zack against Cloud with the standard Enhanced settings](docs/screenshots/fighter-zack-before.png)](docs/screenshots/fighter-zack-before.png) | [![Zack against Cloud with lighting and smoothing enabled](docs/screenshots/fighter-zack-after.png)](docs/screenshots/fighter-zack-after.png) |
+| [![Zack and Cloud in guard with their PlayStation models](docs/screenshots/classic-zack.png)](docs/screenshots/classic-zack.png) | [![Zack with fighter lighting and smoothing facing the arcade Cloud model](docs/screenshots/fighter-zack-after.png)](docs/screenshots/fighter-zack-after.png) |
 
-[See all three comparisons and how they were captured](docs/screenshots/README.md#fighter-comparisons).
+**Fighter detail** and **Smooth fighters** start off. Both work with just the disc on [selected outfits in local GPU fights](docs/fighter-detail.md). [See what those two switches change on their own](docs/screenshots/README.md#fighter-comparisons).
 
 **Music is on the disc.** The US release has [eight XA files on one MODE2/2352 track](docs/disc-notes.md). A data-only 2,048-byte-sector ISO loses the XA audio. In Enhanced, **Keep PSX arrangements** is the default. Choose **PSX soundtrack** for disc music throughout or **Arcade mixes** to replace the mapped arrangements too. Use **F7** during a fight to compare replacements with the disc. [How the choices work](docs/arcade-assets.md)
 
