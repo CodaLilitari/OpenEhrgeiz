@@ -2,7 +2,7 @@
 
 **The finish line is a native engine that plays the complete game using the player's original data.** It must build, boot, load saves, run a match and return to the menu without the recompiler, translated functions, a guest CPU, console device models or a BIOS. That goal covers the US PlayStation content and both supported arcade revisions. Each edition continues to require the appropriate original media.
 
-**Keep the recompilation available to players.** The PlayStation and Enhanced launchers on main offer **Play (recompiled)** for the full game and **Native Versus** for the independent match. Keep both choices as the port grows. Even when a complete native game is available, players should be able to return to the recompiled version without losing their setup or saves. Preserve separate compatibility checks for each route.
+**Keep the recompilation available to players.** The PlayStation and Enhanced launchers offer **Play (recompiled)** for the full game and **Native Versus** for the independent match. Keep both choices as the port grows. Even when a complete native game is available, players should be able to return to the recompiled version without losing their setup or saves. Preserve separate compatibility checks for each route.
 
 OpenEhrgeiz uses the staged approach of [OpenOutwars](https://github.com/CodaLilitari/OpenOutwars/blob/e498b9baf2444e191917f211885a1e94cb1f098d/docs/roadmap.md) and [OpenHellbender](https://github.com/CodaLilitari/OpenHellbender/blob/05782621e072119e5e2e2b6997e374b58e171ec5/docs/roadmap.md). A working game provides a reference while individual systems move into portable source. The v0.6.0 player still translates gameplay locally. Its [portable game code](native-port.md) decodes archives and textures and can light and refine posed fighters during play. An independent program reads the game's asset catalogs without the guest runtime.
 
@@ -20,11 +20,12 @@ Next, map how a confirmed character choice becomes fighter, costume and stage re
 
 ## 2. Replace one system at a time
 
-| System | Evidence through main | Next acceptance check |
+| System | Available in v0.7.0 | Next acceptance check |
 | --- | --- | --- |
 | Game data | [Portable directory and PACK views](../src/engine/catalog.h), [DF0B](../src/engine/texture.h), [LZSS](../src/engine/archive.h) and [local geometry index](../src/engine/allbin.h) | Resolve a complete scene from IDs on disc and board media. Match member boundaries, palette and texture data before drawing. |
 | Menu, settings and saves | [Launcher handoffs](../launcher/setup_game.py) preserve the title settings and local cards | Replace the menu state transfer with a typed settings model. Round-trip each card in a copy and compare after reopening in the reference. |
-| Fighter rendering | [Native Versus](native-versus.md) draws all 44 outfits, weapon changes and Jo’s wolf form in [The Ring](../src/engine/ring.c). The [viewer](native-fighter.md) still supports pose inspection. | Keep the 92-field comparison and check every joint on the active mesh. Compare effects, projectile paths and the camera against the reference. |
+| Fighter rendering | [Native Versus](native-versus.md) draws all 44 outfits, weapon changes and Jo’s wolf form on all eleven US stages. The [viewer](native-fighter.md) still supports pose inspection. | Keep the 92-field comparison and check every joint on the active mesh. Compare effects, projectile paths and the camera against the reference. |
+| Arenas | [Disc geometry, moving scenery and collision](arenas.md) run in C. The [tests](../tools/check_versus.py) cover every spawn, perimeter runs, ledge drops, vaults and attacks on different floors. | Check more oblique wall contacts during grabs, camera changes at ledges and the original stage effects. Compare the arcade variants separately. |
 | Fighter | [Recorded inputs](../tools/check_versus.py) cover movement, attacks, standing throws, [powers](native-versus.md#fighter-powers), interrupted draws, recovery and two KOs. The [native game](../src/versus/play.c) handles scores and rematches. | Check charged moves, interrupted transformations, directional throws, escapes and aerial attacks. Extend comparisons through round transitions, score and rematch. |
 | Quest and minigames | Native textures already run in each of these programs | Compare dungeon movement, rooms, drops, inventory, persistence and each minigame's score and return path separately. |
 | Arcade | [Board services](../src/arcade/s12_glue.c) and [sound](../src/arcade/c352_quattro.c) bridge two revisions | Move credit, service, selection and game rules out of the board address space. Check both regions and two-player joins. |
@@ -39,10 +40,10 @@ The [native agent interface](native-versus.md#offline-test-controls) drives the 
 
 ## 4. Run without translated code
 
-The [standalone catalog check](native-port.md#standalone-catalog) reads local media. The [native fighter viewer](native-fighter.md) added the first independent 3D scene in v0.6.0. On main, [Native Versus](native-versus.md) now plays a local match without the toolkit, including both fighters, stage, input, collision, timer and rematch. The four complete editions still require translation.
+The [standalone catalog check](native-port.md#standalone-catalog) reads local media. The [native fighter viewer](native-fighter.md) added the first independent 3D scene in v0.6.0. In v0.7.0, [Native Versus](native-versus.md) now plays a local match without the toolkit, including both fighters, stage, input, collision, timer and rematch. The four complete editions still require translation.
 
-1. **Working in The Ring with 17 fighters and 44 outfits.** Load the stage and both selected fighters directly from disc and render the scene with the engine's own camera.
-2. **In progress.** The [comparison](native-versus.md#compare-against-the-us-player) reaches KO for two cases. Extend it through rematch, then expand to all matchups, stages and rules.
+1. **Working in all eleven US arenas with 17 fighters and 44 outfits.** Load the stage and both selected fighters directly from disc and render the scene with the engine's own camera.
+2. **In progress.** The [comparison](native-versus.md#compare-against-the-us-player) reaches KO for two cases. Extend it through rematch, then check more matchups and rule variations on each stage.
 3. Run the full menus and progression, Quest, saves, movies, both minigames and both arcade revisions. Retest local and online play across Windows and Linux.
 4. Build and test a clean distribution without the translator, generated game code, guest state or per-user compiler. Setup must still validate original media, preserve saves and make a repeat launch work offline. Continue shipping and testing the full recompiled game as an option alongside the native build. Keep developer instrumentation separate from both.
 

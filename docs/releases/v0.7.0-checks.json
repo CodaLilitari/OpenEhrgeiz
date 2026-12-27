@@ -1,0 +1,698 @@
+{
+  "package_run": "https://github.com/CodaLilitari/OpenEhrgeiz/actions/runs/52076342923",
+  "package_commit": "005644e8288dc77e1f4baba1b1a87ebb6c134b86",
+  "toolkit_commit": "9768e420671e3415d8ab076cc3177f7234740beb",
+  "package_checks": [
+    "Windows package",
+    "Tests (windows-latest)",
+    "Tests (ubuntu-latest)",
+    "Linux package",
+    "Linux package on archlinux:latest",
+    "Linux package on fedora:latest",
+    "Linux package on opensuse/tumbleweed:latest",
+    "Linux package on debian:12",
+    "Linux package on ubuntu:22.04",
+    "Linux package on ubuntu:26.04"
+  ],
+  "packages": {
+    "OpenEhrgeiz-US-win64.zip": "e0fe6706c16023607f9b8caf488425596d9157113f7580fc81ca65e0c0f10f2c",
+    "OpenEhrgeiz-US-linux-x64.tar.gz": "666e70f1dc9ca922ff08e7f365b0281bd4de761357cd383904c6d03d8f926f57"
+  },
+  "verified_extracted_files": {
+    "OpenEhrgeiz-US-win64.zip": 461,
+    "OpenEhrgeiz-US-linux-x64.tar.gz": 722
+  },
+  "test_suites": {
+    "OpenEhrgeiz windows": {
+      "total": 80,
+      "skipped": 0,
+      "disc": true
+    },
+    "OpenEhrgeiz linux": {
+      "total": 80,
+      "skipped": 0,
+      "disc": true
+    }
+  },
+  "native_versus": {
+    "results": "v0.7.0-arenas.json",
+    "arenas": 11,
+    "fighters": 17,
+    "outfits": 44,
+    "controller_test": "tests/native_controls.c",
+    "keyboard_layouts": 2,
+    "virtual_gamepads": 2,
+    "levels_pursued": 6
+  },
+  "playstation": {
+    "pinned_headless": 11,
+    "installed_cases_per_system": 10,
+    "installed_boot_handoff_frames": 3
+  },
+  "upgrade_from_v060": {
+    "systems": [
+      "Windows x64",
+      "Linux x64"
+    ],
+    "rebuild_input": "Cached US disc, then the World archive, then original console play",
+    "intro_frames": 900,
+    "intro_cycles": 509565586,
+    "xa_sectors": 67,
+    "previous_preferences": [
+      "mixed",
+      "wasd",
+      "offline",
+      "enhanced",
+      "psx",
+      "1",
+      "0",
+      "1",
+      "1",
+      "0"
+    ],
+    "fighter_switches_retained": [
+      true,
+      false
+    ],
+    "card_slots_verified": 2,
+    "card_source": "top00-save-1500",
+    "card_sha256": "ededf5451cd4a3cd10a8bd5a1f4642473dd60903de792e26171a387574ef5505"
+  },
+  "offline_agent": {
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "replies_per_platform": 60,
+    "protocol": "2025-11-25",
+    "matched_states_and_pngs": {
+      "enhanced": {
+        "frame": 1600,
+        "cycles": 905932881,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "7ccd8f83f386fb145990b3d5de7fcd42d86a9f8b76749569cc796fd021be7c10"
+      },
+      "arcade": {
+        "frame": 7,
+        "cycles": 3914158,
+        "width": 256,
+        "height": 240,
+        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655"
+      },
+      "arcade-us": {
+        "frame": 7,
+        "cycles": 3914158,
+        "width": 256,
+        "height": 240,
+        "frame_sha256": "6f73624ef795b48dcfcd58a857722e6b29b2afe506bd7c760c4696c09fcea655"
+      },
+      "arcade-fight": {
+        "frame": 2580,
+        "cycles": 1460847104,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "3aac977b9111c9102df0cb17c40f63aee04f1f9f56253e1a901829d99ce4f7ee"
+      },
+      "arcade-us-fight": {
+        "frame": 2580,
+        "cycles": 1460847105,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "829aab0891147e2b65a58a85f0b8c10d158c535b32bffd733fde8c97361cb9ba"
+      },
+      "first": {
+        "frame": 7,
+        "cycles": 3914196,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "ad7ce280645a904ef8d019087a0e82e0b1200e22f731afb72ed8a3e8c3f9aad2"
+      },
+      "intro": {
+        "frame": 900,
+        "cycles": 509565586,
+        "width": 320,
+        "height": 240,
+        "frame_sha256": "9e41938a82adffd6c4678112b9eb9114de57e9f8e798c36900b09797cea48355"
+      },
+      "menu": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1ebaf0a5e4bb38818579b0f0cbd7b336406b83b23bbfe7dc8d1f313ce4be340d"
+      },
+      "select": {
+        "frame": 700,
+        "cycles": 396317781,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "41f6fca91f8bdabfcea7a6e77116f15ab6bd16a1036f182acc60f00261587d32"
+      },
+      "fight": {
+        "frame": 1600,
+        "cycles": 905932881,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "2d0ee583596cf4c3ee3bd6ecf56eeb282caa3947785bf5f919d268734c56f733"
+      },
+      "dungeon": {
+        "frame": 2500,
+        "cycles": 1415547981,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1191b1344348e1407451cc1df1391f60f63fa8232bd7280d2acbf3cfd64d473a"
+      },
+      "beach": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 368,
+        "height": 480,
+        "frame_sha256": "3a0e67be6926fb228ddf2c874488c523f9bf97f9e72f44789f6e7184b76c461d"
+      },
+      "panel": {
+        "frame": 1100,
+        "cycles": 622813381,
+        "width": 512,
+        "height": 480,
+        "frame_sha256": "1130303cbe3ab7d7bed944ddc4d29523ba82d03b58805189e9b88a004506879c"
+      }
+    }
+  },
+  "netplay": {
+    "transport": "Local UDP forwarded over stdio between Windows and WSL. Relay pairs ran on the same OS.",
+    "input_delay": 4,
+    "checkpoint_interval": 30,
+    "matched": {
+      "psx": {
+        "frames": 1560,
+        "matching_checkpoints": 52,
+        "frame_sha256": "ab358a602124a507e0c0d16d466a24cad54f7817523c964cce950043c7a817a4",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "linux"
+      },
+      "eg2": {
+        "frames": 2750,
+        "matching_checkpoints": 91,
+        "frame_sha256": "d7875b5f9f136751034b0369400dbf79877f49e7e06a316e7aa5e4bd6b879655",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "windows"
+      },
+      "eg3": {
+        "frames": 2750,
+        "matching_checkpoints": 91,
+        "frame_sha256": "f0bf8a0403ce7db0159247f478c04160d18d260d2a429f2eff1b0531769dd037",
+        "host": "Windows",
+        "guest": "Linux under WSL",
+        "also_matched_over_local_relay": "linux"
+      }
+    },
+    "mixed_revisions_rejected_before_first_frame": [
+      "Windows",
+      "Linux"
+    ]
+  },
+  "native_fighter": {
+    "reference": {
+      "command": "tools/check_fighter.py",
+      "platforms": [
+        "Windows x64",
+        "Linux x64"
+      ],
+      "motion_banks": 33,
+      "clips": 3797,
+      "ticks": 287031,
+      "keys": 914580,
+      "external_streams": 757,
+      "matching_signed_channel_values": 20498471,
+      "channel_sha256": "5ce39cadb5d0864b06019bb860daecd9e324dee2a83639c3f939dcd0104fb029",
+      "first_frame": 1559,
+      "last_frame": 1649,
+      "geometry_inputs": "Observed actor placement, facing, look, twist, camera and push. The native reader supplies its own targets and transforms.",
+      "costumes": {
+        "1": {
+          "vertices_per_frame": 347,
+          "matching_vertices": 31577,
+          "xyz_sha256": "bc6f4f860855f37f52f2069b3219d57e489bdb135c4cd4c2492f24072fb0f924"
+        },
+        "2": {
+          "vertices_per_frame": 347,
+          "matching_vertices": 31577,
+          "xyz_sha256": "344f93d3bc0f56fe449176b5cc8af64dfeaa348b763936779e8e6950844a41fe"
+        }
+      }
+    },
+    "frames": {
+      "width": 1280,
+      "height": 720,
+      "scale": 2,
+      "matched": {
+        "native-koji": {
+          "flags": "--clip 1 --tick 13 --yaw 158 --pitch 5 --zoom 1.18",
+          "windows_linux_ppm_sha256": "34623ef765f26eaa70c4c06710619f325a49fd12ef87f097ddf354d7e72030a3",
+          "png_sha256": "7c5084342701a902f8e1c87b32f8e0055c75775830c9cceb7b2b92a5405fd8c0"
+        },
+        "native-bind": {
+          "flags": "--bind --bones",
+          "windows_linux_ppm_sha256": "6c0a1eab58063a4ed856303b89a4fea03ea1c8af9b2028aa0df5fe1db466a378",
+          "png_sha256": "9147a6748e88d739c6294f57525e85bdeb23e6935f4c0678be684d71dc7ab9fd"
+        },
+        "native-kick": {
+          "flags": "--costume 2 --clip 4 --tick 15 --yaw -14 --bones --zoom 1.1",
+          "windows_linux_ppm_sha256": "375e7ae519c14e2fa6f78741cf9c16171350bd9d63674c28af90ebb56d8e8bd0",
+          "png_sha256": "94af0096e8c533154f4cad92031fc20318e9eb53ea77c5180a6eab12076f84e4"
+        }
+      }
+    },
+    "scope": "Both packages before and after installation. Separate CLI and SDL3 builds on Windows and Linux with no compiler toolkit or translated game code.",
+    "isolated_source_files": 71,
+    "framing": {
+      "command": "tools/check_framing.py",
+      "draws_per_platform": 174350,
+      "draws_per_outfit": {
+        "clips": 77742,
+        "angles": 9304,
+        "bind_and_sequence": 129
+      }
+    }
+  },
+  "launcher": {
+    "choices": [
+      "PlayStation",
+      "Enhanced",
+      "Arcade World",
+      "Arcade US"
+    ],
+    "fresh_setup_first": {
+      "Windows": "PlayStation",
+      "Linux": "Arcade US"
+    },
+    "reopened_all": true,
+    "previews_per_os": 9,
+    "native_versus": [
+      "Windows form and native executable checks before and after setup",
+      "Linux GUI entered arena selection, started a match and returned to setup before and after installation"
+    ],
+    "offline_cards_unchanged": true,
+    "bad_inputs": [
+      "Swapped World and US archives",
+      "Missing clone file"
+    ]
+  },
+  "presentation": {
+    "options": [
+      "Fighter detail",
+      "Smooth fighters"
+    ],
+    "default": [
+      false,
+      false
+    ],
+    "windows_guard": {
+      "frame": 1500,
+      "renderer": "Direct3D 12",
+      "scale": 2,
+      "selected_outfits": 14,
+      "unchanged_outfits": 8,
+      "changed_pixels_in_top_19_percent": 0,
+      "changed_pixels_in_right_half": 0,
+      "pairs": [
+        {
+          "fighter": "Zack Fair",
+          "outfit": 1,
+          "changed_pixels": 36655,
+          "before_ppm_sha256": "0f2afd873256679a9a1b78d01a24187cf9f73e87f46160a8945f3eec199540fc",
+          "after_ppm_sha256": "732de69dd88054811865521e138a221a4c60cda692e51bae88715d5d5ddfdd7d"
+        },
+        {
+          "fighter": "Zack Fair",
+          "outfit": 2,
+          "changed_pixels": 36787,
+          "before_ppm_sha256": "2e16bafa74783547d15f76a57a9af9c2ae06a6336604c667a8cc2ac6d299b01c",
+          "after_ppm_sha256": "b179f8b1746287a37ea0e318b2750add69337c14014c47a4aae0eabf05ad9291"
+        },
+        {
+          "fighter": "Koji Masuda",
+          "outfit": 1,
+          "changed_pixels": 38262,
+          "before_ppm_sha256": "4f8090f783019442d6ea18e54ec89578c9b63bebc95a55f66b24d6bbfa89895b",
+          "after_ppm_sha256": "2dfe4c3023be3c1d591f8d58e6fb19570fdca3e72cf9d00a09898443b68529be"
+        },
+        {
+          "fighter": "Koji Masuda",
+          "outfit": 2,
+          "changed_pixels": 37954,
+          "before_ppm_sha256": "ec95a77133a3039f9d2b469d4c1dbb5d0f1ec8f48342bafc092257075d6730a2",
+          "after_ppm_sha256": "e647220e0f5c2564aa2d04bdeed2bb20c0fed174ab98b02a6c304247b61c7c2c"
+        },
+        {
+          "fighter": "Sephiroth",
+          "outfit": 1,
+          "changed_pixels": 49847,
+          "before_ppm_sha256": "71dc27f4061256cc2c061a6b5c56d37ce19f3b317defbc515baa7e96ac6fc0a4",
+          "after_ppm_sha256": "c908d40c7abca33ea71f85f3bc0ecd25a9654fa911a96f7c8a6a5c6b2aca691c"
+        },
+        {
+          "fighter": "Sephiroth",
+          "outfit": 2,
+          "changed_pixels": 44463,
+          "before_ppm_sha256": "dd0b54f2d0894e1a1321c1d2a95687c24ffa1114da47b7c235f45f9a83e65e27",
+          "after_ppm_sha256": "770b8b59a964a6840fd3d4980bdd71fe66ebd91e938c2f6a20cf40a8e739d282"
+        },
+        {
+          "fighter": "Vincent Valentine",
+          "outfit": 1,
+          "changed_pixels": 42324,
+          "before_ppm_sha256": "f972c6aeea3137c672528b33feb6a4800fe10ddd9533004b12928bc3888b0724",
+          "after_ppm_sha256": "e5acd59ef75638d9dd063b24aaa6e974a3a03dd0168b489d15e5bfa8208ff72a"
+        },
+        {
+          "fighter": "Vincent Valentine",
+          "outfit": 2,
+          "changed_pixels": 36625,
+          "before_ppm_sha256": "f835ef757231ec63c58b8aa69f02bb58cc5a148098d7500f12a581adc59a2a61",
+          "after_ppm_sha256": "635035f71ebd80ba79a35f00b277e3e9e59e8e9558a17d19937288ff8abd159d"
+        },
+        {
+          "fighter": "Clair Andrews",
+          "outfit": 1,
+          "changed_pixels": 28497,
+          "before_ppm_sha256": "6cc4ebc2b26ea91c1adcfceba23b6e6e555c11015d7f1af98f0873b965c2138b",
+          "after_ppm_sha256": "9e63b45a0ca4c8977af3b65fdc8fefba2e3230307aba4e2824b902d1f9a6b197"
+        },
+        {
+          "fighter": "Clair Andrews",
+          "outfit": 2,
+          "changed_pixels": 28730,
+          "before_ppm_sha256": "fc7a865ac9ad321c2ab43aae3f80d75e26e8657621075fb3ad175d4a1f44e7c9",
+          "after_ppm_sha256": "255b308b6b5c41ffc236fc90500a6dd10e7c1f2ece1584b56fde2405828a2a0e"
+        },
+        {
+          "fighter": "Cloud Strife",
+          "outfit": 3,
+          "changed_pixels": 36420,
+          "before_ppm_sha256": "189ca11de10723624f7d2c87d6994922dc0c0dd165a1eceb14e537bf09fc63f8",
+          "after_ppm_sha256": "b259191d6d8dbe8c4255436f4d51e0f8ac3bfccfb9bec68b35437fabfd9c8072"
+        },
+        {
+          "fighter": "Yoko Kishibojin",
+          "outfit": 3,
+          "changed_pixels": 25982,
+          "before_ppm_sha256": "b7e1657810e28867ba8000ccd59d66e85d446936c2e2e1117001abb4dcc1cf2a",
+          "after_ppm_sha256": "01e5391cb76b33be7b03627ce9cdf5a3c3b37d41c62db055abadaa523e7bc100"
+        },
+        {
+          "fighter": "Han Daehan",
+          "outfit": 3,
+          "changed_pixels": 34780,
+          "before_ppm_sha256": "950a06190ea806acb8911abfbffb2ccc6371ce24a80355c14237cff185da526d",
+          "after_ppm_sha256": "f1ed9853d41c11ab30f1ce8d9541eaeda5f1162ea298786b8f413b64d079f454"
+        },
+        {
+          "fighter": "Inoba",
+          "outfit": 3,
+          "changed_pixels": 39639,
+          "before_ppm_sha256": "7943d72c7557e25482ea26ae894c73a5607f68c8f28a21d93793c795398d3019",
+          "after_ppm_sha256": "c98578245dcca0112bd19d4f14a6912be8f0af623f5c3a13453b30099ecc7ebf"
+        },
+        {
+          "fighter": "Yuffie Kisaragi",
+          "outfit": 1,
+          "changed_pixels": 0,
+          "before_ppm_sha256": "d868bb70f7b74b3825ce140bc5387c24003c720fa4667e20bfcb02b4514a3526",
+          "after_ppm_sha256": "d868bb70f7b74b3825ce140bc5387c24003c720fa4667e20bfcb02b4514a3526"
+        },
+        {
+          "fighter": "Yuffie Kisaragi",
+          "outfit": 2,
+          "changed_pixels": 0,
+          "before_ppm_sha256": "785fdf142db9109bf6c685ea53f19b81787f08027221989cf12ed830f9e22b3a",
+          "after_ppm_sha256": "785fdf142db9109bf6c685ea53f19b81787f08027221989cf12ed830f9e22b3a"
+        },
+        {
+          "fighter": "Tifa Lockhart",
+          "outfit": 3,
+          "changed_pixels": 0,
+          "before_ppm_sha256": "e00cc94c5017003c96b581361e916be1a70e7b1087fc160ebea4d05ee7c920a6",
+          "after_ppm_sha256": "e00cc94c5017003c96b581361e916be1a70e7b1087fc160ebea4d05ee7c920a6"
+        },
+        {
+          "fighter": "Jo",
+          "outfit": 3,
+          "changed_pixels": 0,
+          "before_ppm_sha256": "ea698fe0249927aadb7b971f894f94368c49219c7f5a06921a391f6e9f243d62",
+          "after_ppm_sha256": "ea698fe0249927aadb7b971f894f94368c49219c7f5a06921a391f6e9f243d62"
+        },
+        {
+          "fighter": "Godhand",
+          "outfit": 3,
+          "changed_pixels": 0,
+          "before_ppm_sha256": "bec304fbef92a01566c28e12446ca07d244218cc3ba372248f7c374268f110a8",
+          "after_ppm_sha256": "bec304fbef92a01566c28e12446ca07d244218cc3ba372248f7c374268f110a8"
+        },
+        {
+          "fighter": "Lee Shuwen",
+          "outfit": 3,
+          "changed_pixels": 0,
+          "before_ppm_sha256": "acfdb1c7961538800797821eca888cf911e3e00f2b1fd5de0c1d32c90b60276e",
+          "after_ppm_sha256": "acfdb1c7961538800797821eca888cf911e3e00f2b1fd5de0c1d32c90b60276e"
+        },
+        {
+          "fighter": "Sasuke",
+          "outfit": 3,
+          "changed_pixels": 0,
+          "before_ppm_sha256": "e1086c3066f47813bb3b9d5b003e3e60d0c229a236806a115b025161df114623",
+          "after_ppm_sha256": "e1086c3066f47813bb3b9d5b003e3e60d0c229a236806a115b025161df114623"
+        },
+        {
+          "fighter": "Prince Doza",
+          "outfit": 3,
+          "changed_pixels": 0,
+          "before_ppm_sha256": "4ece38afffae8f6406651332d1c7ffe708200f38bbb910d4a9e8a67b81c6fae1",
+          "after_ppm_sha256": "4ece38afffae8f6406651332d1c7ffe708200f38bbb910d4a9e8a67b81c6fae1"
+        }
+      ]
+    },
+    "koji_switches": {
+      "detail": {
+        "changed_pixels": 38105,
+        "sha256": "b5716d569bc437c4e1f27ddedbb86e8249529886b07350a1935d65a79778cd9b"
+      },
+      "smooth": {
+        "changed_pixels": 19677,
+        "sha256": "209cb477cda72b176489c96d3729a6f4b9947ca5d07ff452d932464c88e50054"
+      },
+      "both": {
+        "changed_pixels": 38262,
+        "sha256": "2dfe4c3023be3c1d591f8d58e6fb19570fdca3e72cf9d00a09898443b68529be"
+      }
+    },
+    "koji_player_two": {
+      "costume": 2,
+      "changed_pixels": 40359,
+      "left_half_changed_pixels": 0
+    },
+    "koji_motion": {
+      "renderer": "Direct3D 12",
+      "mode": "Enhanced, Koji versus Cloud. Both switches off, then both on. Six pairs compared to v0.6.0.",
+      "samples": [
+        {
+          "frame": 1559,
+          "before": "9244c05a14717acce096af487cb58c12cb4dbb8191b7bfb6c219907f8e73531c",
+          "after": "6c8913636e62e601d8ce7c04b264a2270a53c166d0353ecf31e4113af06fb31d",
+          "changed_pixels": 41885
+        },
+        {
+          "frame": 1582,
+          "before": "5fc5ca4171ec5961a088d591ca8af702cfc9f4cd6b87e0f2a8094d47d4bd320c",
+          "after": "17f13481787f903e60f2875863f7c48a66fad031dc324076ef9b09bb67963716",
+          "changed_pixels": 42267
+        },
+        {
+          "frame": 1598,
+          "before": "8c709a72eb9fe7afb94463ab3d714c2dc8c1786a30bbb50c89b3207dad4ff877",
+          "after": "ed1e45d7e1cfb197ff35c3e39a697590f1e70cd8303e942b50a9b81379cbf5a1",
+          "changed_pixels": 45243
+        },
+        {
+          "frame": 1615,
+          "before": "5d8db0b2eb9f150279a57c07a6f6af4ec464900494f5013d3cdb242339866bd2",
+          "after": "e2c63df4c68bfcd1dc5baa65bf81942532715bb63a95aa6d3464df3158457e49",
+          "changed_pixels": 38037
+        },
+        {
+          "frame": 1632,
+          "before": "e392339d02b91901d7fcb2ba8786cfc9cb43644e87155f683f7cef1a4370a32e",
+          "after": "ffe90b7d380c8154b365d91b5e95cdd4adf0711ba4799c5f2d1ed5f5ef4e7e1c",
+          "changed_pixels": 31146
+        },
+        {
+          "frame": 1649,
+          "before": "90bc59eed10a32e085d2ae8b3b278caff5c29b4e53728b2375c2b1faf2bd8d38",
+          "after": "7ce2caae4b0202a4fa65c538a6b7e5455ceb3d962614e8228241fa4eb3b30286",
+          "changed_pixels": 33345
+        }
+      ]
+    },
+    "linux_vulkan": [
+      {
+        "name": "Sephiroth",
+        "frame": 1480,
+        "before_ppm_sha256": "797d5f0860289c6c5e43295beab783ae65c48cbfc9e60d4dc82496e9058cb422",
+        "after_ppm_sha256": "ff17b5714a02609c52073d9ffcf3684fb6b98df7cb847f8b526ddd848ad59985"
+      },
+      {
+        "name": "Zack Fair",
+        "frame": 1500,
+        "before_ppm_sha256": "546910cbd252ba259cdc4edf658e7bd665d413d7cc5f3ffb124c27cd3c1b331e",
+        "after_ppm_sha256": "224c97cd089af0122609e5a53fd6b6f691edf534c694cbefbba444cf03e97b17"
+      },
+      {
+        "name": "Koji Masuda",
+        "frame": 1500,
+        "before_ppm_sha256": "71e3f58debc0865ba9709bfb7491a9611b0d75749c6a0c4c6f28609d80bd3ef6",
+        "after_ppm_sha256": "94918a0da70387333af1a37917a4d5f78f4befdd1c31bcaebd9014c8e2566ad9"
+      },
+      {
+        "name": "Yuffie Kisaragi",
+        "frame": 1500,
+        "before_ppm_sha256": "df82462a365e5c52e439bafb5e7c91eef892aac4e648c339fa560901292e4eb3",
+        "after_ppm_sha256": "df82462a365e5c52e439bafb5e7c91eef892aac4e648c339fa560901292e4eb3"
+      }
+    ],
+    "linux_check": "All eight comparison frames match the v0.6.0 hashes.",
+    "gallery": {
+      "classic-airship.png": {
+        "frame": 1770,
+        "png_sha256": "d95798b374aa61eee6fe4f52c174d4ae2901ea4206f10ddabe631907506141d8",
+        "ppm_sha256": "c42c57a669542ad681de1535bbf3feca6ca90f7e8eb16edc9cc5907347e20c22"
+      },
+      "classic-koji.png": {
+        "frame": 1569,
+        "png_sha256": "413b79850266fa8624f0ad5ffe4d520891d6cdb92bb7ce67edf3b3f4bd57754f",
+        "ppm_sha256": "330f46ba556a48caa65d2fbe2643ed00fd0089ab03337a2d144215dac7cdf742"
+      },
+      "classic-zack.png": {
+        "frame": 1489,
+        "png_sha256": "5fac1dbb345c1a351826ef27e99d21e9969df08131d2e56021726e69382d4a74",
+        "ppm_sha256": "58a26bc937fa5dacb7c2af436c1968b3564648389283e35706f0ec61e5deedde"
+      },
+      "enhanced-airship.png": {
+        "frame": 1791,
+        "png_sha256": "849868ba547ee5682fdf30ad9cdc73c0032c9aa1165a3c98c8b7aeea74336cc5",
+        "ppm_sha256": "ce25f63fabe16317026e4927124aac4e40a3ce6338f046b104e7985a2f557fa2"
+      },
+      "fighter-koji-after.png": {
+        "frame": 1569,
+        "png_sha256": "974a592d3a19b123f024f33165b9580c78627b6538332f3d54a78b62033a0781",
+        "ppm_sha256": "93c2d47795b20801ed60ef9136c4736d6822912f0cc7c6d53a320b9bf0e04eb0"
+      },
+      "fighter-koji-before.png": {
+        "frame": 1569,
+        "png_sha256": "d154b3b830c6e3496aaf9835fbda7148587d36f03eb6ce573ccbf364955aac9a",
+        "ppm_sha256": "50062fb8a4731555efbb5c1be0f7aa45c299e757961a314ae89e6dba60733b7b"
+      },
+      "fighter-sephiroth-after.png": {
+        "frame": 1480,
+        "png_sha256": "d51eda87c301b091dd8c38419cfcc1d302ae90c0a0513fc128331fe0769bad2c",
+        "ppm_sha256": "43016788af6f917a37b9196b66e810ae700573d83abdfd9b0b2ffc988034a939"
+      },
+      "fighter-sephiroth-before.png": {
+        "frame": 1480,
+        "png_sha256": "f0b1e04e4473c40e6d07e3ba7dcad9de6dcff79eccc6225ae773e631b60fc7d1",
+        "ppm_sha256": "ebb7b3c1c4c0213a99cd21a3868b796434cbb04fcacd886af6e402dc9d2abdd0"
+      },
+      "fighter-zack-after.png": {
+        "frame": 1500,
+        "png_sha256": "9711068f4d7358fb416024a5c085fb10e8e77dd9d0416d8b38d0b6a1fd76df4b",
+        "ppm_sha256": "732de69dd88054811865521e138a221a4c60cda692e51bae88715d5d5ddfdd7d"
+      },
+      "fighter-zack-before.png": {
+        "frame": 1500,
+        "png_sha256": "3cb95c10d4b9e5002c2d90da6021a26d8b0cfb4dc4baf4e6b504051d8a9dad17",
+        "ppm_sha256": "0f2afd873256679a9a1b78d01a24187cf9f73e87f46160a8945f3eec199540fc"
+      }
+    }
+  },
+  "enhanced_frame": {
+    "player": "Linux SDL3 GPU Vulkan",
+    "scale": 2,
+    "frame": 1480,
+    "texture_count": 226,
+    "hd_triangle_hits": 7622,
+    "stage_entry": 336,
+    "fighter_entry": 180,
+    "frame_sha256": "797d5f0860289c6c5e43295beab783ae65c48cbfc9e60d4dc82496e9058cb422"
+  },
+  "enhanced_audio": {
+    "player": "Linux headless, separate source build",
+    "frames": 1560,
+    "rate_hz": 44100,
+    "sample_format": "signed 16-bit stereo",
+    "rms_method": "rounded to nearest integer",
+    "inputs": [
+      "runs/online-p1.txt",
+      "runs/online-p2.txt"
+    ],
+    "modes": {
+      "mix": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "9fee351742584f98c9836e7db84e56f0f18cc22eb140cab547fbc5c7d26aa08b",
+        "rms_s16": 7017,
+        "full_scale_values": 16749,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 256,
+        "voice_and_effect_hits": 8
+      },
+      "music": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "da49df73db87d52e3324d8ef0fe28723925d19a999b676c3a4bce78c0c88f724",
+        "rms_s16": 6609,
+        "full_scale_values": 16466,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 256,
+        "voice_and_effect_hits": 0
+      },
+      "psx": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "9cad09ac9a4e78b48a3c60d0c1f4a2a6ca3fa199017eb571ef6a4d506a0cae71",
+        "rms_s16": 7002,
+        "full_scale_values": 16887,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 0
+      },
+      "sfx": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "ad16577f838b71e657b22d48466628aa3280964a9000a798d58ed2d60dfa0ce9",
+        "rms_s16": 7377,
+        "full_scale_values": 17180,
+        "frame_sha256": "63a2db31adc7542b2bffaab7ebee8b8c4cb4db59865a955e2c0d72e48e75790f",
+        "disc_xa_sectors": 256,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 8
+      },
+      "stock": {
+        "stereo_samples": 1150080,
+        "pcm_sha256": "d3cf5095fe30eeadc34b0a3e70af6e29f1271fbf9b5bf4a75a9542ecf75c408a",
+        "rms_s16": 6943,
+        "full_scale_values": 16392,
+        "frame_sha256": "ab358a602124a507e0c0d16d466a24cad54f7817523c964cce950043c7a817a4",
+        "disc_xa_sectors": 259,
+        "replacement_music_sectors": 0,
+        "voice_and_effect_hits": 0
+      }
+    }
+  },
+  "scope": [
+    "Tested keyboard and virtual SDL3 controllers. A physical controller was not used.",
+    "Audio checks use PCM and runtime reports. Listening remains untested.",
+    "Online checks cover recompiled players on local UDP and local relays only.",
+    "Native Versus is local. The reference tests compare specific inputs and bound joint transforms. CPU sweeps check playability, not full game equivalence."
+  ]
+}

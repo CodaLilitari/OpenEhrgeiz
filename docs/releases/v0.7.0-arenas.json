@@ -1,0 +1,2081 @@
+{
+  "comparison": {
+    "cases": 156,
+    "ticks": 99123,
+    "joint_transforms": 5149802,
+    "per_fighter_fields": 92,
+    "engine_and_observer_commit": "f6c427d0ed76ca908fd2abd9ad20978d19ee47a3",
+    "command": "tools/check_versus.py",
+    "trace_sha256": "Entire native trace, P1 then P2 each tick. Compare state fields and the joint transforms bound to the active mesh.",
+    "arena_cases": 38,
+    "arena_case_ticks": 20267,
+    "arena_case_joint_transforms": 1033617
+  },
+  "matched": {
+    "knockout": {
+      "ticks": 1865,
+      "joints": 95115,
+      "sha256": "de6b959c183bcaec4ca05b46ec1fff311d08e96755b5684e2bab0c50cdb7d179",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "mirror-ko": {
+      "ticks": 1876,
+      "joints": 93800,
+      "sha256": "674233ef790228cc6e65da08b1ac3cdbb466de16a5333884f8786ce87c0d54ec",
+      "arena": 1,
+      "p1": 204,
+      "p2": 207,
+      "first_us_tick": 1411
+    },
+    "link": {
+      "ticks": 769,
+      "joints": 39219,
+      "sha256": "c61c88f14ed386d9c68a8dacb7abaf0c2faa0623aa4156e83f8ba23491de0c35",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "counter": {
+      "ticks": 359,
+      "joints": 18309,
+      "sha256": "bf275cf5059723d2d799ae24815b84235fa8cae0875f7347a5a6f19abb05fb9f",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "reverse": {
+      "ticks": 360,
+      "joints": 18360,
+      "sha256": "f8c20cb63964419be6a63c6ba8975d4e5c76dd1c7c1311958e75f38d934028ca",
+      "arena": 1,
+      "p1": 144,
+      "p2": 204,
+      "first_us_tick": 1421
+    },
+    "mirror": {
+      "ticks": 370,
+      "joints": 18500,
+      "sha256": "3235bd921cb01fd92479692e79a05dc29fb5928aa92918679917dfdec27090df",
+      "arena": 1,
+      "p1": 204,
+      "p2": 207,
+      "first_us_tick": 1411
+    },
+    "guard": {
+      "ticks": 939,
+      "joints": 47889,
+      "sha256": "a4655a43131cc186c8d87ac645a5c71f466c3d34c268393591afc930c5edafa9",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "run": {
+      "ticks": 879,
+      "joints": 44829,
+      "sha256": "a2df93c7b637c89586d7573bb8edea478a320a8047d14f7de945a7885d214873",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "mobility": {
+      "ticks": 809,
+      "joints": 41259,
+      "sha256": "ca748034a703575a22e1c3281ecdcdb737508da53ecd9cb9ca437f4374d97cbc",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "tifa-han": {
+      "ticks": 439,
+      "joints": 22389,
+      "sha256": "143fcace526d86e5333d6891254835f2a336489710d27d522cec01e001380d94",
+      "arena": 1,
+      "p1": 186,
+      "p2": 126,
+      "first_us_tick": 1401
+    },
+    "doza-godhand": {
+      "ticks": 429,
+      "joints": 22308,
+      "sha256": "badcb8d34c6e515eb23458d450b1c56e9948a231be98b463e01f9ed55d66cde2",
+      "arena": 1,
+      "p1": 162,
+      "p2": 132,
+      "first_us_tick": 1411
+    },
+    "cloud-sephiroth": {
+      "ticks": 425,
+      "joints": 22100,
+      "sha256": "c57bbd186f35f52c5c4f4e6114571be0ef560e66a87baae0af8747e601831025",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "lee-yoko": {
+      "ticks": 425,
+      "joints": 21675,
+      "sha256": "1fff1ec558be2a63894c79d3f850980704453b2c2aa96cbf1869abbfdc1edbe5",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "clair-jo": {
+      "ticks": 423,
+      "joints": 21150,
+      "sha256": "d45581452dfecb35325b0b25444c8972282c97a8a8500346a1966eb3447ef4ae",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "yuffie-sasuke": {
+      "ticks": 413,
+      "joints": 21476,
+      "sha256": "51eb2d279b42824f096eeeb62815303cb254563cdc0ecd3d7ee8ccf3a6cfca54",
+      "arena": 1,
+      "p1": 216,
+      "p2": 156,
+      "first_us_tick": 1427
+    },
+    "vincent-zack": {
+      "ticks": 435,
+      "joints": 21315,
+      "sha256": "d518654a4eef4db07b7a122009b5f52c9f1f220f5b1e44e3d31c197b5ec8e518",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "django-koji": {
+      "ticks": 435,
+      "joints": 25665,
+      "sha256": "481f7b82ee2a48a9730fa0398a1029c41e857dd8083c14c09e2d8181d635b7e9",
+      "arena": 1,
+      "p1": 192,
+      "p2": 204,
+      "first_us_tick": 1405
+    },
+    "django-guard": {
+      "ticks": 2567,
+      "joints": 151453,
+      "sha256": "aa2cea5e60d223118820aa24022a5e7eb71673bb387f054f9adbffc55b70222b",
+      "arena": 1,
+      "p1": 204,
+      "p2": 195,
+      "first_us_tick": 1404
+    },
+    "django-mirror": {
+      "ticks": 957,
+      "joints": 65076,
+      "sha256": "d6607975bc2fa2a58b382e64c2488c9749799ce03f00426fabc8cc5a627f1294",
+      "arena": 1,
+      "p1": 192,
+      "p2": 195,
+      "first_us_tick": 1414
+    },
+    "jumps": {
+      "ticks": 758,
+      "joints": 44722,
+      "sha256": "92ebd0c53989dd1808a729064c61ab80f124fa86455b4c537aa0deabcd9faa51",
+      "arena": 1,
+      "p1": 192,
+      "p2": 186,
+      "first_us_tick": 1388
+    },
+    "ropes-tifa-han": {
+      "ticks": 890,
+      "joints": 45390,
+      "sha256": "ec643e212f176e4873c2848f382aef014a95428c06e79fac2ec7f56a455d0eaf",
+      "arena": 1,
+      "p1": 186,
+      "p2": 126,
+      "first_us_tick": 1401
+    },
+    "ropes-doza-godhand": {
+      "ticks": 880,
+      "joints": 45760,
+      "sha256": "a37c622ab56e4f927fc6dd77c6d2b0f0bb989423d0a214beab46173db7306046",
+      "arena": 1,
+      "p1": 162,
+      "p2": 132,
+      "first_us_tick": 1411
+    },
+    "ropes-cloud-sephiroth": {
+      "ticks": 876,
+      "joints": 45552,
+      "sha256": "d2247a2c720384d180cbdb29707682887cce394e4479090e22ec198f5e44a8a5",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "ropes-lee-yoko": {
+      "ticks": 876,
+      "joints": 44676,
+      "sha256": "f3abef9a485b064a632fa5146a83efc2c8a0b76216a4c33b7fbab3db71f52d64",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "ropes-clair-jo": {
+      "ticks": 874,
+      "joints": 43700,
+      "sha256": "b68d00ab846478cf7dbf2ac85c7a9d728b80b2f87ddd1c23318dab16e3864a3b",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "ropes-yuffie-sasuke": {
+      "ticks": 864,
+      "joints": 44928,
+      "sha256": "56ad8beb1719cdc9024297e7ba0b0ada9919c37e7496d2bbb478d5c912bdc5a0",
+      "arena": 1,
+      "p1": 216,
+      "p2": 156,
+      "first_us_tick": 1427
+    },
+    "ropes-vincent-zack": {
+      "ticks": 886,
+      "joints": 43414,
+      "sha256": "4f7d4d5bb153f44509b77b023773df18206344b06fa581ad88f87a85c58d4dfc",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "ropes-django-koji": {
+      "ticks": 886,
+      "joints": 52274,
+      "sha256": "2e28bd6adc04157dfed37129c3845cf2a24c2b741c8c4d0ab148aad2e5ee1578",
+      "arena": 1,
+      "p1": 192,
+      "p2": 204,
+      "first_us_tick": 1405
+    },
+    "ropes-koji-inoba": {
+      "ticks": 869,
+      "joints": 44319,
+      "sha256": "ce334344d27bb3ec28c9f505eb2ee30d61a0b20aa4983b3c7252d7287642aba4",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "tifa-han-2": {
+      "ticks": 440,
+      "joints": 22000,
+      "sha256": "ca81c6be00e0e78a68b0d6dd5f5428df7b25407afe2c805cf389a1e330f9e391",
+      "arena": 1,
+      "p1": 189,
+      "p2": 129,
+      "first_us_tick": 1400
+    },
+    "doza-godhand-2": {
+      "ticks": 430,
+      "joints": 22360,
+      "sha256": "7e1867350406f9a726d8f9b003ace6731bcc480df50e8474a7bab352d17b31b6",
+      "arena": 1,
+      "p1": 165,
+      "p2": 135,
+      "first_us_tick": 1410
+    },
+    "cloud-sephiroth-2": {
+      "ticks": 425,
+      "joints": 21675,
+      "sha256": "49e8fe0c7cc93e0ab88a81553fb1d5fe5ebb58fee054826c88a26ffb5c456362",
+      "arena": 1,
+      "p1": 183,
+      "p2": 201,
+      "first_us_tick": 1415
+    },
+    "lee-yoko-2": {
+      "ticks": 425,
+      "joints": 21675,
+      "sha256": "56e7874a59c50ff18137835c95b21abe0599454e521bd8e4a8809f44b9321e25",
+      "arena": 1,
+      "p1": 141,
+      "p2": 171,
+      "first_us_tick": 1415
+    },
+    "clair-jo-2": {
+      "ticks": 422,
+      "joints": 21522,
+      "sha256": "0c8d7afbbd8d57fcd04837c150eb11629e11bbd1aa55bc04d6e692b4b5c1ca62",
+      "arena": 1,
+      "p1": 213,
+      "p2": 177,
+      "first_us_tick": 1418
+    },
+    "yuffie-sasuke-2": {
+      "ticks": 414,
+      "joints": 21528,
+      "sha256": "a729b4bdd9bf40036dcb1441379e5047d91c2c48219582dd9cc6632f71255c46",
+      "arena": 1,
+      "p1": 219,
+      "p2": 159,
+      "first_us_tick": 1426
+    },
+    "vincent-zack-2": {
+      "ticks": 437,
+      "joints": 22287,
+      "sha256": "5faaef673c10a3701d4bd423816bd247eabc8cc9bda9a918cb7b0079c837be92",
+      "arena": 1,
+      "p1": 225,
+      "p2": 237,
+      "first_us_tick": 1403
+    },
+    "koji-inoba-2": {
+      "ticks": 418,
+      "joints": 20900,
+      "sha256": "dad24d44f890239b596f6fdcf63b3165e0839d16981b5f208bf2e22e0dbb00b0",
+      "arena": 1,
+      "p1": 207,
+      "p2": 147,
+      "first_us_tick": 1422
+    },
+    "han-godhand-3": {
+      "ticks": 427,
+      "joints": 21777,
+      "sha256": "2fefe09057785ad44a4d338ca2ba4447b82ccfdecb9f583266f8c0c1ff493363",
+      "arena": 1,
+      "p1": 252,
+      "p2": 258,
+      "first_us_tick": 1413
+    },
+    "lee-inoba-3": {
+      "ticks": 417,
+      "joints": 21267,
+      "sha256": "e35881df6fdf9cd102d6678f95c04e745f499a8ad0f99511fcf1ab91927f2159",
+      "arena": 1,
+      "p1": 243,
+      "p2": 261,
+      "first_us_tick": 1423
+    },
+    "sasuke-doza-3": {
+      "ticks": 422,
+      "joints": 22366,
+      "sha256": "9803eaac228cdcd01d9bfa19e35d82270133d4e184b629fc0905c9bf74d138ce",
+      "arena": 1,
+      "p1": 249,
+      "p2": 255,
+      "first_us_tick": 1418
+    },
+    "yoko-jo-3": {
+      "ticks": 419,
+      "joints": 21369,
+      "sha256": "b7c3ef1cac4e587a955d45e3ed66091b0857994ea5fc1ae1554e91587311fb49",
+      "arena": 1,
+      "p1": 231,
+      "p2": 264,
+      "first_us_tick": 1421
+    },
+    "cloud-tifa-3": {
+      "ticks": 446,
+      "joints": 22746,
+      "sha256": "15367c219cdb38466519c1e639fb0a3f2646155fb3c4fd96e1e8eb4a403b091b",
+      "arena": 1,
+      "p1": 246,
+      "p2": 240,
+      "first_us_tick": 1394
+    },
+    "grab-miss": {
+      "ticks": 299,
+      "joints": 15249,
+      "sha256": "5032a3498a82336c9fa4c78011a2ba25837a8486484ea651cbeb0301ff0df95a",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "grab-14": {
+      "ticks": 839,
+      "joints": 42789,
+      "sha256": "3978412912b26f4ebaa7395c49edbb3a9f96e1b6185c466704a4df7575100218",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "grab-4": {
+      "ticks": 739,
+      "joints": 37689,
+      "sha256": "90053ce4b112f62f916a2d52426443f4334d5aef2bde7f0649516bd884b41008",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "grab-11": {
+      "ticks": 760,
+      "joints": 38760,
+      "sha256": "682b9a8a2287b78e9d0649e262257be4bce85955376fc0f501338d606d6e01d0",
+      "arena": 1,
+      "p1": 186,
+      "p2": 126,
+      "first_us_tick": 1401
+    },
+    "grab-1": {
+      "ticks": 760,
+      "joints": 38760,
+      "sha256": "c96dc55b6aa686dd05e7e0d45023484dc20f146eba60954ea55cc37ff1ef747e",
+      "arena": 1,
+      "p1": 186,
+      "p2": 126,
+      "first_us_tick": 1401
+    },
+    "grab-7": {
+      "ticks": 750,
+      "joints": 39000,
+      "sha256": "55c74c7d6093c0f9f3e0114290c8b0da919e732fafb40ae19b2db6c2327f0b09",
+      "arena": 1,
+      "p1": 162,
+      "p2": 132,
+      "first_us_tick": 1411
+    },
+    "grab-2": {
+      "ticks": 750,
+      "joints": 39000,
+      "sha256": "36f0505df2bc8b5ba40c32c1f5ee4c7ef6269b6ca3a6fdead52cc3d06bc3f9eb",
+      "arena": 1,
+      "p1": 162,
+      "p2": 132,
+      "first_us_tick": 1411
+    },
+    "grab-10": {
+      "ticks": 746,
+      "joints": 38792,
+      "sha256": "c2f6c3f2f4540ba42afb004129620d9a8de99278d13dc466dbd21a5d9c9a5a0d",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "grab-13": {
+      "ticks": 746,
+      "joints": 38792,
+      "sha256": "56e004be13701f403dbf0631b9c09870ae7a61b676cdff57436a346eaa0ba822",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "grab-3": {
+      "ticks": 746,
+      "joints": 38046,
+      "sha256": "5a08818e9aedbfbea704ea6254ec942443e11390a06c7eeaa2c4642a7e189766",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "grab-8": {
+      "ticks": 746,
+      "joints": 38046,
+      "sha256": "b8e4fbe464a2f916703f5f9bc9928accde96f559ff2d24660709b9616a4db6fe",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "grab-15": {
+      "ticks": 744,
+      "joints": 37200,
+      "sha256": "322e64aac566da6e8e68721c26ecefb5f7769a7bef0c4e7f9bbf18cdacb89bf5",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "grab-9": {
+      "ticks": 744,
+      "joints": 37200,
+      "sha256": "19e95dd25c89be4d4d6637f638990b90c6f8bf851435e06c832319dc3e1a9483",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "grab-16": {
+      "ticks": 734,
+      "joints": 38168,
+      "sha256": "988e893cc0be3a127020a8219135a49b4e77bfec9bb77498ef8b316eb3c08212",
+      "arena": 1,
+      "p1": 216,
+      "p2": 156,
+      "first_us_tick": 1427
+    },
+    "grab-6": {
+      "ticks": 734,
+      "joints": 38168,
+      "sha256": "9a590cefbb04d5551f43697779398393fc8ccd8c8f311e5784a525321dba5851",
+      "arena": 1,
+      "p1": 216,
+      "p2": 156,
+      "first_us_tick": 1427
+    },
+    "grab-17": {
+      "ticks": 756,
+      "joints": 37044,
+      "sha256": "976c500bad6b266d7d57d838bf4255a15f8b66b5964a5cc2a09c89b3b48cf44d",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "grab-19": {
+      "ticks": 756,
+      "joints": 37044,
+      "sha256": "96a0eb4c4cbeed208277eeec314f8fad35605e4986de0789199b623a1c8e6347",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "grab-12": {
+      "ticks": 756,
+      "joints": 44604,
+      "sha256": "bbb6d6fe0e29a97f432bc617f2f7adadecb20b7f1b20b600c35bcfea3e6c78b9",
+      "arena": 1,
+      "p1": 192,
+      "p2": 204,
+      "first_us_tick": 1405
+    },
+    "grab-vs-django": {
+      "ticks": 856,
+      "joints": 50504,
+      "sha256": "2c29bfbdc9e423ad97c97139ca0e9b02c1b02e53b2f48cbf9b5cdca3daff6368",
+      "arena": 1,
+      "p1": 192,
+      "p2": 204,
+      "first_us_tick": 1405
+    },
+    "power-14": {
+      "ticks": 729,
+      "joints": 37179,
+      "sha256": "79a7e8e0a574dad3cf87bf3ab3ffdfd7e316afcf48e0b305e3031e833267180c",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "ranged-14": {
+      "ticks": 599,
+      "joints": 30549,
+      "sha256": "326b2b088b5dbb9add8e3821abb91e858f5b80b06e89f0b4e12e7681903b3251",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "power-4": {
+      "ticks": 729,
+      "joints": 37179,
+      "sha256": "73d6f8acb8890846acd37964e93e112475b56116f4bc41df32b129862ea0e498",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "ranged-4": {
+      "ticks": 599,
+      "joints": 30549,
+      "sha256": "9111db4cbe85ab0e2c9d5a2b3adb8603508a7898a3d0abab7094480fb35958f6",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "power-11": {
+      "ticks": 750,
+      "joints": 38250,
+      "sha256": "68f425270621ea8147ac6744226133df4f1e50b557ec37bf1b0fd6ffbf02ccb3",
+      "arena": 1,
+      "p1": 186,
+      "p2": 126,
+      "first_us_tick": 1401
+    },
+    "ranged-11": {
+      "ticks": 620,
+      "joints": 31620,
+      "sha256": "1d295b9a0bc2f1eb3964995abbe3a4838e2541d355a3f48457b2d31f7bbd1164",
+      "arena": 1,
+      "p1": 186,
+      "p2": 126,
+      "first_us_tick": 1401
+    },
+    "power-1": {
+      "ticks": 750,
+      "joints": 38250,
+      "sha256": "4f49108515628427fd71141a5c7015bdbdc575afa453a7d32553259205331b94",
+      "arena": 1,
+      "p1": 186,
+      "p2": 126,
+      "first_us_tick": 1401
+    },
+    "ranged-1": {
+      "ticks": 620,
+      "joints": 31620,
+      "sha256": "a14f889b1c282917591a86cf3390a8145fdf644b4265ae10b318d79ce9b280f9",
+      "arena": 1,
+      "p1": 186,
+      "p2": 126,
+      "first_us_tick": 1401
+    },
+    "power-7": {
+      "ticks": 740,
+      "joints": 38480,
+      "sha256": "e3057bfe5ea28a16631d9da84aa6ae48f7ba69d0ffd9ea9fd1d9e3bc6b30f824",
+      "arena": 1,
+      "p1": 162,
+      "p2": 132,
+      "first_us_tick": 1411
+    },
+    "ranged-7": {
+      "ticks": 610,
+      "joints": 31720,
+      "sha256": "79a63cc1b362afc696417b75d31f50af7b1edbc38b6b496c22a80b5afe721486",
+      "arena": 1,
+      "p1": 162,
+      "p2": 132,
+      "first_us_tick": 1411
+    },
+    "power-2": {
+      "ticks": 740,
+      "joints": 38432,
+      "sha256": "ab21c6d5ef9976ccf1f898e9488636c78740ee6d13c8765a8b3160382e168518",
+      "arena": 1,
+      "p1": 162,
+      "p2": 132,
+      "first_us_tick": 1411
+    },
+    "ranged-2": {
+      "ticks": 610,
+      "joints": 31672,
+      "sha256": "76a3a78a93b31935237f69a95c3b7f6237ace6e12d9e73a5b77854c26e2fc440",
+      "arena": 1,
+      "p1": 162,
+      "p2": 132,
+      "first_us_tick": 1411
+    },
+    "power-10": {
+      "ticks": 736,
+      "joints": 38272,
+      "sha256": "bb01c96e1ebc1d2ba96839f40421a0db0a21ca1a35d4eb6a98edff53ebee7e6e",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "ranged-10": {
+      "ticks": 606,
+      "joints": 31512,
+      "sha256": "8a4793d2869cb797e3f2b8dab5aae7ccac305986e0e973b31722cb7336748d74",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-10-again": {
+      "ticks": 436,
+      "joints": 22672,
+      "sha256": "224192d362b7954dbeaa4d50fb66b468102706261cfed5aa8f8a69a119069a75",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-10-advance": {
+      "ticks": 436,
+      "joints": 22672,
+      "sha256": "73c9ecda71d7d78ac40284a8778c11e213506822712cb2e87be102d9a2a4d39e",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-10-high": {
+      "ticks": 436,
+      "joints": 22672,
+      "sha256": "34cc5042a2f4176ef6ddbb60dcedf9ef3b73c204a44f1be6906af4baf3708ee8",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-10-low": {
+      "ticks": 436,
+      "joints": 22672,
+      "sha256": "da2ebb0d6352847f87a33549ee17f95d53b994f7df520322efa470a4b02dd662",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-10-empty": {
+      "ticks": 1536,
+      "joints": 79872,
+      "sha256": "f9a6a088ed8e3a5dd40cc173cb58541b1f80be7df2c52081848e22b4aa9542fd",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-13": {
+      "ticks": 736,
+      "joints": 38272,
+      "sha256": "a6bebbd792bd2370fc11e749c8f0574478a95cfbf826457a1218a447cf8aa2dc",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "ranged-13": {
+      "ticks": 606,
+      "joints": 31512,
+      "sha256": "eeb3fd77c1929f970d64239f364f8a3fd206d6ef3d2e8acd9a24183897ffb81c",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-13-again": {
+      "ticks": 436,
+      "joints": 22672,
+      "sha256": "ef44c0d89fbd38ee0db2cb221a1ed198e914126207354613125f20d0d89d51fd",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-13-advance": {
+      "ticks": 436,
+      "joints": 22672,
+      "sha256": "d6a26b267a3966874acf530e88ec632d0f0c327db6717ea23d7cf7d69a0b2d36",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-13-high": {
+      "ticks": 436,
+      "joints": 22672,
+      "sha256": "57f7f36eef32eba21612a620da858efcf5adba5d7f29d8f8599afabdc5d6b798",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-13-low": {
+      "ticks": 436,
+      "joints": 22672,
+      "sha256": "27c227fb498db9d5491d37deb368e8a0629b6ccf830e99ea8acc0b8f55b49e5b",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-13-empty": {
+      "ticks": 1536,
+      "joints": 79872,
+      "sha256": "5458236f2015cf8cc39cd50439c6443e44a03d9d5d7639f7c37c66b8ec4a026b",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "power-3": {
+      "ticks": 736,
+      "joints": 37536,
+      "sha256": "d9ee13520d42f242b447448ee29e80107e025ce6c228a89080261c149150bcdd",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "ranged-3": {
+      "ticks": 606,
+      "joints": 30906,
+      "sha256": "1ab7be046c9a99fb6da442040cf7c6be45e416465bf025c31fc6abb4888a4087",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "power-8": {
+      "ticks": 736,
+      "joints": 37536,
+      "sha256": "7ed7f1f65e491de3e86436c75b25d2a24e907b0386b57061464dffd801381500",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "ranged-8": {
+      "ticks": 606,
+      "joints": 30906,
+      "sha256": "80c618218113aeda9e339e788ec098d66cfe78fd3dd83d23f437f6f887d5b355",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "power-15": {
+      "ticks": 734,
+      "joints": 36700,
+      "sha256": "e8a03650c2018531a660a8c407b78a5fa6e0683521b402e3687df8e16062c6d0",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "ranged-15": {
+      "ticks": 604,
+      "joints": 30200,
+      "sha256": "5413ccc74e736b2a6019bc23971330e9983dd75042285232eded83ae517bab59",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "power-9": {
+      "ticks": 734,
+      "joints": 37244,
+      "sha256": "a19be0d3dbc833dbdbc3ca3ae34eadf10532b1bd29ab6cf5ec8dbd61c95ae410",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "ranged-9": {
+      "ticks": 604,
+      "joints": 30642,
+      "sha256": "eb6babb694f219cfdb1550d6c761af8ab97c4bac3506b820946373ca4d46d63c",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "power-9-again": {
+      "ticks": 434,
+      "joints": 21777,
+      "sha256": "cafea1063fe30e918676d7d950adb35db6bd90a4a4c7ee5b41b441d30a45815b",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "power-9-advance": {
+      "ticks": 434,
+      "joints": 21972,
+      "sha256": "e07b5032c3a73d1df453d4aca084b540f953b62feb3ad795e69aa47cdc3a4b00",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "power-9-high": {
+      "ticks": 664,
+      "joints": 33702,
+      "sha256": "664bd0cdbb8233a5bfcff2a28b1327df5c5dc31f02537870cd608bfdba95c879",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "power-9-low": {
+      "ticks": 434,
+      "joints": 21972,
+      "sha256": "618d141e49475418deed677a84f59324d32d8fd9e3d36d4a8116773a036b039c",
+      "arena": 1,
+      "p1": 210,
+      "p2": 174,
+      "first_us_tick": 1417
+    },
+    "power-16": {
+      "ticks": 724,
+      "joints": 37648,
+      "sha256": "45bd7b51f399216a6f1648208455f8b5344dac066e8f8c5220bfae7f91786eb6",
+      "arena": 1,
+      "p1": 216,
+      "p2": 156,
+      "first_us_tick": 1427
+    },
+    "ranged-16": {
+      "ticks": 594,
+      "joints": 30888,
+      "sha256": "cb9383fd8d8fa286b019fcaeeac45a231589156d076b30aed8623db4c1994d4a",
+      "arena": 1,
+      "p1": 216,
+      "p2": 156,
+      "first_us_tick": 1427
+    },
+    "power-6": {
+      "ticks": 724,
+      "joints": 37648,
+      "sha256": "292e6612e3370614575b216d27f7a10ba6ed9266d0f9c5e60f68e21392635647",
+      "arena": 1,
+      "p1": 216,
+      "p2": 156,
+      "first_us_tick": 1427
+    },
+    "ranged-6": {
+      "ticks": 594,
+      "joints": 30888,
+      "sha256": "02f4389d9dd055639ffeae4659e928e18d61d6fcce469c796870ca50a765c1fd",
+      "arena": 1,
+      "p1": 216,
+      "p2": 156,
+      "first_us_tick": 1427
+    },
+    "power-17": {
+      "ticks": 746,
+      "joints": 36554,
+      "sha256": "3789282915d057efa92c4cc873c6ef24d8ce77b7a000983a510854132634d7ad",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "ranged-17": {
+      "ticks": 616,
+      "joints": 30184,
+      "sha256": "b9ece883c6c61bbba5b2d8df1fe04c59d52f0ce50920a996926ac88f99a045dc",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "power-19": {
+      "ticks": 746,
+      "joints": 36554,
+      "sha256": "c5ca066f95835a8f29505cbe347e8ccd36a3c26759a19b3b069770323c70efc5",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "ranged-19": {
+      "ticks": 616,
+      "joints": 30184,
+      "sha256": "f255b72b685f710ca3b2cfee6c6c73e58e06a28786b06123f8b3e3dfab8b7fb1",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "power-19-again": {
+      "ticks": 446,
+      "joints": 21854,
+      "sha256": "019e44a4b38cd214d09dc2ea7cf51f55152290ab34402bb2a2b34ec3b0436215",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "power-19-advance": {
+      "ticks": 446,
+      "joints": 21854,
+      "sha256": "8ce00084ad997193891dd1b87c40319b07dc60d4852b12742b3cbe7bd3f78c4b",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "power-19-high": {
+      "ticks": 446,
+      "joints": 21854,
+      "sha256": "bab23d70e75aa9d69f2fc5333ebc42490effcc58c1a326c1f22448dddc4ff9a1",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "power-19-low": {
+      "ticks": 446,
+      "joints": 21854,
+      "sha256": "138b9dde0d100bf37a336fa57d5dcb73426d945de39e0fa6360aa29087bc42f8",
+      "arena": 1,
+      "p1": 222,
+      "p2": 234,
+      "first_us_tick": 1405
+    },
+    "power-12": {
+      "ticks": 746,
+      "joints": 44014,
+      "sha256": "5e28b8e1b7710e2dafbb4f5a6b281a6eccf6b2d13a6f29529589bf61828b2941",
+      "arena": 1,
+      "p1": 192,
+      "p2": 204,
+      "first_us_tick": 1405
+    },
+    "ranged-12": {
+      "ticks": 616,
+      "joints": 36344,
+      "sha256": "53924629d7576774cbfea4954288b45023ce7cb284fc312c2fe2164d8f73ecad",
+      "arena": 1,
+      "p1": 192,
+      "p2": 204,
+      "first_us_tick": 1405
+    },
+    "django-rebound": {
+      "ticks": 597,
+      "joints": 40596,
+      "sha256": "d2340cf52ea63640b97b5efe5428bb333bc967a065aec0fe3e64851dd319f3f5",
+      "arena": 1,
+      "p1": 192,
+      "p2": 195,
+      "first_us_tick": 1414
+    },
+    "tifa-vs-django": {
+      "ticks": 623,
+      "joints": 36757,
+      "sha256": "0a39fef1af0f19cd56b043297cd9e450d42adac81068d6f31292353a61534788",
+      "arena": 1,
+      "p1": 192,
+      "p2": 186,
+      "first_us_tick": 1388
+    },
+    "interrupt-cloud": {
+      "ticks": 376,
+      "joints": 19552,
+      "sha256": "42fe8fd541a9423ad3c3af9577b264207e0663b5c5a659785286a37a01aa47b9",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "interrupt-lee": {
+      "ticks": 376,
+      "joints": 19176,
+      "sha256": "58e8b857d3dab01d2c01e0909e4d73f92c42ab2ae689c2eb8bde2588d7a69fcf",
+      "arena": 1,
+      "p1": 138,
+      "p2": 168,
+      "first_us_tick": 1415
+    },
+    "blade-contact": {
+      "ticks": 376,
+      "joints": 19552,
+      "sha256": "69f083a9347d729c217d95a3ed9d5b589c8ac0336856887b80f24db07bab8473",
+      "arena": 1,
+      "p1": 180,
+      "p2": 198,
+      "first_us_tick": 1415
+    },
+    "perimeter-dome": {
+      "ticks": 509,
+      "joints": 25959,
+      "sha256": "5d1dacce17a241154769d3f3886ac0e3da3ef51adc5b7e35b655824e8d613a5e",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "arena-dome": {
+      "ticks": 395,
+      "joints": 20145,
+      "sha256": "497588a1e79b96ac97dcc9ed7c385c96410df2e465eba9150e1ce647ae26d94f",
+      "arena": 1,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1422
+    },
+    "perimeter-roof": {
+      "ticks": 505,
+      "joints": 25755,
+      "sha256": "ed23281f9b4d64e15d12bdc5d3d685e890027115fbae840ef7021ddab7a1133a",
+      "arena": 2,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1426
+    },
+    "arena-roof": {
+      "ticks": 391,
+      "joints": 19941,
+      "sha256": "2f98e104df6347472392f4cd4a9291dae482dc1e0def6ff0a5eda4a06acd4503",
+      "arena": 2,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1426
+    },
+    "perimeter-airship": {
+      "ticks": 520,
+      "joints": 26520,
+      "sha256": "40344cb5cd6ba3e3458d00ab08450ffae502231a99aa23253039b0efe830c3be",
+      "arena": 3,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1411
+    },
+    "arena-airship": {
+      "ticks": 406,
+      "joints": 20706,
+      "sha256": "dacaba1ebb5010e8cd83b4bb9e155c96bd9745c6ef30e1e279ea40faa3e6093c",
+      "arena": 3,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1411
+    },
+    "perimeter-hong-kong": {
+      "ticks": 513,
+      "joints": 26163,
+      "sha256": "54ca2c9b69202cb24a7a2a4d0ae77a6944162009bc8807dccb294f20d0ae2a7f",
+      "arena": 4,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1418
+    },
+    "arena-hong-kong": {
+      "ticks": 399,
+      "joints": 20349,
+      "sha256": "779096624e6318dc79f5e901df096a759ae17e04dabacb19f67bac26b4b8e452",
+      "arena": 4,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1418
+    },
+    "perimeter-train": {
+      "ticks": 519,
+      "joints": 26469,
+      "sha256": "e5e1142e4beaa89b8d6aff0cef3e3db0bc31badddcc083bbb4717264d5c8c1c5",
+      "arena": 5,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1412
+    },
+    "arena-train": {
+      "ticks": 405,
+      "joints": 20655,
+      "sha256": "e7416e4af1879f878eecc0359688d65b23ed0146a9655cb22e51a0909affe807",
+      "arena": 5,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1412
+    },
+    "perimeter-colosseum": {
+      "ticks": 498,
+      "joints": 25398,
+      "sha256": "911ddd10f5b0b593923468f76969d4d7bb2fbfb6cf80f22e1748386f657f581d",
+      "arena": 6,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1433
+    },
+    "arena-colosseum": {
+      "ticks": 384,
+      "joints": 19584,
+      "sha256": "0e9bc0575614c2173c3200ce9dd446d49fe14687df22c4152d3ec506bfb5140b",
+      "arena": 6,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1433
+    },
+    "perimeter-dig-site": {
+      "ticks": 515,
+      "joints": 26265,
+      "sha256": "c633f22c049c4341a029226bb7fee197025c79eb930cf6203d5d565e49b85549",
+      "arena": 7,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1416
+    },
+    "arena-dig-site": {
+      "ticks": 401,
+      "joints": 20451,
+      "sha256": "555dee552fa202be59360609b1480f7acb4db4d97a45380f325e5fa9abd8d7cc",
+      "arena": 7,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1416
+    },
+    "perimeter-shelter": {
+      "ticks": 517,
+      "joints": 26367,
+      "sha256": "372f795aa0c29bfd3775feb7f0ce97962660b6b1a459216a816b196ed8d0f1bc",
+      "arena": 8,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "arena-shelter": {
+      "ticks": 403,
+      "joints": 20553,
+      "sha256": "4f4b101be46eeaf1e9dd866c8f2ef3eebdaeaa8b2272de7c029875c0924d99ae",
+      "arena": 8,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "perimeter-elevator": {
+      "ticks": 517,
+      "joints": 26367,
+      "sha256": "2a09e9468ecbf733b7c7a54652eaf5f352a2f508abc2f1b10c756cc4f84139b3",
+      "arena": 9,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "arena-elevator": {
+      "ticks": 403,
+      "joints": 20553,
+      "sha256": "cd5e9feede112148da1a9627d59e91a6a83c0df7039081b674b96cd7ff9cab6b",
+      "arena": 9,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "perimeter-underground": {
+      "ticks": 500,
+      "joints": 25500,
+      "sha256": "69e82f38dacb4836eded58b578d242a9072433ea4a623402048e04cd34e6070d",
+      "arena": 10,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1431
+    },
+    "arena-underground": {
+      "ticks": 386,
+      "joints": 19686,
+      "sha256": "00ed83600e5e43986a6b08ca490dfd114823ec17843ff4b75b9adedf81887c37",
+      "arena": 10,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1431
+    },
+    "perimeter-computer": {
+      "ticks": 513,
+      "joints": 26163,
+      "sha256": "5343a27ca7cdc607698bb9b3879767f37ff9f0c333c37d8cc899f349dc1ddb32",
+      "arena": 11,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1418
+    },
+    "arena-computer": {
+      "ticks": 399,
+      "joints": 20349,
+      "sha256": "8082b65d15bfcf1a81110e17b1970397e92df96aac819bfc75f90aca71184a24",
+      "arena": 11,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1418
+    },
+    "drop-colosseum": {
+      "ticks": 458,
+      "joints": 23358,
+      "sha256": "fde909487922638a7a8c9f6e202ea44dd72fd6e6d4d063845cf745a28e9b764d",
+      "arena": 6,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1433
+    },
+    "vault-colosseum": {
+      "ticks": 378,
+      "joints": 19278,
+      "sha256": "d58e9085ffe2513e93b6533f7b178805b8a3c3f2823d70ff93ceaa023946820a",
+      "arena": 6,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1433
+    },
+    "drop-elevator": {
+      "ticks": 477,
+      "joints": 24327,
+      "sha256": "874095c14880bb878e77c88ad8c42dc9e193552eadf4a77e4270ca49b5ce964f",
+      "arena": 9,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "vault-elevator": {
+      "ticks": 397,
+      "joints": 20247,
+      "sha256": "6f21a0a39a06e7844c0b1007087ee77e0e953a16e757e85717800130ebb49f39",
+      "arena": 9,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "vault-roof": {
+      "ticks": 450,
+      "joints": 22950,
+      "sha256": "985ae629b45d4f5c785f168c214ea5be6dd8dd07456c0a9643a4562897cdb909",
+      "arena": 2,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1426
+    },
+    "vault-computer": {
+      "ticks": 393,
+      "joints": 20043,
+      "sha256": "6a2ecd37f1451f5ee12fc2c2a52e33bdf524179587b62c63a281a39d9866f208",
+      "arena": 11,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1418
+    },
+    "throw-airship": {
+      "ticks": 850,
+      "joints": 43350,
+      "sha256": "cacb085d60d3b4f0239a6165f8b3052633dfc6f9c29f59a6ba33aff676a7196b",
+      "arena": 3,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1411
+    },
+    "throw-shelter": {
+      "ticks": 847,
+      "joints": 43197,
+      "sha256": "066fa6bb7193d9764cd1d9b359d30c25825037150ff601ab302d996f9e4f65b9",
+      "arena": 8,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "throw-roof": {
+      "ticks": 735,
+      "joints": 37485,
+      "sha256": "fcb13838844ded31c2e8878ebdb3c55c725ef0a51c29b85bf883db60e650a490",
+      "arena": 2,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1426
+    },
+    "catch-train": {
+      "ticks": 739,
+      "joints": 37689,
+      "sha256": "b4ac18c333a71d836630551bb99025c9803ae6d6688fe8306070b97a9dc7afae",
+      "arena": 5,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1412
+    },
+    "catch-shelter": {
+      "ticks": 737,
+      "joints": 37587,
+      "sha256": "4d10579bef920e313f7bc6d558d2bdbbc917f07e3adad28a118bafe8accb7f3e",
+      "arena": 8,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "blast-airship": {
+      "ticks": 740,
+      "joints": 37740,
+      "sha256": "3675566402bd56975e6f1c805aaf08958e4b7102a7563f5fe2ba3426991be675",
+      "arena": 3,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1411
+    },
+    "blast-shelter": {
+      "ticks": 737,
+      "joints": 37587,
+      "sha256": "50279696e3678bfd1d903b9d3b4bef2942e79c2bba3e09e1ec6ed2c3bd6a1b96",
+      "arena": 8,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "ranged-shelter": {
+      "ticks": 607,
+      "joints": 30957,
+      "sha256": "2b5df2f79934cd4e8aa5ecb36833b2449c27067ee830232f71d4b4ab4b7ff835",
+      "arena": 8,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "link-shelter": {
+      "ticks": 777,
+      "joints": 39627,
+      "sha256": "f82af4edeb36df51a33b1fdad2f39383ae5c00f40c992ac17f9baf8a7c6e1ae4",
+      "arena": 8,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    },
+    "guard-shelter": {
+      "ticks": 947,
+      "joints": 48297,
+      "sha256": "2b0dc72095862ff9022cf7126df3c8967a668c06e3cb94d4ed80dd055800a864",
+      "arena": 8,
+      "p1": 204,
+      "p2": 144,
+      "first_us_tick": 1414
+    }
+  },
+  "cpu_rounds": {
+    "data": [
+      {
+        "number": 1,
+        "arena": "Dome",
+        "geometry": 336,
+        "matches": 1936,
+        "ticks": 3089267,
+        "hits": 43152,
+        "power_starts": 8197,
+        "base_id": 3,
+        "loaded_variant": 26
+      },
+      {
+        "number": 2,
+        "arena": "Roof",
+        "geometry": 341,
+        "matches": 1936,
+        "ticks": 3022438,
+        "hits": 43300,
+        "power_starts": 8054,
+        "base_id": 9,
+        "loaded_variant": 32
+      },
+      {
+        "number": 3,
+        "arena": "Airship",
+        "geometry": 349,
+        "matches": 1936,
+        "ticks": 3035339,
+        "hits": 42948,
+        "power_starts": 8230,
+        "base_id": 17,
+        "loaded_variant": 40
+      },
+      {
+        "number": 4,
+        "arena": "Hong Kong",
+        "geometry": 346,
+        "matches": 1936,
+        "ticks": 3061295,
+        "hits": 42550,
+        "power_starts": 7999,
+        "base_id": 14,
+        "loaded_variant": 37
+      },
+      {
+        "number": 5,
+        "arena": "Train",
+        "geometry": 357,
+        "matches": 1936,
+        "ticks": 2908619,
+        "hits": 42494,
+        "power_starts": 7620,
+        "base_id": 4,
+        "loaded_variant": 4
+      },
+      {
+        "number": 6,
+        "arena": "Colosseum",
+        "geometry": 339,
+        "matches": 1936,
+        "ticks": 3085085,
+        "hits": 43406,
+        "power_starts": 8022,
+        "base_id": 7,
+        "loaded_variant": 30
+      },
+      {
+        "number": 7,
+        "arena": "Dig Site",
+        "geometry": 348,
+        "matches": 1936,
+        "ticks": 3011165,
+        "hits": 42866,
+        "power_starts": 7862,
+        "base_id": 16,
+        "loaded_variant": 39
+      },
+      {
+        "number": 8,
+        "arena": "Shelter",
+        "geometry": 344,
+        "matches": 1936,
+        "ticks": 3094967,
+        "hits": 43578,
+        "power_starts": 8231,
+        "base_id": 12,
+        "loaded_variant": 35
+      },
+      {
+        "number": 9,
+        "arena": "Elevator",
+        "geometry": 364,
+        "matches": 1936,
+        "ticks": 3059704,
+        "hits": 42827,
+        "power_starts": 7985,
+        "base_id": 15,
+        "loaded_variant": 15
+      },
+      {
+        "number": 10,
+        "arena": "Underground",
+        "geometry": 342,
+        "matches": 1936,
+        "ticks": 3098239,
+        "hits": 43232,
+        "power_starts": 8482,
+        "base_id": 10,
+        "loaded_variant": 33
+      },
+      {
+        "number": 11,
+        "arena": "Computer",
+        "geometry": 338,
+        "matches": 1936,
+        "ticks": 3037472,
+        "hits": 43086,
+        "power_starts": 8030,
+        "base_id": 5,
+        "loaded_variant": 28
+      }
+    ],
+    "total": {
+      "matches": 21296,
+      "ticks": 33503590,
+      "hits": 473439,
+      "power_starts": 88712
+    },
+    "scope": "One complete sweep on each x64 package. Counts below are per platform. For each stage number, use ehrgeiz-fighter --versus --disc US.bin --stage NUMBER --check.",
+    "native_player_sha256": {
+      "windows": "fdb606211b886c8bff86324c4cb75cb09a3edb1b64b8ad02182d1d8d18da85cc",
+      "linux": "2259e4246ba02330c4208685797ffb946e1b19ace2935694e60d9f8fc93482b8"
+    }
+  },
+  "package_commit": "005644e8288dc77e1f4baba1b1a87ebb6c134b86",
+  "pictures": {
+    "source": "docs/screenshots/README.md#the-eleven-arenas",
+    "png": "Windows OpenGL, 960x540, disc textures.",
+    "ppm": "Matched Windows and Linux software renders at 640x360. Blank uses Enhanced with disc textures. Classic uses --original --no-textures. Installed uses the Enhanced installation with both fighter options.",
+    "scenes": {
+      "Dome": {
+        "p1": 174,
+        "p2": 168,
+        "tick": 106,
+        "screenshot": "native-arena-dome.png",
+        "screenshot_sha256": "18fdc3030c59b5f854b4c5782f650033b5869bde82518a0428ef287c46c22ca3",
+        "blank_ppm_sha256": "021cbacd990b8f8146d3cf0b4cab6d6b08a941f22c5c4c6a42ec25f17244fb38",
+        "classic_ppm_sha256": "1f795381a46d5fc22ef84eb72f2f6252a74ff482d9ee2c1e51931569baa0ea75",
+        "installed_ppm_sha256": "34b119b347c716ad406768db8a404822eaf57947493a0d98d4ca4a996b46c9c0",
+        "loaded_hd_tiles": [
+          10,
+          11
+        ],
+        "tiles": [
+          11,
+          11
+        ]
+      },
+      "Roof": {
+        "p1": 204,
+        "p2": 144,
+        "tick": 259,
+        "screenshot": "native-arena-roof.png",
+        "screenshot_sha256": "c7d795785c2327888c4a401a79b3d2795fe97dd3249348522e80f0338ea51285",
+        "input_lf_sha256": "0e08d0db5bfe8836eb9826c8b606b45947ec7d1a1699b15238b438401002ba55",
+        "blank_ppm_sha256": "84c2ea625dea67dd04904d8f3b0e55a6452379d301e351e94b5e949f9d720a00",
+        "classic_ppm_sha256": "bde0ebab3481b99b2028ec65985ed93ef481a9770421b17081be99ee353839f7",
+        "installed_ppm_sha256": "a81e10096613c518876a0a63ca3144d3984802d2628f628ca8c858249d369b53",
+        "loaded_hd_tiles": [
+          9,
+          7
+        ],
+        "tiles": [
+          9,
+          7
+        ]
+      },
+      "Airship": {
+        "p1": 222,
+        "p2": 198,
+        "tick": 141,
+        "screenshot": "native-arena-airship.png",
+        "screenshot_sha256": "82f9f296ac65290172c4699ed7954bd149b82ec3f0960b0c702fb90b2ee03710",
+        "input_lf_sha256": "2f2ab4fd3f88e74deb0dd5c2bc3c752b7a20f27edc0e1acbe3283972f36e13d4",
+        "blank_ppm_sha256": "e8a5e7bf5e8bdbd344d77742684d834becfa527aa161d6413aa32b172d4f7cdf",
+        "classic_ppm_sha256": "da25b12026483d5dee575e76479f29e3333123dfe5b71c88f3c8dfb36f1b922b",
+        "installed_ppm_sha256": "1aecdffbc13a2ccf44a574680ba325188fbc8ce29c029637dd7d283ce9a69d69",
+        "loaded_hd_tiles": [
+          16,
+          10
+        ],
+        "tiles": [
+          16,
+          10
+        ]
+      },
+      "Hong Kong": {
+        "p1": 126,
+        "p2": 138,
+        "tick": 119,
+        "screenshot": "native-arena-hong-kong.png",
+        "screenshot_sha256": "d5666f1fead12befb2fc20d3f2eba2cd3b42b31b3f00087068dd12abc5dbc5c3",
+        "input_lf_sha256": "7b973a6bb4d7c34c82757ec9bfc3b7c40dbfa73ccb6070e85e1e661e871711c5",
+        "blank_ppm_sha256": "d1e33b103046584c93653eb6cfd66d35a302b441318968ce244cca5a2a8251aa",
+        "classic_ppm_sha256": "5e20c32be24af14da358fffeb4536ed5bbb725d27cbc38e7ee523d86122f8fd6",
+        "installed_ppm_sha256": "69d805fc2169f235387720ab8e12da0625821889f64a5acd183fd102eb25dd50",
+        "loaded_hd_tiles": [
+          13,
+          8
+        ],
+        "tiles": [
+          13,
+          8
+        ]
+      },
+      "Train": {
+        "p1": 216,
+        "p2": 156,
+        "tick": 101,
+        "screenshot": "native-arena-train.png",
+        "screenshot_sha256": "6dfd4254c15e32f86f97d3c1733a49eb77d52fa4d74417d15f45bde25bde6cb1",
+        "input_lf_sha256": "2e3657cf0b764a6a59b709a6af599fc4e050efc500d33a0eab320ce000812fbe",
+        "blank_ppm_sha256": "cab01d699d3a398dd24ce50242a7ec6868f9a26fd999e80303c2aaac2b973f5f",
+        "classic_ppm_sha256": "095a218c0f1eb0e5bde8c0165fd4d9352d688c46f0e90e0ebb7ebedeefce6167",
+        "installed_ppm_sha256": "ccd90af35df1c11a2b97269f329664556f8d7452615a050cc23f5d5dba024c1c",
+        "loaded_hd_tiles": [
+          0,
+          11
+        ],
+        "tiles": [
+          15,
+          12
+        ]
+      },
+      "Colosseum": {
+        "p1": 186,
+        "p2": 180,
+        "tick": 186,
+        "screenshot": "native-arena-colosseum.png",
+        "screenshot_sha256": "021b5c2cbb3e4c9a43a99ff688ce2ac076e7d1159516361fef315b5b94053e7a",
+        "input_lf_sha256": "6cf3b5359b9116bf3529268d9583cc8ccb8107d8e2ff794852ea77a9539835b9",
+        "blank_ppm_sha256": "d3ed7621d3ef615e9b87f57cd13493bb73458b1555f25e817911ee7a29375e68",
+        "classic_ppm_sha256": "50a70a9536b128ed414ec8caa20f2f1d2ca4cc8ac7bdd885462b12ac529bec52",
+        "installed_ppm_sha256": "77debb654f5493f767d7c496a87e31c56cc5d3fca3c09b9c38f43f182a612c3f",
+        "loaded_hd_tiles": [
+          11,
+          11
+        ],
+        "tiles": [
+          11,
+          11
+        ]
+      },
+      "Dig Site": {
+        "p1": 132,
+        "p2": 162,
+        "tick": 150,
+        "screenshot": "native-arena-dig-site.png",
+        "screenshot_sha256": "a746be2aa5ba42e173c2922be055b4b2eff324e4070a5de429c9848062ca66be",
+        "input_lf_sha256": "47596d7795084e4e0f2399bc8cf4bc3452de2966ab5e1a5c344a85dca112965b",
+        "blank_ppm_sha256": "9a0d09928065479373574296071b1cb01746ac40b6886d19a6ff883d9a3f980b",
+        "classic_ppm_sha256": "c2aa59a9d394011b863254b2a51159790a694995f35f01746d1a68a6a39abe85",
+        "installed_ppm_sha256": "64a952b1b4a201ffb52874955003f93e16e27673182a069e8e636ae1d11a906c",
+        "loaded_hd_tiles": [
+          9,
+          11
+        ],
+        "tiles": [
+          9,
+          11
+        ]
+      },
+      "Shelter": {
+        "p1": 174,
+        "p2": 192,
+        "tick": 110,
+        "screenshot": "native-arena-shelter.png",
+        "screenshot_sha256": "b0f22a84e09aa19e41e77699604c0110e7b6a6997af8a27ee1737747a940d638",
+        "input_lf_sha256": "0e3dd8201513b33e790d15e3daea0671180a0faf9c0ee5dde71f42faaeba35cf",
+        "blank_ppm_sha256": "b5833e5c9374c81ca0ce3736433361fbbd685c9f48ec945944ed6e9efa1aa24a",
+        "classic_ppm_sha256": "1b300e16e02c0b0bc5ca8df6dfe95b9dc163e697ec7d78fcb36a1b4261958349",
+        "installed_ppm_sha256": "5b97224e80a0c39ffa4a06e6335eda524a92b07ce5ee66a83df1bb9332285e52",
+        "loaded_hd_tiles": [
+          10,
+          5
+        ],
+        "tiles": [
+          11,
+          5
+        ]
+      },
+      "Elevator": {
+        "p1": 234,
+        "p2": 183,
+        "tick": 160,
+        "screenshot": "native-arena-elevator.png",
+        "screenshot_sha256": "5b38715ee3975af115f95de22f5feacc24a89a068be9b96fcae11f526ff1881b",
+        "input_lf_sha256": "2e6a41c1789c12957e37f205ad79ac1110c6cac488239df5ed0060d81a3b2738",
+        "blank_ppm_sha256": "9264513f9ca2834c0cc4ed5149363cba8f1a2e4603fa3ec44e131cfba3f237bc",
+        "classic_ppm_sha256": "4f377d3c6a085b3fea41047d9ebebdd1c7e1c89a808775fec75a9b7d6b3e854b",
+        "installed_ppm_sha256": "3dac54fc9e984972b6a71fe2e9a7796d54147f111e7ea72d7f54fa7cd7884be6",
+        "loaded_hd_tiles": [
+          10,
+          11
+        ],
+        "tiles": [
+          10,
+          11
+        ]
+      },
+      "Underground": {
+        "p1": 210,
+        "p2": 207,
+        "tick": 154,
+        "screenshot": "native-arena-underground.png",
+        "screenshot_sha256": "05d0fb2328263111d89bdd950e01d4b254f01d3e5f897fa337189bd60e7c5c59",
+        "input_lf_sha256": "2f2ab4fd3f88e74deb0dd5c2bc3c752b7a20f27edc0e1acbe3283972f36e13d4",
+        "blank_ppm_sha256": "3fbaa9d31bfae430b8c27ffecbfbbd43cd89c36de7f8bbd2bf4d3f44f83317dc",
+        "classic_ppm_sha256": "dab82e938ed304cab89f1d68659b6770ee9f96ec2720e5ea72dfb6c0eef055c0",
+        "installed_ppm_sha256": "7899c6c9fa06f195edcaacbf189a60af96ef3d4faef475ee3568a4a1c340cae6",
+        "loaded_hd_tiles": [
+          11,
+          9
+        ],
+        "tiles": [
+          11,
+          9
+        ]
+      },
+      "Computer": {
+        "p1": 204,
+        "p2": 144,
+        "tick": 181,
+        "screenshot": "native-arena-computer.png",
+        "screenshot_sha256": "b2b5e2323e26ad02628c8422e4feb08e3e0664d12ad63114156da8af895e1fa6",
+        "input_lf_sha256": "ec0659be97acb0bd3fb0767c9575b99d1cda137f9193b6b5c0dd14b4b5e21371",
+        "blank_ppm_sha256": "0149f22a25992bfc838ac6a033ecc8257d6bbe8a324b101436d550b5a2500c0b",
+        "classic_ppm_sha256": "8d8bf1746e78e92292ef722fa57022a2cfda5002e7f374980aa700925772b65b",
+        "installed_ppm_sha256": "1e29764b6b15c87c0ac2e1a4576fe0def55f71a357cefde48f4280fcfada29ad",
+        "loaded_hd_tiles": [
+          9,
+          7
+        ],
+        "tiles": [
+          9,
+          7
+        ]
+      }
+    }
+  },
+  "native_mcp": {
+    "method": "Replay each arena case using tools/check_versus.py --case NAME --mcp-at US_TICK through both packages. Match the live state, all active joint transforms and the 896x504 PNG on Windows and Linux.",
+    "checks": [
+      {
+        "case": "arena-dome",
+        "stage": "Dome",
+        "tick": 247,
+        "joints": 51,
+        "png_sha256": "5411176533c0074d3222cd638fe198ab5ef272addc0adbb276350c1988950eab",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-roof",
+        "stage": "Roof",
+        "tick": 243,
+        "joints": 51,
+        "png_sha256": "7e6e422da620db0d109f0491ae932037a6eeddfa9daed35a13a3f813f3a9ff4a",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-airship",
+        "stage": "Airship",
+        "tick": 258,
+        "joints": 51,
+        "png_sha256": "bffab2ff77221daec9d8ade3ccbb6e6bc7aa976a67c0ec47e7e7e51dbd00972d",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-hong-kong",
+        "stage": "Hong Kong",
+        "tick": 251,
+        "joints": 51,
+        "png_sha256": "3b1b0539572243bd8f2ea08eb1bd743ea77bdbe35da1d657e5c2d2accbcab100",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-train",
+        "stage": "Train",
+        "tick": 257,
+        "joints": 51,
+        "png_sha256": "2fcce489cd3840ffc0c51338d052a40691baa89ba452f4123a3fb71e567a4047",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-colosseum",
+        "stage": "Colosseum",
+        "tick": 236,
+        "joints": 51,
+        "png_sha256": "975e25862f1ed231b1e0d177fbb52c42a59868a33a9320b474abbedce5769cbe",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-dig-site",
+        "stage": "Dig Site",
+        "tick": 253,
+        "joints": 51,
+        "png_sha256": "2a69527ecaa2abeeb1ec9da561adb526084d1c1170b3ecf38f50c65af99449cf",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-shelter",
+        "stage": "Shelter",
+        "tick": 255,
+        "joints": 51,
+        "png_sha256": "821a0cb551f2ba758fd4c4c49426cbe72ab64faddf3feb10fb65ca7e014a3209",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-elevator",
+        "stage": "Elevator",
+        "tick": 255,
+        "joints": 51,
+        "png_sha256": "097be7f786180548f2bae7a6ed50d8ba5d2b534b1a0b63cd582707b657d5b74c",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-underground",
+        "stage": "Underground",
+        "tick": 238,
+        "joints": 51,
+        "png_sha256": "bd4bd1e8229645437b10279564273bd40266e3e8482c8981bd0fe1afe78ec6b7",
+        "us_tick": 1668
+      },
+      {
+        "case": "arena-computer",
+        "stage": "Computer",
+        "tick": 251,
+        "joints": 51,
+        "png_sha256": "805ad1e46c06653a4c8986a27106b07c1ecbfbaac5e908312c6d2d4eb7e11380",
+        "us_tick": 1668
+      },
+      {
+        "case": "perimeter-dome",
+        "stage": "Dome",
+        "tick": 166,
+        "joints": 51,
+        "png_sha256": "df5c2e2507a35727626f615deecebe7bd3ca3b7dd44578d3420aea6d033f6a77",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-roof",
+        "stage": "Roof",
+        "tick": 162,
+        "joints": 51,
+        "png_sha256": "e87a3670eb6df147e6b46bf077757bf284b9171f29943fb744e9f9a2d821fc37",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-airship",
+        "stage": "Airship",
+        "tick": 177,
+        "joints": 51,
+        "png_sha256": "fdc23873d701ecbb5de95bbf13c2a25943cb81e2edf043a78380c805b6ad99dd",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-hong-kong",
+        "stage": "Hong Kong",
+        "tick": 170,
+        "joints": 51,
+        "png_sha256": "e0ce156bf5705aa0ada855a04a645ae92323a3b0a9a1940fa45669b0ce1c83c1",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-train",
+        "stage": "Train",
+        "tick": 176,
+        "joints": 51,
+        "png_sha256": "e8a29c281cdb2b1277045e6bd245fbc4bf85a0f6792801dbeed16fc43b919323",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-colosseum",
+        "stage": "Colosseum",
+        "tick": 155,
+        "joints": 51,
+        "png_sha256": "bfa1f5d8009cee8909b80570a56db1a30f3facddb084d19864803b1f07888ce4",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-dig-site",
+        "stage": "Dig Site",
+        "tick": 172,
+        "joints": 51,
+        "png_sha256": "b57f4427c8de4a9aadf9ef50a99fc6d8bb524fe75e53a4f151c3e7335e6edc9f",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-shelter",
+        "stage": "Shelter",
+        "tick": 174,
+        "joints": 51,
+        "png_sha256": "6ebaeb14e3e32c94f6dc5617b850a55cfe920bfa75b6c8cd8ceef2261c50c0e2",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-elevator",
+        "stage": "Elevator",
+        "tick": 174,
+        "joints": 51,
+        "png_sha256": "5d39f798dedd5e2abda92dcd9822f68f624303e33b30606022f1ecd6de813c14",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-underground",
+        "stage": "Underground",
+        "tick": 157,
+        "joints": 51,
+        "png_sha256": "cb3877efb9629fe73abef234907ac20c8b4207c161ef192a8be816e4e111b44d",
+        "us_tick": 1587
+      },
+      {
+        "case": "perimeter-computer",
+        "stage": "Computer",
+        "tick": 170,
+        "joints": 51,
+        "png_sha256": "215febc332ad507bd0b43b7fd21b2d6ee8a0ca2ba861780fa357ece63f6e0b38",
+        "us_tick": 1587
+      },
+      {
+        "case": "drop-colosseum",
+        "stage": "Colosseum",
+        "tick": 166,
+        "joints": 51,
+        "png_sha256": "4cdecf508a574d38bbde40eae7581f26bd1a86b159d9196a5aa773b88b4ab908",
+        "us_tick": 1598
+      },
+      {
+        "case": "vault-colosseum",
+        "stage": "Colosseum",
+        "tick": 178,
+        "joints": 51,
+        "png_sha256": "de7c3f195a705d689378b3b738a22798ab7164c891e06d1c245c8c5ebe700646",
+        "us_tick": 1610
+      },
+      {
+        "case": "drop-elevator",
+        "stage": "Elevator",
+        "tick": 185,
+        "joints": 51,
+        "png_sha256": "b801160a8a0ed98e93223548f2d4fa68423c22c4dde0136b44d36379f8281307",
+        "us_tick": 1598
+      },
+      {
+        "case": "vault-elevator",
+        "stage": "Elevator",
+        "tick": 197,
+        "joints": 51,
+        "png_sha256": "5d21be7d77db1065f3aeb0e1008a651c99117892f2b3cd9eb1a0b328359208c0",
+        "us_tick": 1610
+      },
+      {
+        "case": "vault-roof",
+        "stage": "Roof",
+        "tick": 185,
+        "joints": 51,
+        "png_sha256": "37cc81ff98385d06eeeb422293c94e408db5cba67298ace1bef0c8c6b6dd061a",
+        "us_tick": 1610
+      },
+      {
+        "case": "vault-computer",
+        "stage": "Computer",
+        "tick": 173,
+        "joints": 51,
+        "png_sha256": "318d56ff88f5090def66ca3d3e88bc29ab49df87801b2caed82053e494f15ff2",
+        "us_tick": 1590
+      },
+      {
+        "case": "throw-airship",
+        "stage": "Airship",
+        "tick": 230,
+        "joints": 51,
+        "png_sha256": "bae7ce50623f1e75a2c1a98cc34f3cbb26ce1feb1a0cb4320dd33b1cd122ed1d",
+        "us_tick": 1640
+      },
+      {
+        "case": "throw-shelter",
+        "stage": "Shelter",
+        "tick": 227,
+        "joints": 51,
+        "png_sha256": "b7fce3e3281167ebfcb32f8fdde08a1d0daee5f78973965fabd4332813519829",
+        "us_tick": 1640
+      },
+      {
+        "case": "throw-roof",
+        "stage": "Roof",
+        "tick": 215,
+        "joints": 51,
+        "png_sha256": "76fea294675ecbb7f9907f5f63f6587d26b84382a893e7c816a7cc611b85b9e4",
+        "us_tick": 1640
+      },
+      {
+        "case": "catch-train",
+        "stage": "Train",
+        "tick": 237,
+        "joints": 51,
+        "png_sha256": "93b87d697b6dd1905e20a292875767b85aaa572814282597b487ef6c0a66425e",
+        "us_tick": 1648
+      },
+      {
+        "case": "catch-shelter",
+        "stage": "Shelter",
+        "tick": 235,
+        "joints": 51,
+        "png_sha256": "3e3e86710efef172bf7ad0e91b0b827ffc3b3a8495d5e9f05dfd80c099c1b3b1",
+        "us_tick": 1648
+      },
+      {
+        "case": "blast-airship",
+        "stage": "Airship",
+        "tick": 200,
+        "joints": 51,
+        "png_sha256": "52e7ef5e3b6bc19b4ad7535bf3d0dca0cdf6b64741e212bfe2c21540e41c6543",
+        "us_tick": 1610
+      },
+      {
+        "case": "blast-shelter",
+        "stage": "Shelter",
+        "tick": 197,
+        "joints": 51,
+        "png_sha256": "5ef3c320a58def2ba4dea0851ecfe9d33f097099f60790158ebc86606bd0ab2a",
+        "us_tick": 1610
+      },
+      {
+        "case": "ranged-shelter",
+        "stage": "Shelter",
+        "tick": 212,
+        "joints": 51,
+        "png_sha256": "d3328195d01a10a8274985cb833db3bebd4b33abd820556599c2a6badc62ca21",
+        "us_tick": 1625
+      },
+      {
+        "case": "link-shelter",
+        "stage": "Shelter",
+        "tick": 337,
+        "joints": 51,
+        "png_sha256": "9d394322ae55641fe7dc4118553ec14e7bb3a0346dd1bb72a93435707dc0a342",
+        "us_tick": 1750
+      },
+      {
+        "case": "guard-shelter",
+        "stage": "Shelter",
+        "tick": 407,
+        "joints": 51,
+        "png_sha256": "f3069be29695b31c12b9795424eed80fb82c1c22ce3704e202eb47e539b4c816",
+        "us_tick": 1820
+      }
+    ]
+  }
+}

@@ -1,30 +1,16 @@
 # Native Versus
 
-**Available from source on main.** The [v0.6.0 packages](../README.md#play-on-windows-or-linux) have the Koji viewer. The new match mode shares the viewer's disc reader and starts independently of the four full games. It needs your US PlayStation disc. It reads game data directly, with no guest CPU, translated functions, PSY-Q runtime, BIOS or arcade archive.
+**[Download for Windows or Linux](../README.md#play-on-windows-or-linux)** and select **PlayStation** or **Enhanced**. Choose **Solo**, **Two players** or **Keyboard + pad**, then **Native Versus**. Use your own US PlayStation disc. You can play before the one-time build or reuse the installed image. For the complete game, choose **Play (recompiled)**. [Launcher previews](screenshots/README.md#native-versus)
 
-[![Choose the players, outfits, win count, video, sound and pad assignment](screenshots/native-versus-setup.png)](screenshots/native-versus-setup.png)
+[![Choose the players, outfits, arena, win count, video, sound and pad assignment](screenshots/native-versus-setup.png)](screenshots/native-versus-setup.png)
 
 ## Play a match
 
-Build from the repository root with Python 3.10+, Clang or GCC and the SDL3 development files. Keep the output outside the checkout. No submodule is needed for this build. On Linux, make SDL3 available through pkg-config.
-
-~~~sh
-python3 -B tools/build_viewer.py --out ../ehr-build
-../ehr-build/ehrgeiz-fighter --versus
-~~~
-
-On Windows, point `--sdl` at the unpacked SDL3 VC development directory.
-
-~~~powershell
-python -B tools/build_viewer.py --sdl D:\SDK\SDL3 --out ..\ehr-build
-..\ehr-build\ehrgeiz-fighter.exe --versus
-~~~
-
 The window can reuse an installed US image. Otherwise choose or drop your US BIN, single-track CUE or data ISO. Keep the image in place. The [standalone profile](../src/versus/profile.c) remembers the selected path in `OpenEhrgeiz/native/disc.txt` under LocalAppData or the XDG data directory (normally `~/.local/share`). Use `--pick` to change it or `--disc PATH` for an explicit image. Your memory cards are untouched.
 
-In launchers built from this revision, select **PlayStation** or **Enhanced**, choose **Solo**, **Two players** or **Keyboard + pad**, then **Native Versus**. Keep using **Play (recompiled)** for the complete game. Both paths can read the same installed US disc. [Launcher previews](screenshots/README.md#native-versus-on-main)
+Use up and down to highlight a row. Pick **VS CPU**, local play or a CPU exhibition. On each player row, use **left/right** to change fighter and **Enter** or the **south face button** to cycle costumes. Both players can choose the same fighter.
 
-Use up and down to highlight a row. Pick **VS CPU**, local play or a CPU exhibition. On each player row, use **left/right** to change fighter and **Enter** or the **south face button** to cycle costumes. Both players can choose the same fighter. Choose first to one, two or three wins and confirm **Start match**. Each round lasts up to 60 seconds. The results screen offers a rematch or a return to setup.
+Move to **Arena** just below Player 2 and press **left/right** to preview [all eleven stages](arenas.md). Choose first to one, two or three wins and confirm **Start match**. A round lasts up to 60 seconds. A rematch keeps the same stage. To switch stages, return to setup.
 
 | Action | P1 | P1 with F4 | P2 | SDL3 gamepad |
 | --- | --- | --- | --- | --- |
@@ -92,16 +78,34 @@ Run `ehrgeiz-fighter --versus --roster` to print the list without opening a disc
 
 ## What the engine runs
 
-- The [roster](../src/engine/combat.c) maps US `ALLBIN.BIN` costume records to character IDs. [The Ring](../src/engine/ring.c) comes from record 336. The [duel](../src/engine/duel.c) loads shared actions from 293 and each fighter's bank from 294 plus their ID. Zack uses Cloud's bank and weight.
+- The [roster](../src/engine/combat.c) maps US `ALLBIN.BIN` costume records to character IDs. The [arena reader](../src/engine/ring.c) loads the stage mesh, backdrop and moving parts. The [collision reader](../src/engine/stage.c) selects the corresponding surfaces. See the [record map and addresses](arenas.md#us-stage-data). The [duel](../src/engine/duel.c) loads shared actions from 293 and each fighter's bank from 294 plus their ID. Zack uses Cloud's bank and weight.
 - [Action commands](../src/engine/actions.c), [pose and motion](native-fighter.md), [contact](../src/engine/contact.c), hit response, health and scoring run in C at 60 ticks per second. The [solver](../src/engine/rig.c) positions human limbs from targets and computes four legs, jaw and tail directly from Django's rotations.
 - A successful standing grab starts paired clips from the attacker's bank. Both fighters keep their own skeletons. The [arm solver](../src/engine/rig.c) keeps hands in contact through the clinch. The [duel](../src/engine/duel.c) applies timed damage and handles the release, knockdown and automatic return to standing.
-- The presentation camera, sparring CPU, match interface and [synthesized effects](../src/versus/sound.c) run independently. Use **Play (recompiled)** for the complete move list, original audio, other stages, progression, Quest and online play. The [roadmap](roadmap.md) tracks the rest of the port.
+- The presentation camera, sparring CPU, match interface and [synthesized effects](../src/versus/sound.c) run independently. Use **Play (recompiled)** for the complete move list, original audio, progression, Quest and online play. The [roadmap](roadmap.md) tracks the rest of the port.
+
+## Build from source
+
+The standalone player reads game data directly. It needs no guest CPU, translated functions, PSY-Q runtime, BIOS or arcade archive. Use Python 3.10+, Clang or GCC and the SDL3 development files. Keep the output outside the checkout. No submodule is needed for this build. On Linux, make SDL3 available through pkg-config.
+
+~~~sh
+python3 -B tools/build_viewer.py --out ../ehr-build
+../ehr-build/ehrgeiz-fighter --versus --stage "Hong Kong"
+~~~
+
+On Windows, point `--sdl` at the unpacked SDL3 VC development directory.
+
+~~~powershell
+python -B tools/build_viewer.py --sdl D:\SDK\SDL3 --out ..\ehr-build
+..\ehr-build\ehrgeiz-fighter.exe --versus --stage 4
+~~~
+
+Use `--versus --stages` to list the choices without loading any media. Both examples open on Hong Kong. Omit `--stage` to start on Dome (The Ring).
 
 ## Verify the checkpoint
 
-Run `ehrgeiz-fighter --versus --disc US.bin --check` for all 1,936 ordered outfit pairs, including mirrors. The [test](../src/versus/main.c) cycles through the real selector and runs seeded CPU matches with pause, score and rematch. For each outfit it also checks both previews through tick 360, runs to opposite ropes and charges a jump on each side. It checks the projected fighter vertices against the screen edges and HUD during those exercises and every 96 ticks in the CPU matches. Rebuild with `--test-controls` to run [keyboard, virtual controller and sound tests](../tests/native_controls.c). They exercise disconnect and reconnect without a physical controller.
+Run `ehrgeiz-fighter --versus --disc US.bin --stage 1 --check` for all 1,936 ordered outfit pairs, including mirrors. Repeat for numbers 2 through 11 to cover 21,296 matches. The [test](../src/versus/main.c) cycles through the real selector and runs seeded CPU matches with pause, score and rematch. For each outfit it also checks both previews through tick 360, runs to opposite sides of the arena and charges a jump on each side. It checks the projected fighter vertices against the screen edges and HUD during those exercises and every 96 ticks in the CPU matches. Rebuild with `--test-controls` to run [keyboard, virtual controller and sound tests](../tests/native_controls.c). They exercise disconnect and reconnect without a physical controller.
 
-For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then pauses and returns to setup. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
+For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then pauses and returns to setup. It also puts the CPU above and below its opponent and checks that it can close the gap and hit. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
 
 For an offline run, add `--headless` to the build command. The resulting `ehrgeiz-fighter-cli` needs no SDL. For example, put these held inputs into `input.txt` outside the checkout.
 
@@ -130,19 +134,20 @@ For a source build, check out the psyq-recomp submodule for its Python MCP helpe
 python3 -I -B -X utf8 tools/native_mcp.py --player ../ehr-build/ehrgeiz-fighter-cli --disc /path/to/US.bin --print-config
 ~~~
 
-For a launcher package built from this revision, use `app/tools/native_mcp.py --print-config` with the package's Python and omit both overrides. The server uses the bundled fighter and installed US image. Only the person launching it chooses these paths. Copy the printed `openehrgeiz-native` entry to a trusted client if desired. The launcher does not register it. A client receives any screenshots or pose information it requests.
+For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the package's Python and omit both overrides. The server uses the bundled fighter and installed US image. Only the person launching it chooses these paths. Copy the printed `openehrgeiz-native` entry to a trusted client if desired. The launcher does not register it. A client receives any screenshots or pose information it requests.
 
 | Tool | Example arguments | What to check |
 | --- | --- | --- |
 | `roster` | `{}` | Lists outfit records without starting a game. |
-| `start` | `{"p1":240,"p2":195}` | Starts Tifa vs Django. Defaults to Koji vs Inoba. |
+| `stages` | `{}` | Lists arena numbers and names without starting a game. |
+| `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
-| `state` | `{}` | Returns the screen, clock and both players' inputs, actions, HP, hits, angles, power, equipment and projectile state. One revolution is 4,096 units. |
+| `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and projectile state. One revolution is 4,096 units. |
 | `pose` | `{}` | Reads pelvis, torso and head on that tick. Pass `{"bones":[47,51]}` to inspect the skull and Django's jaw. Only bound joints are returned. Axes are row-major with 4,096 representing 1. Positions are in world space before the separate `post` displacement. |
 | `screenshot` | `{}` | Returns a PNG and the SHA-256 of its source PPM without advancing. |
 | `stop` | `{}` | Closes the test process and removes the temporary session directory. |
 
-Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard, `l2` for jump and `circle` for Power. A step can include up to 128 holds with at most 7,200 ticks total. The result screen ends the simulation. Stop before changing the pair.
+Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard, `l2` for jump and `circle` for Power. A step can include up to 128 holds with at most 7,200 ticks total. The result screen ends the simulation. Stop before changing the pair or arena. [Reproduce a vault, a drop and an Airship throw](arenas.md#reproduce-a-checkpoint).
 
 Run `python3 -B tools/check_versus.py --case power-9 --mcp-at 1620` for Jo's transformation. P2 should have `meter` 159, `form` 1 and `transformed` true. With `--case power-10 --mcp-at 1620`, P1 should have `meter` 200 and `equipped` true. The `power_cost` field gives the starting cost. An active `projectile` reports age, world position and whether a yo-yo is returning or has caught its target. Otherwise it is `null`.
 
@@ -180,7 +185,7 @@ python3 -B tools/check_versus.py --disc US.bin --exes /path/to/game --psx-work /
 
 The [observer](../tools/observe_versus.c) and [independent driver](../tools/compare_versus.c) receive the same inputs. The native simulation runs first and never reads the reference trace. Starting frames account for the different load times before the same 129-tick stance warmup. Third costumes use unlock flags in the observation process only.
 
-The [118 input recordings](../tools/check_versus.py) cover 44 outfits. Both fighters matched the US player in these cases, including both knockouts at reference tick 3247.
+The [156 input recordings](../tools/check_versus.py) cover all 44 outfits and all eleven US arenas. Both fighters matched the US player in these cases, including both knockouts at reference tick 3247. The [results by case](releases/v0.7.0-arenas.json) include the stage, outfit records, first US tick and SHA-256 of each native trace.
 
 | Inputs | Cases | Matched ticks | Matched joint transforms |
 | --- | ---: | ---: | ---: |
@@ -188,7 +193,10 @@ The [118 input recordings](../tools/check_versus.py) cover 44 outfits. Both figh
 | Standing grabs | 19 | 13,961 | 724,855 |
 | Power, follow-ups, depletion and Django's rebounds | 54 | 34,392 | 1,782,956 |
 | Interrupted weapons and a punch against Cloud’s blade | 3 | 1,128 | 58,280 |
-| **Total** | **118** | **78,856** | **4,116,185** |
+| Starting positions, fights and perimeter runs on all eleven stages | 22 | 9,998 | 509,898 |
+| Drops and running vaults on Roof, Colosseum, Elevator and Computer | 6 | 2,553 | 130,203 |
+| Throws, projectiles, guard and follow-ups on Roof, Airship, Train and Shelter | 10 | 7,716 | 393,516 |
+| **Total** | **156** | **99,123** | **5,149,802** |
 
 The [92 values per fighter](../tools/versus_trial.h) include motion, facing, positions, health, separation, head angles, torso twist, power remaining, weapon visibility and transformation state. Humans use six target points and 51 rotation components. Django uses the spare target entries for additional rotations. On each tick the test compares nine matrix components and three position coordinates for every joint bound to the active mesh, including any weapon or alternate body. This checks specific combat sequences. The separate CPU round test checks playability, and the screenshots show the renderer.
 

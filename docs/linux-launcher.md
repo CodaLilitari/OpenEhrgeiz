@@ -1,8 +1,16 @@
 # OpenEhrgeiz for Linux
 
-**[Download OpenEhrgeiz-US-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/OpenEhrgeiz-US-linux-x64.tar.gz)** · [Release v0.6.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.6.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/SHA256SUMS.txt) · [Launcher screens](screenshots/README.md#linux-launcher)
+**[Download OpenEhrgeiz-US-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/OpenEhrgeiz-US-linux-x64.tar.gz)** · [Release v0.7.0](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.7.0) · [SHA-256](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/SHA256SUMS.txt) · [Launcher screens](screenshots/README.md#linux-launcher)
 
 Use x86-64 Linux with glibc 2.35 or newer and your own media. The package includes Python, a compiler and SDL3. Setup and local play work offline. GitHub tests the package on Ubuntu, Debian, Fedora, Arch Linux and openSUSE. A physical Steam Deck remains untested.
+
+## Native Versus
+
+Select **PlayStation** or **Enhanced** and choose **Solo**, **Two players** or **Keyboard + pad**. Open **Native Versus** and select or drop your US image if prompted. You can play before setup. An installed disc works too.
+
+Use up and down to select Player 1 or Player 2. Left and right change fighters. Enter or the south face button cycles outfits. Move down to **Arena** and use left and right to preview [all eleven stages](arenas.md). Choose **Start match**. Press **F1** for controls. For online play, Quest and the full move list, choose **Play (recompiled)** in the launcher.
+
+[Match guide](native-versus.md) · [Arena gallery](screenshots/README.md#the-eleven-arenas)
 
 ## Native fighter
 
@@ -27,7 +35,7 @@ Press **V** for bind view, **C** to change outfits, **J** for joints, **Space** 
 
 3. Select an edition and player mode. Choose **Files and options** or **Choose files…**. Drop your files onto the launcher, paste their paths or use **Browse…**.
 4. Choose **Set up and play** and leave the window open for the first build. [View log](screenshots/linux-working.png) shows progress.
-5. Next time, select the installed edition and **Play**. Switching editions reuses installed media. Keep the originals as a backup.
+5. Next time, select the installed edition and **Play (recompiled)** for console editions or **Play** for arcade editions. Switching editions reuses installed media. Keep the originals as a backup.
 
 | First launch | Ready to play |
 | --- | --- |
@@ -58,7 +66,7 @@ The [local files](windows-launcher.md#saves-and-recovery) live under `~/.local/s
 
 ## Updates
 
-For a manual upgrade, extract v0.6.0 beside your old folder. Open it under the same Linux account and let it rebuild from the installed disc. The launcher reads the previous controls and update preference. It also keeps the **Fighter detail** and **Smooth fighters** settings from v0.5.0.
+For a manual upgrade, extract v0.7.0 beside your old folder. Open it under the same Linux account and let it rebuild from the installed disc. The launcher reads the previous controls and update preference. It also keeps the **Fighter detail** and **Smooth fighters** settings from v0.5.0.
 
 **Check now** checks GitHub. **Auto update checks** starts off. Enable it for daily checks. Before downloading an update the launcher asks for approval. It checks the package and opens the new copy in a separate folder beside the old one. [Details](windows-launcher.md#optional-updates)
 
@@ -91,7 +99,7 @@ For [local MCP control](windows-launcher.md#local-mcp-control), print the entry 
 ./app/python/bin/python3 -I -B -X utf8 ./app/psxmcp.py --print-config
 ```
 
-With a launcher built from main, run `./app/python/bin/python3 -I -B -X utf8 ./app/tools/native_mcp.py --print-config` for a separate [Native Versus test session](native-versus.md#offline-test-controls). The native adapter is newer than v0.6.0.
+Run `./app/python/bin/python3 -I -B -X utf8 ./app/tools/native_mcp.py --print-config` for a separate [Native Versus test session](native-versus.md#offline-test-controls). Use `stages` to list the arenas and `start` with `{"stage":9}` to play on Elevator.
 
 ## Building the package
 

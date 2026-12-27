@@ -1,6 +1,6 @@
 # Native fighter
 
-This is the standalone Koji viewer. To play or inspect a match with any of the 17 US fighters in a source build, use [Native Versus](native-versus.md).
+This is the standalone Koji viewer. To play or inspect a match with any of the 17 US fighters on any of the 11 arenas, use [Native Versus](native-versus.md).
 
 Watch Koji Masuda move, inspect his skeleton or step through a strike. Both of his PlayStation costumes load straight from your US game disc. The viewer has its own animation decoder, pose solver, camera and software renderer. You can use it before setting up any of the four games.
 
@@ -51,7 +51,7 @@ All addresses here are for **US PlayStation EZ00.EXE**. File offsets and disc se
 5. **Playback.** [Transitions](../src/engine/blend.c) include recovery towards idle over the last seven ticks and a three-tick blend in world space on entry. The [viewer](../src/viewer/player.c) loops 30 ticks of clip 0, 40 of clip 1 and 50 of clip 4 at 60 ticks per second. It follows each move's horizontal travel to keep Koji in frame. Selecting a single clip shows its authored motion without the loop transitions.
 6. **Drawing.** The [scene](../src/viewer/scene.c) builds a camera and floor around the moving body. The [rasterizer](../src/engine/raster.c) draws textured triangles with perspective correction and a depth buffer. The viewer supplies its own lighting, background and camera. SDL3 handles the window and controls. The command-line build also works without SDL3.
 
-The **Play** button still runs the translated game. Its [optional fighter effects](fighter-detail.md) use the full player's current poses. The standalone viewer covers one fighter with two outfits. It does not simulate the opponent, collisions, damage, stages, sound or match rules. See the [port roadmap](roadmap.md).
+The **Play (recompiled)** button still runs the translated game. Its [optional fighter effects](fighter-detail.md) use the full player's current poses. The standalone viewer covers one fighter with two outfits. It does not simulate the opponent, collisions, damage, stages, sound or match rules. See the [port roadmap](roadmap.md).
 
 ## Build and capture
 

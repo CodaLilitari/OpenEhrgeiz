@@ -1,20 +1,20 @@
 # OpenEhrgeiz screenshots
 
-## Native Versus on main
+## Native Versus
 
-These captures show the [source build](../native-versus.md). Both launchers keep **Play (recompiled)** for the full game. **Native Versus** plays one ring with all 17 US fighters and 44 outfits. The v0.6.0 downloads below have the earlier **Native fighter** viewer and **Enhanced PSX** label.
+Open [Native Versus](../native-versus.md) under **PlayStation** or **Enhanced**. Select any of 17 US fighters, 44 outfits and [11 arenas](#the-eleven-arenas). Both launchers keep **Play (recompiled)** for the full game.
 
 | Windows launcher | Linux launcher |
 | --- | --- |
-| [![Windows native launch buttons](windows-native.png)](windows-native.png) | [![Linux native launch buttons](linux-native.png)](linux-native.png) |
-| Tifa and Django in match setup | Yoko lands a two-hit sequence against Jo |
+| [![Windows native launch buttons](windows-ready.png)](windows-ready.png) | [![Linux native launch buttons](linux-ready.png)](linux-ready.png) |
+| Tifa and Django on Colosseum | Yoko lands a two-hit sequence against Jo |
 | [![Tifa in outfit 3 and Django in outfit 2](native-versus-setup.png)](native-versus-setup.png) | [![Yoko and Jo in The Ring](native-versus.png)](native-versus.png) |
 
-Both launchers use `--preview FILE --preview-state ready`. The bottom row comes from the Windows SDL3 OpenGL build using the US disc. Set `DIR` to the locally prepared `packs/detail` directory. Outfits without matching replacements use the original disc tiles. Both PPMs were saved as PNGs at their original 1280 × 720 resolution.
+Both launchers use `--preview FILE --preview-state ready`. The bottom row comes from the v0.7.0 Windows SDL3 OpenGL player using the US disc. Set `DIR` to the locally prepared `packs/detail` directory. Outfits without matching replacements use the original disc tiles. Both PPMs were saved as PNGs at their original 1280 × 720 resolution.
 
 ~~~text
-ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 240 --p2 195 --local --frames 65 --shot setup.ppm
-ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 174 --p2 168 --demo --quick --frames 106 --shot fight.ppm
+ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 240 --p2 195 --stage 6 --local --mute --frames 65 --shot setup.ppm
+ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 174 --p2 168 --demo --quick --mute --frames 106 --shot fight.ppm
 ~~~
 
 ### Native power captures
@@ -50,11 +50,68 @@ ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 210
 
 Check the JSON reports for `"renderer":"opengl"`. At tick 216 Cloud has his sword equipped and 198 power left. At tick 204 Jo has transformed and has 159 power left. The PNGs preserve the original 1280 × 720 pixels.
 
+## The eleven arenas
+
+Choose **Native Versus** in PlayStation or Enhanced. Move down to **Arena** and use the arrows or D-pad. Open any image at full size. The [arena guide](../arenas.md) explains how to get to the higher platforms.
+
+| 1 · Dome | 2 · Roof |
+| --- | --- |
+| [![Yoko lands her second hit on Jo.](native-arena-dome.png)](native-arena-dome.png) | [![Koji runs across the roof above Inoba.](native-arena-roof.png)](native-arena-roof.png) |
+
+| 3 · Airship | 4 · Hong Kong |
+| --- | --- |
+| [![Vincent fires at Sephiroth.](native-arena-airship.png)](native-arena-airship.png) | [![Han strikes at Lee beside the gate.](native-arena-hong-kong.png)](native-arena-hong-kong.png) |
+
+| 5 · Train | 6 · Colosseum |
+| --- | --- |
+| [![Yuffie leaps across the rail car toward Sasuke.](native-arena-train.png)](native-arena-train.png) | [![Tifa reaches the lower walkway while Cloud holds the upper floor.](native-arena-colosseum.png)](native-arena-colosseum.png) |
+
+| 7 · Dig Site | 8 · Shelter |
+| --- | --- |
+| [![Godhand grabs Prince Doza beside the water.](native-arena-dig-site.png)](native-arena-dig-site.png) | [![Jo takes wolf form to face Django.](native-arena-shelter.png)](native-arena-shelter.png) |
+
+| 9 · Elevator | 10 · Underground |
+| --- | --- |
+| [![Zack and Cloud draw their swords as the shaft moves behind them.](native-arena-elevator.png)](native-arena-elevator.png) | [![Clair lunges at Koji over the illuminated floor.](native-arena-underground.png)](native-arena-underground.png) |
+
+| 11 · Computer | Arena selection |
+| --- | --- |
+| [![Koji lands on a raised console above Inoba.](native-arena-computer.png)](native-arena-computer.png) | [![Arena highlighted on Elevator in the Linux player](native-arena-select.png)](native-arena-select.png) |
+
+<details>
+<summary>Reproduce the selector and the eleven gameplay captures</summary>
+
+The selector is a 1280 × 720 window capture from the Linux package under Xvfb. Start **Enhanced** with the US CUE selected, choose **Native Versus**, and leave both default fighters in place. From **Start match**, press **Down** four times and **Left** three times. The row shows **Elevator** and the heading reads **Arena 09 of 11**.
+
+Use the Windows SDL3 player with the US disc and the same Enhanced texture directory as above. Each row gives the stage number, two costume records, length in ticks and input. Dome uses the CPU exhibition above at the smaller width. For the other stages save the three-number groups in a text file, one group per line. Each group is a tick, the buttons held by P1 and those held by P2. See the [button values](../native-versus.md#verify-the-checkpoint).
+
+For example, to reproduce Elevator, save its input as `lift.txt` and run this in a scratch folder. The player draws the final frame of a scripted replay. Each PNG preserves the original 960 × 540 pixels.
+
+~~~text
+ehrgeiz-fighter --versus --disc US.bin --window --hidden --mute --width 960 --textures DIR --stage 9 --p1 234 --p2 183 --input lift.txt --frames 160 --shot lift.ppm --report lift.json
+~~~
+
+| Arena | P1 | P2 | Ticks | Input |
+| --- | ---: | ---: | ---: | --- |
+| 1 · Dome | 174 | 168 | 106 | `--demo --quick` |
+| 2 · Roof | 204 | 144 | 259 | `0 0 0`<br>`75 4 0`<br>`102 132 0`<br>`120 4 0`<br>`210 0 0`<br>`245 8 0` |
+| 3 · Airship | 222 | 198 | 141 | `0 0 0`<br>`40 1 0`<br>`44 1 2`<br>`52 0 2`<br>`59 0 0`<br>`90 256 0`<br>`95 0 0`<br>`104 0 1`<br>`108 0 0` |
+| 4 · Hong Kong | 126 | 138 | 119 | `0 0 0`<br>`45 2 1`<br>`53 2 0`<br>`55 0 0`<br>`96 16 0`<br>`103 0 0` |
+| 5 · Train | 216 | 156 | 101 | `0 0 0`<br>`32 1 0`<br>`33 1 2`<br>`40 0 2`<br>`41 0 0`<br>`81 130 0`<br>`86 2 0`<br>`90 2 256`<br>`95 2 0`<br>`98 0 0` |
+| 6 · Colosseum | 186 | 180 | 186 | `0 0 0`<br>`68 9 6`<br>`153 0 0`<br>`178 6 9` |
+| 7 · Dig Site | 132 | 162 | 150 | `0 0 0`<br>`45 2 1`<br>`53 2 0`<br>`55 0 0`<br>`96 112 0`<br>`101 0 0` |
+| 8 · Shelter | 174 | 192 | 110 | `0 0 0`<br>`33 0 2`<br>`41 0 0`<br>`46 256 0`<br>`51 0 0` |
+| 9 · Elevator | 234 | 183 | 160 | `0 0 0`<br>`30 1 2`<br>`41 0 0`<br>`78 256 256`<br>`83 0 0` |
+| 10 · Underground | 210 | 207 | 154 | `0 0 0`<br>`40 1 0`<br>`44 1 2`<br>`52 0 2`<br>`59 0 0`<br>`90 256 0`<br>`95 0 0`<br>`104 0 1`<br>`108 0 0` |
+| 11 · Computer | 204 | 144 | 181 | `0 0 0`<br>`83 5 10`<br>`95 5 138`<br>`98 5 10`<br>`101 133 10`<br>`113 5 10`<br>`131 5 0`<br>`135 0 0` |
+
+</details>
+
 ## Launcher
 
-[Download v0.6.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.6.0.md)
+[Download v0.7.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.7.0.md)
 
-Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Later, choose the installed edition and **Play**. To preview Koji straight from the disc, choose **Native fighter** under PlayStation or Enhanced. See [how the viewer works](../native-fighter.md).
+Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Next time, choose **Play (recompiled)** on PlayStation or Enhanced and **Play** on either arcade edition. To preview Koji straight from the disc, choose **Native fighter** under PlayStation or Enhanced. See [how the viewer works](../native-fighter.md).
 
 | Edition | Files to select the first time |
 | --- | --- |
@@ -111,7 +168,7 @@ Choose **View log** to see the current stage of a build. Progress below uses sam
 
 ### How these previews were made
 
-The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/tools/linux/launcher.c) launchers in the [tested packages](../releases/v0.6.0.sha256) rendered these 848 × 594 previews offscreen. The preview command supplies example settings, installation status and connection details.
+The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/tools/linux/launcher.c) launchers in the [tested packages](../releases/v0.7.0.sha256) rendered these 848 × 594 previews offscreen. The preview command supplies example settings, installation status and connection details.
 
 From the extracted package on Windows, use PowerShell.
 
@@ -152,7 +209,7 @@ The [standalone viewer](../native-fighter.md) drew these frames from a locally s
 
 Drag the divider, or focus it and use the arrow keys. The side buttons show an entire frame and **Split** resets the divider. At **1:1**, pan the image and use the slider below. For Koji and Zack, **Isolate lighting and smoothing** switches the left side to Enhanced with only **Fighter detail** and **Smooth fighters** off. This uses the [fighter comparisons](#fighter-comparisons) below.
 
-The [README comparisons](../../README.md#classic-vs-enhanced) use the [v0.6.0 Windows player](../releases/v0.6.0.sha256) offline. Both sides use the same US disc, Direct3D 12, 2× internal resolution and 4:3 display. The player captured the full 736 × 960 framebuffer. FFmpeg converted each capture to 1280 × 960 with the same bilinear scaling.
+All six frames in the [README comparisons](../../README.md#classic-vs-enhanced) match offline captures from the [v0.6.0 Windows player](../releases/v0.6.0.sha256). The [v0.7.0 Windows player](../releases/v0.7.0.sha256) reproduced them byte for byte. The [release checks](../releases/v0.7.0-checks.json) include the original framebuffer and PNG hashes under `presentation.gallery`. Both sides use the same US disc, Direct3D 12, 2× internal resolution and 4:3 display. The player captured the full 736 × 960 framebuffer. FFmpeg converted each capture to 1280 × 960 with the same bilinear scaling.
 
 | Match | Classic · PlayStation | Enhanced | What changes |
 | --- | --- | --- | --- |
@@ -194,7 +251,7 @@ The lighting follows the changing angle of the hair and coat. The original costu
 
 ### Reproducing the pairs
 
-The installed [v0.6.0 Windows player](../releases/v0.6.0.sha256) reproduced all six original v0.5.0 images byte for byte. Both runs used Direct3D 12 offline at 2×. Each pair shares the camera, input, frame and stage. FFmpeg scaled the 736 × 960 framebuffers to 1280 × 960 with bilinear filtering for 4:3 display. The [v0.6.0 checks](../releases/v0.6.0-checks.json) record both the original framebuffer hashes and the six PNG hashes. The [v0.5.0 checks](../releases/v0.5.0-checks.json) give the earlier baseline.
+The [v0.6.0](../releases/v0.6.0.sha256) and [v0.7.0](../releases/v0.7.0.sha256) Windows players reproduced all six v0.5.0 framebuffers byte for byte. Each pair shares the camera, input, frame and stage. All runs used Direct3D 12 offline at 2×. FFmpeg scaled the original 736 × 960 framebuffers to 1280 × 960 with bilinear filtering for 4:3 display. Compare the hashes in the [v0.7.0 checks](../releases/v0.7.0-checks.json), [v0.6.0 checks](../releases/v0.6.0-checks.json) and [v0.5.0 baseline](../releases/v0.5.0-checks.json).
 
 - **Sephiroth** uses the [P1](../../runs/online-p1.txt) and [P2](../../runs/online-p2.txt) inputs unchanged through frame 1,480, including character selection.
 - **Zack** uses the events before frame 1,280 from both files. In this offline test the player selects the combat slot with `--poke 870:0x800ea9c8=19 --poke 870:0x800f69fc=19`. Capture frame 1,500.

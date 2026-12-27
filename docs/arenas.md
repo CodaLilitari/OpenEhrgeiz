@@ -52,6 +52,11 @@ Triangle counts include both halves of each quad, before clipping or hiding the 
 
 ## Reproduce a checkpoint
 
+The [v0.7.0 results](releases/v0.7.0-arenas.json) include two different checks.
+
+- **Match the US game.** The 38 arena cases cover opening positions, edges, drops, jumps, throws and attacks. Both fighters matched over 20,267 ticks and 1,033,617 bound joint transforms. These are part of the [156 scripted comparisons](native-versus.md#compare-against-the-us-player).
+- **Play through a match.** On both Windows and Linux, the [native test](../src/versus/main.c) completed 44 × 44 outfit pairings in each arena. Each platform ran 21,296 matches over 33,503,590 ticks. The test checks floor support every tick and samples camera framing every 96 ticks during the fight. It also checks pause, the result, scoring and rematch.
+
 The [reference check](native-versus.md#compare-against-the-us-player) compares both fighters every tick. The examples below print calls for the native MCP client. Tick numbers in the commands are on the US title clock. The resulting native match starts at tick zero after its own warmup.
 
 ~~~sh
@@ -68,4 +73,4 @@ Send each example's `start`, `step` and `pose` calls in order. Use `screenshot` 
 | `drop-elevator` | 185 | P1 is on the lower walkway at −1706 while P2 is at 0. |
 | `throw-airship` | 230 | Both are on floor 341. Koji has Inoba in the paired throw. |
 
-Use `--stage 1` through `--stage 11` with the [native round check](native-versus.md#verify-the-checkpoint) to exercise all 1,936 ordered outfit pairs per arena. Those CPU matches check playability. The scripted comparisons check a narrower set of exact inputs against the US game. The [full recompiled player](../README.md#play-on-windows-or-linux) remains available for the original camera, complete stage behavior, moves, audio and game modes.
+Use `--stage 1` through `--stage 11` with the [native round check](native-versus.md#verify-the-checkpoint) to exercise all 1,936 ordered outfit pairs per arena. The [full recompiled player](../README.md#play-on-windows-or-linux) remains available for the original camera, complete stage behavior, moves, audio and game modes.

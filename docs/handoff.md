@@ -1,14 +1,20 @@
 # Handoff, December 2026
 
-## Pick up here (26 December 2026)
+## Pick up here (27 December 2026)
 
-**On main** · [Native Versus](native-versus.md) plays all 17 US fighters in 44 costumes through selection, a match in The Ring and rematch without translation. Keep **Play (recompiled)** available for the full game. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus-on-main)
+**v0.7.0** · [Native Versus](native-versus.md) plays all 17 US fighters in 44 costumes through selection, a match in any of the [eleven US arenas](arenas.md) and rematch without translation. Keep **Play (recompiled)** available for the full game. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus)
 
 Reproduce the [reference cases](../tools/check_versus.py) before extending combat. Check all 92 fields and the joints bound to the active mesh on each tick. Use the [native MCP adapter](native-versus.md#offline-test-controls) to inspect individual poses. Try `--case power-9 --mcp-at 1620` for Jo’s wolf form, `--case power-10 --mcp-at 1620` for Cloud’s sword, `--case django-rebound --mcp-at 1625` for the rebound at the ropes and `--case grab-4 --mcp-at 1594` for a clinch.
+
+To reproduce a height change, follow the [arena checkpoints](arenas.md#reproduce-a-checkpoint). Check the loaded variant and opening tick before comparing poses. Train and Elevator keep their base IDs. The moving parts use a clock that includes the 129-tick lead-in. Keep the stage surfaces separate from visual transforms. The full roster test needs a separate `--check` for each arena.
 
 The power cases cover a tap at two distances, selected follow-ups, interrupted weapon draws and a punch against Cloud’s sword. Next check charged moves, interruptions during transformations, directional throws, escapes, aerial attacks and round transitions. Keep the US reference build separate from the native executable.
 
 ### Latest release
+
+See [v0.7.0](releases/v0.7.0.md) for Native Versus, the [downloads](../README.md#play-on-windows-or-linux) and [package hashes](releases/v0.7.0.sha256).
+
+### Earlier releases
 
 **v0.6.0** adds [Native fighter](native-fighter.md) to both [Windows](windows-launcher.md) and [Linux](linux-launcher.md). The four full games remain available. See the [release notes](releases/v0.6.0.md), [package hashes](releases/v0.6.0.sha256), [checks](releases/v0.6.0-checks.json) and [screenshots](screenshots/README.md).
 

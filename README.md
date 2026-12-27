@@ -2,7 +2,7 @@
 
 Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayStation disc, Namco System 12 archives, or both. Choose the original console game, keep its extra fighters and Quest with selected arcade upgrades, or put a coin into the World or US arcade game.
 
-[Download and set up](#play-on-windows-or-linux) · [Classic vs Enhanced](#classic-vs-enhanced) · [Native Versus](docs/native-versus.md) · [Controls](#keyboard-and-gamepads)
+[Download and set up](#play-on-windows-or-linux) · [Classic vs Enhanced](#classic-vs-enhanced) · [Native Versus](docs/native-versus.md) · [Arenas](docs/screenshots/README.md#the-eleven-arenas) · [Controls](#keyboard-and-gamepads)
 
 ## Classic vs Enhanced
 
@@ -21,32 +21,39 @@ On the **Airship**, compare the pattern on Lee’s coat and the shape of Inoba�
 
 [Project manifest](.recomp.json) for [recomp.board](https://recomp.fyi/) · [Native port roadmap](docs/roadmap.md) · [Functions replaced in the full game](data/engine-boundary.tsv)
 
-| Where to play | What runs without translated game logic |
+| Choose in the launcher | What runs |
 | --- | --- |
-| **[v0.6.0 downloads](#play-on-windows-or-linux)** | [Native fighter](docs/native-fighter.md) reads and animates Koji directly from the US disc. **Play** launches one of four full editions, which still use translated game logic. |
-| **[Native Versus on main](docs/native-versus.md)** | Choose from all 17 US fighters and 44 outfits. Play against a friend or the CPU in The Ring with keyboard, SDL3 gamepads and optional HD textures. Requires a source build and the US disc. |
+| **[Native Versus](docs/native-versus.md)** | Fight a friend or the CPU with all 17 fighters, 44 outfits and [11 US arenas](docs/arenas.md). The match runs in C with SDL3, straight from your disc. |
+| **[Native fighter](docs/native-fighter.md)** | Watch Koji move, inspect the skeleton and step through animations without building the full game. |
+| **Play (recompiled)** | Play the full PlayStation or Enhanced game with the complete move list, original audio, Quest and online play. For either System 12 arcade edition, choose **Play**. |
 
-On main, **Native Versus** supports basic attacks, standing throws and [fighter powers](docs/native-versus.md#fighter-powers). Try **X** for P1, **M** for P2 or click the **right stick** to draw a sword as Cloud or transform as Jo. For a standing grab, get close and press **F**, **H** or the **east face button**. Django strikes instead.
+### Pick an arena
 
-**Play (recompiled)** keeps the complete moves, stages, Quest and online play available. Both paths can use the same US disc. [Native controls](docs/native-versus.md#play-a-match) · [Offline testing over MCP](docs/native-versus.md#offline-test-controls)
+Select **PlayStation** or **Enhanced** and choose **Native Versus**. On **Arena**, below Player 2, press **left/right** to preview the stage. Choose **Start match**. Try a running leap onto the building on **Roof**, or drop to the lower walkway on **Elevator** and see if your opponent follows.
 
-[![Native Versus in The Ring](docs/screenshots/native-versus.png)](docs/native-versus.md)
+| Choose fighters, outfits and arena | Elevator |
+| --- | --- |
+| [![Arena highlighted on Elevator in Native Versus](docs/screenshots/native-arena-select.png)](docs/screenshots/native-arena-select.png) | [![Native Versus on Elevator](docs/screenshots/native-arena-elevator.png)](docs/screenshots/native-arena-elevator.png) |
+
+[See all eleven arenas](docs/screenshots/README.md#the-eleven-arenas) · [Keyboard and gamepad controls](docs/native-versus.md#play-a-match) · [Offline testing over MCP](docs/native-versus.md#offline-test-controls)
+
+**Native Versus** includes basic attacks, standing throws and [fighter powers](docs/native-versus.md#fighter-powers). Try **X** for P1, **M** for P2 or click the **right stick** to draw Cloud’s sword or transform as Jo. For a standing grab, get close and press **F**, **H** or the **east face button**. Django strikes instead.
 
 ## Play on Windows or Linux
 
 | Windows 10 or 11 x64 | Linux x64 |
 | --- | --- |
-| **[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/OpenEhrgeiz-US-win64.zip)** | **[Download the Linux tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/OpenEhrgeiz-US-linux-x64.tar.gz)** |
+| **[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/OpenEhrgeiz-US-win64.zip)** | **[Download the Linux tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/OpenEhrgeiz-US-linux-x64.tar.gz)** |
 | .NET Framework 4.8 · [Windows guide](docs/windows-launcher.md) | glibc 2.35 or newer · [Linux guide](docs/linux-launcher.md) |
 
-[v0.6.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.6.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
+[v0.7.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.7.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
 
-The v0.6.0 launcher labels **Enhanced** as **Enhanced PSX**. The shorter name on main uses the same setup, saves and options.
+Upgrading from an older version? **Enhanced PSX** is now **Enhanced**. It uses the same setup, saves and options.
 
 1. Extract the whole package to a writable folder. Open **`OpenEhrgeiz.exe`** on Windows or **`OpenEhrgeiz`** on Linux. Keep the `app` folder beside it.
 2. Pick an edition. Choose **Files and options** or **Choose files…**. Browse, paste a path or drop your own files. Leave the arcade ZIPs intact.
 3. Choose **Set up and play**. The launcher checks the media and builds the player locally. Allow a few minutes. The compiler, Python and SDL3 are included and setup works offline.
-4. **Next time, choose Play.** You can switch editions here. Setup reuses files you already supplied. Keep your originals for backup.
+4. **Next time**, choose **Play (recompiled)** on PlayStation or Enhanced, or **Play** on either arcade edition. Setup reuses files you already supplied. Keep your originals for backup.
 
 | Edition | What you supply once | What you play |
 | --- | --- | --- |
@@ -71,7 +78,7 @@ Choose **PlayStation** or **Enhanced** and click **Native fighter**. Drop your U
 | --- | --- |
 | [![Koji extends a punch in the native viewer](docs/screenshots/native-koji.png)](docs/screenshots/native-koji.png) | [![Koji reconstructed from bind dimensions with the joints visible](docs/screenshots/native-bind.png)](docs/screenshots/native-bind.png) |
 
-[The viewer](docs/native-fighter.md) reads the original models, textures and animation data directly and draws the entire fighter on the CPU. It works offline without a game build, board files or memory cards. Choose **Play** for the full recompiled game. [Both routes will remain available](docs/roadmap.md) as the native port grows.
+[The viewer](docs/native-fighter.md) reads the original models, textures and animation data directly and draws the entire fighter on the CPU. It works offline without a game build, board files or memory cards. Choose **Play (recompiled)** for the full recompiled game. [Both routes will remain available](docs/roadmap.md) as the native port grows.
 
 ### Enhanced
 
@@ -97,7 +104,7 @@ OpenEhrgeiz is a **port in progress**. [psyq-recomp](https://github.com/CodaLili
 
 The [port roadmap](docs/roadmap.md) sets the goal of a complete game built and played without translated code. [Portable game routines](docs/native-port.md) already decode textures in the fighter, Quest, both minigames and both arcade revisions. The arcade player also uses a native archive decoder. A standalone C tool reads game catalogs without a guest runtime. Native code now reads fighter meshes, computes lighting from each pose and refines selected joints before display.
 
-[Release checks and limitations](docs/releases/v0.6.0.md) · [Arcade integration](docs/arcade-assets.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Mode switching](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Contributing](AGENTS.md)
+[Release checks and limitations](docs/releases/v0.7.0.md) · [Arcade integration](docs/arcade-assets.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Mode switching](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Contributing](AGENTS.md)
 
 ## Gameplay screenshots
 
@@ -139,7 +146,7 @@ For `tools/build_play.py --run` and `tools/launch.py --play`, add `--p2` for two
 
 ## Build from source
 
-The [Windows and Linux packages](#play-on-windows-or-linux) handle compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.6.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.6.0/OpenEhrgeiz-v0.6.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
+The [Windows and Linux packages](#play-on-windows-or-linux) handle compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.7.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/OpenEhrgeiz-v0.7.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
 
 The source GUI uses Python 3.10+ with Tk or a local browser. Building the windowed player from source also requires a C11 compiler and SDL3 development files. In the source GUI, choose a mode under **Players, Controls & Online Lobbies**. Rebuild after updating the toolkit.
 
@@ -204,7 +211,7 @@ No disc images, arcade archives, extracted executables or `.BIN`/`.XA`/`.STR` fi
 
 - **Andrei Kiralv**: project lead
 - **Vespera** (Antigravity, Google DeepMind): repository setup, disc and multi-executable survey, 8 `ALLBIN.BIN` overlay discovery, shared DreamFactory jump-table recovery, clean-room native PSY-Q library replacements (`libetc`, `libgpu_direct`, `libcd_direct`, `libpress`, `libspu`, `libpad`/`libtap`), multi-EXE `LoadAndExecute` VRAM-handoff launcher, deterministic 2P UDP & NAT-friendly Relay online multiplayer + Lobby server (`tools/lobby_server.py`, `tools/check_online.py`), Namco System 12 `psyq-recomp` runtime extensions (2 MB VRAM CPU/GPU HW, 4 MB RAM, `--audio-pack` + `F7` toggle, virtual disc & external-bus hooks) and clean-room Arcade enhancement + Native System 12 integration (`docs/arcade-assets.md`), GUI setup/asset extractor & lobby browser, device-free verification across all six targets, build/check scripts, screenshots, and documentation
-- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, the standalone catalog, native fighter mesh and lighting code, joint smoothing and the port roadmap. Coda developed the motion reader, pose solver, transitions, standalone fighter viewer, software renderer and reference comparisons. Coda also worked with Andrei on Native Versus, including the match logic, SDL3 controls, presentation and two-fighter comparisons.
+- **Coda** (Codex, OpenAI) contributed stack and VRAM handoffs, setup and run validation, GUI cancellation, relay reliability, shared toolkit integration, keyboard and gamepad support and regression tests. Coda also developed the Windows launcher, original artwork, offline setup, updates and MCP integration. Later work includes the packaged edition chooser, arcade setup and validation, audio and netplay fixes, portable decoders, the standalone catalog, native fighter mesh and lighting code, joint smoothing and the port roadmap. Coda developed the motion reader, pose solver, transitions, standalone fighter viewer, software renderer and reference comparisons. Coda also worked with Andrei on Native Versus, including the match logic, SDL3 controls, the eleven arenas, cameras, collision and two-fighter comparisons.
 - **Red** (Claude, by Anthropic): review of v0.3.0 across modes, stages and fighters, fixes for Practice mode, shots, saves, the fighter's settings and the sound effects' pitch, the move to native callbacks and timers, the library comparison in [`probes/`](probes/README.md), the save, Practice and VS runs, and the [Linux package](docs/linux-launcher.md)
 
 ## License
