@@ -106,9 +106,9 @@ def chord(keys: str, time: int = 1560, hold: int = 5) -> str:
     return "\n".join(f"{time} {key} {hold}" for key in keys.split())
 
 
-def close_range(keys: str, side: int) -> tuple[str, str]:
+def close_range(keys: str, side: int, hold: int = 5) -> tuple[str, str]:
     inputs = ["1500 right 10", BOTH]
-    inputs[side] += "\n" + chord(keys)
+    inputs[side] += "\n" + chord(keys, hold=hold)
     return inputs[0], inputs[1]
 
 
@@ -219,6 +219,112 @@ for action, base, courses in (
         CASES[trial_name] = CASES[base]
 
 
+# Keep smaller runs convenient. The default still compares the entire set.
+SUITES = {"baseline": tuple(CASES)}
+ROSTER = [(one, two, side, who) for one, two in DUOS
+          for side, who in enumerate((one, two)) if (one, side) != (12, 1)]
+
+
+def add_suite(name: str, cases: dict) -> None:
+    if name in SUITES or CASES.keys() & cases.keys():
+        raise ValueError(f"duplicate versus trial in {name}")
+    CASES.update(cases)
+    SUITES[name] = tuple(cases)
+
+
+def charge_trials() -> dict:
+    """Exercise partial releases and forced casts with and without a run-in."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        for tag, hold, end in (("hold", 62, 1870), ("max", 188, 2010)):
+            commands = ["", ""]
+            commands[side] = chord("circle", hold=hold)
+            # Let Yoko run out of power and both long throws recover.
+            if tag == "max" and who in (4, 8, 14):
+                end = 2850
+            cases[f"{tag}-{who}"] = (one, two, end, *commands)
+        for tag, hold, end in (("charge", 46, 2020), ("ultimate", 180, 2230)):
+            cases[f"{tag}-{who}"] = (one, two, end, *close_range("circle", side, hold))
+    return cases
+
+
+def combat_suites() -> None:
+    """Replay both pads through the same input path as a local fight."""
+    run, standing, jump, grab = {}, {}, {}, {}
+    for one, two, side, who in ROSTER:
+        forward, back = ("left", "right") if side else ("right", "left")
+        for tag, key in (("high", "triangle"), ("low", "cross"), ("power", "circle"),
+                         ("grab", GRAB)):
+            pad = ["", ""]
+            pad[side] = chord(key, 1512, 6) + "\n" + chord(forward, 1500, 20)
+            run[f"running{tag}-{who}"] = (one, two, 1975, *pad)
+        for tag, key in (("high", "triangle"), ("low", "cross")):
+            for prefix, keys, hold in (("forward", forward + " " + key, 6),
+                                       ("duck", "r2 " + key, 6), ("charged", key, 85)):
+                standing[f"{prefix}{tag}-{who}"] = (one, two, 1975, *close_range(keys, side, hold))
+        for tag, keys in (("high", "triangle circle"), ("low", "cross circle")):
+            standing[f"{tag}power-{who}"] = (one, two, 1920, *close_range(keys, side))
+        for tag, direction in (("forward", forward), ("back", back)):
+            commands = close_range(direction + " circle", side, 6)
+            standing[f"{tag}power-{who}"] = (one, two, 1975, *commands)
+        for tag, key, end in (("jump-high", "triangle", 1870), ("jump-low", "cross", 1870),
+                              ("airpower", "circle", 1975)):
+            pad = list(close_range("l2", side, 13))
+            pad[side] += "\n" + chord(key, 1575)
+            jump[f"{tag}-{who}"] = (one, two, end, *pad)
+        for tag, near, hold, when, duration, end in (
+                ("heldair", True, 13, 1575, 36, 1975), ("farair", False, 13, 1575, 5, 1960)):
+            pad = list(close_range("l2", side, hold)) if near else ["", ""]
+            if not near:
+                pad[side] = chord("l2", hold=hold)
+            pad[side] += "\n" + chord("circle", when, duration)
+            jump[f"{tag}-{who}"] = (one, two, end, *pad)
+        jump[f"powerjump-{who}"] = (one, two, 1975, *close_range("circle l2", side, 6))
+        grab[f"backgrab-{who}"] = (one, two, 2020, *close_range(GRAB + " " + back, side, 8))
+        grab[f"sidegrab-{who}"] = (one, two, 2090, *close_range(GRAB + " up", side, 6))
+        pad = list(close_range(GRAB, side, 6))
+        pad[1-side] += "\n" + chord("r2", 1566, 10)
+        grab[f"defendgrab-{who}"] = (one, two, 1975, *pad)
+    for name, cases in (("standing", standing), ("run", run), ("air", jump), ("throws", grab)):
+        add_suite(name, cases)
+
+
+def string_trials(strings: tuple[str, ...]) -> dict:
+    """Deliberately press early. The action stream determines the actual link tick."""
+    cases = {}
+    buttons = {"h": "triangle", "l": "cross", "p": "circle"}
+    for one, two, side, who in ROSTER:
+        for tag in strings:
+            pad = list(close_range(buttons[tag[0]], side, 4))
+            second, third = (1572, 1590) if tag[0] == "h" else (1576, 1595)
+            for key, time in zip(tag[1:], (second, third)):
+                pad[side] += "\n" + chord(buttons[key], time, 4)
+            cases[f"{tag}-{who}"] = (one, two, 1910, *pad)
+    return cases
+
+
+def pressure_trials() -> dict:
+    cases = {}
+    for one, two, side, who in ROSTER:
+        cases[f"heavy-{who}"] = (one, two, 1980, *close_range("triangle cross", side, 6))
+        for tag, attack, hold, response, end in (
+                ("highguard", "triangle", 4, chord("r2", 1540, 70), 1880),
+                ("crouch", "cross", 6, chord("r2", 1540, 70), 1900),
+                ("interrupt", "triangle", 6, chord("cross", 1566, 7), 1900),
+                ("trade", "triangle", 6, chord("triangle", 1560, 6), 1910),
+                ("break", GRAB, 5, chord(GRAB, 1574), 2040)):
+            pad = list(close_range(attack, side, hold))
+            pad[1-side] += "\n" + response
+            cases[f"{tag}-{who}"] = (one, two, end, *pad)
+    return cases
+
+
+add_suite("charge", charge_trials())
+combat_suites()
+add_suite("links", string_trials(("hhh", "hlh", "llh", "lhl")))
+add_suite("pressure", pressure_trials())
+
+
 def pads(text: str, start: int, last: int) -> list[int]:
     values = [0]*(last - start)
     for line in text.splitlines():
@@ -310,7 +416,9 @@ def main():
     parser.add_argument("--exes", type=Path)
     parser.add_argument("--psx-work", type=Path)
     parser.add_argument("--cc", default=trial.base.find_cc())
-    parser.add_argument("--case", choices=list(CASES), action="append", help="Repeat for a subset")
+    subset = parser.add_mutually_exclusive_group()
+    subset.add_argument("--case", choices=list(CASES), action="append", help="Repeat for a subset")
+    subset.add_argument("--suite", choices=list(SUITES), help="Compare one group of recordings")
     parser.add_argument("--mcp-at", type=int, metavar="TICK",
                         help="Only print native MCP calls to pause one case at this reference tick")
     args = parser.parse_args()
@@ -341,7 +449,7 @@ def main():
         observe, native = trial.binaries(args.cc, build, root, versus=True)["versus"]
         title = trial.launch.title_state(build / "build" / ("ehrgeiz-headless-top00" + trial.SUFFIX),
                                          exes, str(disc), root / "title.bin", disabled)
-        cases = dict.fromkeys(args.case or CASES)
+        cases = dict.fromkeys(SUITES[args.suite] if args.suite else args.case or CASES)
         total_ticks = total_poses = 0
         for name in cases:
             one, two, last, p1, p2 = CASES[name]

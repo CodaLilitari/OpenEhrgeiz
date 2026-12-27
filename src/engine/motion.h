@@ -18,6 +18,7 @@ typedef struct ehr_code {
 typedef struct ehr_motion_tables {
     uint8_t split[4], selector[EHR_CHANNELS], choices[EHR_CHANNELS][4];
     ehr_code codes[7][64];
+    uint8_t option_words[0xd5];
 } ehr_motion_tables;
 
 typedef struct ehr_motion_bank {

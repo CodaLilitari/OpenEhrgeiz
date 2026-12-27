@@ -179,7 +179,8 @@ int match_write_state(const match *g, FILE *f, const char *renderer) {
               d->stage.record,g->options.enhanced ? "true" : "false",g->pads);
     for (unsigned i=0;i<2;++i) {
         const ehr_combatant *p=d->player+i;
-        const ehr_projectile *shot=d->shot+i;
+        const ehr_projectile *shot=d->shot[i];
+        for (unsigned k=1;k<EHR_SHOTS && !shot->duration;++k) shot=d->shot[i]+k;
         const match_stats *s=g->stats+i;
         const match_body *b=g->models.fighter+i;
         fprintf(f,"%s{\"record\":%u,\"hp\":%u,\"wins\":%u,\"action\":%u,\"tick\":%u,"
@@ -340,8 +341,10 @@ static int check(match *g) {
                 if (!match_tick(g,0,0) || (!(k%96) && !visible(g))) return 0;
                 for (int side=0; side<2; ++side) {
                     const ehr_combatant *p=g->duel.player+side;
-                    const ehr_projectile *shot=g->duel.shot+side;
-                    if (g->duel.finish>=8 && (shot->duration || shot->flash)) return 0;
+                    for (unsigned j=0;j<EHR_SHOTS;++j) {
+                        const ehr_projectile *shot=g->duel.shot[side]+j;
+                        if (g->duel.finish>=8 && (shot->duration || shot->flash)) return 0;
+                    }
                     if (p->state==EHR_CHARGING && !p->tick) ++powers;
                     if (p->tick>=p->action.clip.ticks || p->life>EHR_LIFE || p->meter>EHR_METER ||
                         (p->weapon && p->state==EHR_STANDING) ||

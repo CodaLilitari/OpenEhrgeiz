@@ -333,8 +333,8 @@ static int radial(match_frame *f, const lens *c, vec at, float radius, float pha
 
 /* Native effects use the simulation's emission and impact positions.
  * Solid geometry writes depth. Light is added after the two fighters. */
-static int effect(match_frame *f, const lens *c, const ehr_duel *d, unsigned i, int light) {
-    const ehr_projectile *s = d->shot+i;
+static int effect(match_frame *f, const lens *c, const ehr_duel *d, unsigned i,
+                  const ehr_projectile *s, int light) {
     if (!s->duration && !s->flash) return 1;
     ehr_vec v = s->origin;
     vec at = project(c,v.x,v.y,v.z);
@@ -393,6 +393,13 @@ static int effect(match_frame *f, const lens *c, const ehr_duel *d, unsigned i, 
            ribbon(f,c,at,tail,star ? 27 : 65,1,tint,black);
 }
 
+static int effects(match_frame *f, const lens *c, const ehr_duel *d, int light) {
+    for (unsigned i=0; i<2; ++i)
+        for (unsigned j=0; j<EHR_SHOTS; ++j)
+            if (!effect(f,c,d,i,&d->shot[i][j],light)) return 0;
+    return 1;
+}
+
 int match_submit(match_frame *f, const match_view *v, const match_assets *models,
                  const ehr_duel *d, unsigned width, unsigned height, match_style style) {
     if (!f || !v || !models || !d || !d->player[0].costume || !d->player[1].costume ||
@@ -432,11 +439,11 @@ int match_submit(match_frame *f, const match_view *v, const match_assets *models
             if (layer != MAT_PLAIN) f->surface[layer] = &models->stage;
             if (!ring(f,&c,&models->ring,layer,&d->stage,EHR_LEAD_IN+d->elapsed)) return 0;
             if (!style.preview && layer == MAT_PLAIN &&
-                (!effect(f,&c,d,0,0) || !effect(f,&c,d,1,0))) return 0;
+                !effects(f,&c,d,0)) return 0;
         } else if (layer == MAT_SHADOW) {
             if (!shadows(f,&side[0],d->player) || !shadows(f,&side[1],d->player+1)) return 0;
         } else if (layer == MAT_SPARK) {
-            if (!style.preview && (!effect(f,&c,d,0,1) || !effect(f,&c,d,1,1))) return 0;
+            if (!style.preview && !effects(f,&c,d,1)) return 0;
         } else {
             const match_body *m = &models->fighter[layer-MAT_P1];
             const ehr_combatant *p = &d->player[layer-MAT_P1];

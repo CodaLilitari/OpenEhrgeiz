@@ -339,7 +339,10 @@ static void options(void) {
     data[36] = 0xa0; data[38] = 1; data[40] = 2; data[42] = 6;
     put(data+44,0x10100);
     memcpy(data+48,link,sizeof link);
-    ehr_action a = {.commands = {data,sizeof data},.damage=1};
+    const uint8_t words[0xd5] = {
+        [9]=2,[0x20]=5,[0xa0]=3,[0xb4]=3,[0xc1]=1,[0xc3]=1,[0xd0]=1
+    };
+    ehr_action a = {.commands = {data,sizeof data},.damage=1,.option_words=words};
     assert(!ehr_action_ignore(&a,1) && ehr_action_ignore(&a,6) == 0x10100);
     assert(!ehr_action_ignore(&a,7));
     assert(!ehr_action_follow(&a,3,2) && !ehr_action_follow(&a,7,1));
@@ -353,6 +356,34 @@ static void options(void) {
     a.release=3;
     a.commands=(ehr_bytes){data+44,12};
     assert(ehr_action_follow(&a,7,2)==290);
+
+    /* A new press can queue a link before the active window. A timed
+     * replacement becomes eligible the frame after it activates. */
+    const uint8_t branches[] = {
+        2,0,0,0, 9,2,34,1,4,9,0,0,
+        0xb4,2,5,0,35,1,8,11,0,0,0,0
+    };
+    a.commands = (ehr_bytes){branches,sizeof branches};
+    unsigned delay = 99;
+    assert(ehr_action_branch(&a,1,2,&delay)==290 && delay==3);
+    assert(!ehr_action_branch(&a,1,3,&delay) && !delay);
+    assert(ehr_action_branch(&a,5,2,&delay)==290 && !delay);
+    assert(ehr_action_branch(&a,6,2,&delay)==291 && delay==2);
+    assert(ehr_action_follow(&a,6,2)==290 && ehr_action_follow(&a,8,2)==291);
+    assert(!ehr_action_branch(&a,12,2,&delay) && !delay);
+    --a.commands.length;
+    assert(ehr_action_branch(&a,6,2,&delay)==290 && !delay);
+    const uint8_t expenses[] = {
+        2,0,0,0, 0xd0,6,3,0, 0xd0,3,3,0, 0xd0,8,4,0,
+        0xff,1,1,1, 0xd0,9,3,0
+    };
+    a.debit=1;
+    a.commands = (ehr_bytes){expenses,sizeof expenses};
+    assert(ehr_action_debit(&a,3)==9 && ehr_action_debit(&a,4)==8);
+    assert(!ehr_action_debit(&a,1));
+    a.commands = (ehr_bytes){0};
+    assert(!ehr_action_debit(&a,3));
+    a.debit=0;
 
     /* Visibility and the contact table change on independent ticks.
      * The four bytes at offset 4 are part of the header. */

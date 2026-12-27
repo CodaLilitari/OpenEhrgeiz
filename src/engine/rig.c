@@ -358,7 +358,9 @@ static int limit(int v, int max) { return v < -max ? -max : v > max ? max : v; }
 
 static int inclination(const ehr_contact_table *table, int y, int x) {
     int a = ehr_heading(table, -y, -x);
-    return a > 2048 ? a - 4096 : a;
+    /* US EZ00 0x800b1dbc applies the sign after its octant lookup.
+     * The first bucket can round a small negative angle to -2048. */
+    return a > 2048 || (a == 2048 && y < 0) ? a - 4096 : a;
 }
 
 static void look_at(const ehr_contact_table *table, ehr_actor *actor, axes basis, vec delta) {

@@ -7,14 +7,19 @@
 
 enum {
     EHR_BASE_STANCE = 0, EHR_RISE = 2, EHR_STAND_UP = 5, EHR_CROUCH = 14,
+    EHR_GUARD_HOLD = 17, EHR_HURT_HOLD = 19,
     EHR_JUMP = 45, EHR_LONG_JUMP = 46, EHR_READY = 49,
     EHR_BLOCK = 51, EHR_FAR_CROUCH = 52, EHR_FAR_BLOCK = 53,
     EHR_FLOOR = 58, EHR_WAKE = 97, EHR_WAKE_BACK = 120,
     EHR_ABOUT_FACE = 60, EHR_TURN = 63, EHR_DROP = 84,
     EHR_START_RUN = 147, EHR_RUN = 155,
-    EHR_PUNCH = 226, EHR_KICK = 228, EHR_HEAVY = 230,
-    EHR_CHARGE = 320, EHR_CAST = 321, EHR_GRAB = 352,
-    EHR_CLINCH = 365, EHR_CATCH = 415, EHR_THROW = 454, EHR_SLAM = 493
+    EHR_AIR_PUNCH = 190, EHR_AIR_POWER = 197,
+    EHR_AIR_HIT = 225, EHR_PUNCH = 226, EHR_KICK = 228, EHR_HEAVY = 230,
+    EHR_HIGH_POWER = 231, EHR_LOW_POWER = 232,
+    EHR_RUN_PUNCH = 280, EHR_RUN_KICK = 282, EHR_MOVE_POWER = 350, EHR_RUN_GRAB = 364,
+    EHR_BACK_GRAB = 312, EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
+    EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_CATCH = 415, EHR_MAX_CATCH = 427,
+    EHR_THROW = 454, EHR_SLAM = 493
 };
 
 typedef struct ehr_actions {
@@ -27,21 +32,26 @@ typedef struct ehr_action {
     ehr_clip clip;
     ehr_sample first, last;
     ehr_bytes commands;
+    const uint8_t *option_words;
+    const uint8_t *air; /* validated eight-byte flight command */
     unsigned start, finish, recovery, level, damage, group;
     unsigned recoil, release, response, counter, kind;
-    unsigned prepare, fire, lock;
-    unsigned force, force_counter;
+    unsigned prepare, loop_end, cycles, fire, emitter, lock;
+    unsigned force, force_counter, height[2], distance[2], on_hit, on_contact;
     unsigned pause_delay, pause_length;
-    unsigned debit, debit_time, change;
-    int guard_delay, hit_delay, counter_delay, immediate, slow;
+    unsigned debit, change, drain_tick;
+    int exit_turn, track, pierce;
+    unsigned reaction[4];
+    int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, jump, air_mode;
 } ehr_action;
 
 /* A coupled action names the other actor's clip in the same bank. */
 typedef struct ehr_pairing {
-    unsigned partner, next, damage, hit, branch, branch_tick, floor;
+    unsigned partner, next, damage, hit, branch, branch_tick, floor, lift;
     int turn;
 } ehr_pairing;
 int ehr_action_pair(const ehr_action *action, int lead, ehr_pairing *out);
+unsigned ehr_action_debit(const ehr_action *action, unsigned tick);
 unsigned ehr_action_damage(const ehr_action *action, unsigned tick);
 
 /* The table views borrow the catalog. The per-fighter bank and the shared
@@ -50,6 +60,9 @@ int ehr_actions_open(const ehr_catalog *assets, unsigned record, ehr_actions *ou
 unsigned ehr_action_slot(const ehr_actions *bank, unsigned index);
 /* Check the button branch records in an attack's command list. */
 unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button);
+/* If delay is non-null, also accept early presses and return the wait in ticks. */
+unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned button,
+                           unsigned *delay);
 /* Action-specific mask for physical separation. Attack volumes are independent. */
 unsigned ehr_action_ignore(const ehr_action *action, unsigned time);
 void ehr_action_weapon(const ehr_action *action, unsigned time, unsigned *visible, unsigned *mode);

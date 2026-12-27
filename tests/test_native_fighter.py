@@ -41,6 +41,33 @@ def client(root, cli, image, calls):
 
 
 class Replay(unittest.TestCase):
+    def test_combat_sweeps_cover_the_whole_roster(self):
+        # Keep the release recordings intact. Removing a duo must also
+        # fail if the remaining trials are internally consistent.
+        roster = {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19}
+        self.assertEqual(len(check_versus.SUITES["baseline"]), 156)
+        self.assertEqual(len(check_versus.ROSTER), len(roster))
+        sides = {who: side for one, two, side, who in check_versus.ROSTER}
+        self.assertEqual(set(sides), roster)
+        trials = set()
+        for suite, names in check_versus.SUITES.items():
+            self.assertTrue(names)
+            self.assertFalse(trials.intersection(names))
+            trials.update(names)
+            if suite == "baseline":
+                continue
+            groups = {}
+            for name in names:
+                prefix, suffix = name.rsplit("-", 1)
+                actor = int(suffix)
+                groups.setdefault(prefix, set()).add(actor)
+                one, two, _, left, right = check_versus.CASES[name]
+                self.assertEqual((one, two)[sides[actor]], actor, name)
+                self.assertTrue((left, right)[sides[actor]], name)
+            for prefix, actors in groups.items():
+                self.assertEqual(actors, roster, prefix)
+        self.assertEqual(trials, set(check_versus.CASES))
+
     def test_mcp_input_matches_both_reference_pads(self):
         for name, (_, _, last, p1, p2) in check_versus.CASES.items():
             with self.subTest(case=name):

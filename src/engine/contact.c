@@ -23,7 +23,9 @@ static int read_body(const uint8_t *p, int animal, ehr_contact_rule *rule, unsig
             if (r->second < 0) return 0;
             for (unsigned k = 0; k < 2; ++k) {
                 r->weight[k] = ehr_s32(ehr_u32(p + k*4));
-                if (r->weight[k] < -8192 || r->weight[k] > 9216) return 0;
+                /* Clair's extended weapons (US shape 0xd8278) extrapolate
+                 * 2.7 forearms beyond each hand with signed Q12 weights. */
+                if (r->weight[k] < -11059 || r->weight[k] > 15155) return 0;
             }
         }
     }
@@ -120,25 +122,61 @@ static int body(const ehr_contact_table *table, unsigned side, const ehr_skeleto
             a.y += local_offset(j->axes.row[1], r->offset, i==EHR_HEAD);
             a.z += local_offset(j->axes.row[2], r->offset, i==EHR_HEAD);
         } else if (r->second) {
-            ehr_vec b = relative(pose->bone[joint[r->second]].origin, center);
+            /* US 0x80053f64 computes Django's extra three spheres
+             * in world space. Round the two products there, then
+             * subtract the shared center, not the other way around. */
+            int extra = i >= EHR_CONTACTS;
+            ehr_vec zero = {0};
+            if (extra) a = j->origin;
+            ehr_vec b = relative(pose->bone[joint[r->second]].origin, extra ? zero : center);
             a.x = weighted(a.x, b.x, r->weight);
             a.y = weighted(a.y, b.y, r->weight);
             a.z = weighted(a.z, b.z, r->weight);
+            if (extra) a = relative(a,center);
         }
         out[i] = (ehr_ball){a, r->radius};
     }
+    /* 0x80054004 fills the three unused quadruped slots with
+     * zero-radius points at the human head. Even if the head sphere
+     * is masked, these can still participate in body separation. */
+    for (unsigned i = table->count[side]; i < EHR_MAX_CONTACTS; ++i)
+        out[i] = (ehr_ball){out[EHR_HEAD].center,0};
     return 1;
 }
 
 static int midpoint(int a, int b) { return (int)ehr_down((int64_t)a + b, 1); }
 
-int ehr_overlap(ehr_ball a, ehr_ball b) {
+static int penetration(ehr_ball a, ehr_ball b) {
     int r = a.radius + b.radius;
     int64_t x = (int64_t)a.center.x - b.center.x, y = (int64_t)a.center.y - b.center.y;
     int64_t z = (int64_t)a.center.z - b.center.z;
     if (x > r || x < -r || y > r || y < -r || z > r || z < -r ||
-        x*x + y*y + z*z > (int64_t)r*r) return 0;
+        x*x + y*y + z*z > (int64_t)r*r) return -1;
     return r - ehr_distance(a.center, b.center);
+}
+
+int ehr_overlap(ehr_ball a, ehr_ball b) {
+    int depth = penetration(a,b);
+    return depth < 0 ? 0 : depth;
+}
+
+/* US EZ00 0x800531e0 and 0x80054d28. Resolve the first ten
+ * intersecting pairs in table order. A tangency takes a slot too. */
+int ehr_contact_depth(const ehr_collision *c, unsigned mask_a, unsigned mask_b) {
+    int depth = 0;
+    unsigned pairs = 0;
+    if (!c) return 0;
+    for (unsigned i = 0; i < EHR_MAX_CONTACTS; ++i) {
+        if (mask_a & (1u<<i)) continue;
+        for (unsigned j = 0; j < EHR_MAX_CONTACTS; ++j) {
+            if (mask_b & (1u<<j)) continue;
+            int d = penetration(c->body[0][i],c->body[1][j]);
+            if (d < 0) continue;
+            if (d > depth) depth = d;
+            if (++pairs == 10) return depth;
+        }
+    }
+    return depth;
 }
 
 /* Point-to-segment distance, using each tick's ring-relative space.
@@ -189,12 +227,6 @@ int ehr_collide(const ehr_contact_table *table, const ehr_skeleton *one,
     out->center = (ehr_vec){midpoint(a.x,b.x), midpoint(a.y,b.y), midpoint(a.z,b.z)};
     if (!body(table, 0, one, out->center, out->body[0]) ||
         !body(table, 1, two, out->center, out->body[1])) return 0;
-    out->overlap = 0;
-    for (unsigned i = 0; i < table->count[0]; ++i) {
-        for (unsigned j = 0; j < table->count[1]; ++j) {
-            int depth = ehr_overlap(out->body[0][i], out->body[1][j]);
-            if (depth > out->overlap) out->overlap = depth;
-        }
-    }
+    out->overlap = ehr_contact_depth(out,0,0);
     return 1;
 }

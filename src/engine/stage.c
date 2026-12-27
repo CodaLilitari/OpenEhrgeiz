@@ -166,7 +166,7 @@ static int wall_yaw(ehr_vec n) {
 /* Each end of the body capsule makes a separate pass. Repeat the
  * lower correction at the upper probe's new X/Z (US EZ00 0x80095400).
  * The second pass matters at diagonal faces, even for the same wall. */
-static ehr_vec clip_end(const ehr_stage *stage, ehr_vec result, int y, int *wall) {
+static ehr_vec clip_end(const ehr_stage *stage, ehr_vec result, int y, int radius, int *wall) {
     for (unsigned i=0; i<stage->count; ++i) {
         const ehr_plane *p = stage->plane+i;
         if (p->normal.y || abs(y-p->center.y) > p->half_height) continue;
@@ -178,20 +178,28 @@ static ehr_vec clip_end(const ehr_stage *stage, ehr_vec result, int y, int *wall
          * this from the midpoint loses a unit on odd endpoints. */
         int dot = p->type == 6 ? (int)ehr_down(result.x*n.x+result.z*n.z,12)+p->distance
                                : (x*n.x+z*n.z)/4096;
-        if (dot >= EHR_RADIUS || dot <= -EHR_RADIUS) continue;
+        if (dot >= radius || dot <= -radius) continue;
         /* US EZ00 0x800dafe4. Subtract the penetration after rounding. */
-        int push = dot - EHR_RADIUS;
+        int push = dot - radius;
         result.x -= (int)ehr_down(push*n.x,12);
         result.z -= (int)ehr_down(push*n.z,12);
         *wall = wall_yaw(n);
     }
     return result;
 }
+ehr_vec ehr_stage_ball(const ehr_stage *stage, ehr_vec at, int radius) {
+    int wall = 0;
+    at = clip_end(stage,at,at.y,radius,&wall);
+    int floor = ehr_stage_floor(stage,at.x,at.z,at.y+radius,INT32_MIN);
+    if (floor != INT32_MIN && at.y < floor+radius) at.y = floor+radius;
+    return at;
+}
+
 ehr_vec ehr_stage_clip(const ehr_stage *stage, ehr_vec pelvis, int bottom, int top, int *wall) {
     *wall = 0;
     int half = (top-bottom)/2;
-    ehr_vec at = clip_end(stage,pelvis,bottom+EHR_RADIUS,wall);
+    ehr_vec at = clip_end(stage,pelvis,bottom+EHR_RADIUS,EHR_RADIUS,wall);
     if (half >= EHR_RADIUS)
-        at = clip_end(stage,at,bottom+2*half-EHR_RADIUS,wall);
+        at = clip_end(stage,at,bottom+2*half-EHR_RADIUS,EHR_RADIUS,wall);
     return at;
 }

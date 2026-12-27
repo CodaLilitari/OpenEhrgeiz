@@ -30,9 +30,24 @@ Standing guard is automatic. Use **F1** for help, **F2** for original or Enhance
 
 Enhanced can use matching [HD tiles](../src/versus/hd.c) from your one-time setup with SDL 3.4 or newer. The setup screen counts the loaded tiles. The window reads the launcher's HD and Fighter detail settings. Use `--fighter-detail` to prefer the installed detail pack, `--textures DIR` for a separate pack or `--no-textures` to ignore packs. Unmatched tiles use disc art. Use `--original` for original geometry and point sampling, or `--software` for CPU drawing.
 
+### More inputs in the development build
+
+These combinations use the same keyboard, controller and [offline replay](#offline-test-controls) inputs. The installed v0.7.0 player predates this work.
+
+| Try this | What changes |
+| --- | --- |
+| High + Low together | A heavy attack. Some fighters leave the ground. |
+| High + Power or Low + Power | Two more attack slots. The fighter can reuse a move across multiple slots. |
+| Hold High or Low, or press one with Low guard | The fighter's action data can select a held follow-up or a low attack. |
+| Start running, then press High, Low, Grab or Power | Running attacks and catches use their own timing. Try changing the direction of a grab. |
+| Tap High three times, or High, Low, High | An early press can reserve a follow-up through block recoil. Whether it links depends on the fighter, the hit and the timing. |
+| Hold Leap, then tap High, Low or Power | An airborne strike, a landing attack or a cast depending on the fighter and time left in the jump. |
+
+Low guard can speed up a duck under a high attack. A hit during startup can deal counter damage. These interactions also work between local players.
+
 ## Fighter powers
 
-Tap **Power** while standing. Each fighter starts the round with 208 units in the thin gauge under the life bar. The gauge turns red when it falls below the cost of starting another power. The cost and follow-ups depend on the fighter.
+Tap **Power** while standing. In the development build, try holding it and releasing at different times. A full charge can start automatically. Try it both up close and across the ring. Each fighter starts the round with 208 units in the thin gauge under the life bar. The gauge turns red when it falls below the cost of starting another power. The cost and follow-ups depend on the fighter.
 
 | Cloud draws his sword | Jo changes into a wolf |
 | --- | --- |
@@ -50,7 +65,7 @@ Tap **Power** while standing. Each fighter starts the round with 208 units in th
 | Tifa, Han, Doza, Godhand, Sasuke, Yuffie, Vincent or Django | Try Power at the opening distance. Watch the projectile travel, the impact and the landing. Some fighters use a different attack up close. |
 | Clair | Close in and watch the impact carry the opponent into the ropes. |
 
-The sparring CPU can use the same button and try standing grabs. Its decisions, the projectile glow and the impact flashes are native approximations. The [reference checks](#compare-against-the-us-player) cover a single press at two distances for each fighter, selected follow-ups and interruptions to Cloud’s draw and Lee’s staff move. Charged variants, counters and other interruptions still need testing.
+The sparring CPU can use Power and try standing grabs. Its decisions, projectile art and hit flashes are approximations. The [reference checks](#compare-against-the-us-player) compare the resulting fighter state, including health, weapon status and remaining meter. They do not compare each effect sprite or establish that every possible counter and combo works.
 
 ## Fighter and costume records
 
@@ -185,7 +200,7 @@ python3 -B tools/check_versus.py --disc US.bin --exes /path/to/game --psx-work /
 
 The [observer](../tools/observe_versus.c) and [independent driver](../tools/compare_versus.c) receive the same inputs. The native simulation runs first and never reads the reference trace. Starting frames account for the different load times before the same 129-tick stance warmup. Third costumes use unlock flags in the observation process only.
 
-The [156 input recordings](../tools/check_versus.py) cover all 44 outfits and all eleven US arenas. Both fighters matched the US player in these cases, including both knockouts at reference tick 3247. The [results by case](releases/v0.7.0-arenas.json) include the stage, outfit records, first US tick and SHA-256 of each native trace.
+The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers all 44 outfits and all eleven US arenas. Both fighters matched the US player in these cases, including both knockouts at reference tick 3247. The [results by case](releases/v0.7.0-arenas.json) include the stage, outfit records, first US tick and SHA-256 of each native trace.
 
 | Inputs | Cases | Matched ticks | Matched joint transforms |
 | --- | ---: | ---: | ---: |
@@ -198,16 +213,35 @@ The [156 input recordings](../tools/check_versus.py) cover all 44 outfits and al
 | Throws, projectiles, guard and follow-ups on Roof, Airship, Train and Shelter | 10 | 7,716 | 393,516 |
 | **Total** | **156** | **99,123** | **5,149,802** |
 
+### Development comparisons
+
+Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. Each additional group repeats the same input patterns for all 17 combatants, including Django and Zack. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
+
+| Suite | Extra cases | Inputs |
+| --- | ---: | --- |
+| `charge` | 68 | Shorter and full Power holds at two distances |
+| `standing` | 170 | Forward, guarded and held attacks, directional Power and two attack + Power chords |
+| `run` | 68 | High, Low, Grab and Power after a run-in |
+| `air` | 102 | High, Low, simultaneous jump and Power, delayed Power, held Power and ranged jumps |
+| `throws` | 51 | Back and side grabs and a late duck |
+| `links` | 68 | Early High and Low strings with four button orders |
+| `pressure` | 102 | Heavy attack, two attacks against low guard, attempted interruption, simultaneous strikes and a second grab |
+
+For example, use `python3 -B tools/check_versus.py --case hhh-4 --mcp-at 1617` to print replay calls for Inoba's three High inputs. See the parameters for `--mcp-at` above. No disc data is stored with the test cases.
+
 The [92 values per fighter](../tools/versus_trial.h) include motion, facing, positions, health, separation, head angles, torso twist, power remaining, weapon visibility and transformation state. Humans use six target points and 51 rotation components. Django uses the spare target entries for additional rotations. On each tick the test compares nine matrix components and three position coordinates for every joint bound to the active mesh, including any weapon or alternate body. This checks specific combat sequences. The separate CPU round test checks playability, and the screenshots show the renderer.
 
 ### US data and code references
 
 The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by the [disc manifest](../data/disc-us.json). All file offsets and runtime addresses below refer to that executable.
 
-- Standing throws use action slots 352, 365 and 454. The paired records name a partner clip, damage, impact time and optional follow-up. Lee enters the throw directly. See `0x8002a27c` for placement, `0x80046cf8`, `0x80047174` and `0x80047384` for hand contact, `0x80047d14` for height adjustment and `0x8004ab00` and `0x8004adf0` for landing transitions. The replay cases cover standing grabs from the front, a miss and both sides of Django's matchup. Counters, escapes and directional variations still need separate checks.
+- Standing throws use action slots 352, 365 and 454. The paired records name a partner clip, damage, impact time and optional follow-up. Lee enters the throw directly. See `0x8002a27c` for placement, `0x80046cf8`, `0x80047174` and `0x80047384` for hand contact, `0x80047d14` for height adjustment and `0x8004ab00` and `0x8004adf0` for landing transitions. The replay cases cover standing grabs from the front, a miss and both sides of Django's matchup. The `throws` and `pressure` groups also exercise directional grabs and responses. This does not establish all escape timings.
 
+- [Action options](../src/engine/actions.c) use separate command width tables at file offsets `0xcee6b` and `0xceeb4` (`0x8002fd40`, `0x80030e70`). See `0x8003095c`, `0x80039b70` and `0x8003dd4c` for timed substitutions and early follow-ups. The charge loop is at `0x8002b1f8`–`0x8002b734`. Meter debits occur at `0x80030d74`.
+- See `0x8002ce48` for ducking under a strike, `0x80050ac4` and `0x80050ae8` for separate impact and damage scales on a counter, and `0x80051a44` for stun after contact. Launch and landing use `0x80029184`, `0x80029314` and `0x80031348`. Airborne attack steering and the remaining flight check use `0x80027d38` and `0x8003b7b8`.
 - [Power and equipment](../src/engine/duel.c) use the cost table at file offset `0xcedcc`, Jo's alternate actions at `0xd3488` and timing commands from the fighter's bank. See `0x80034acc` for the cost check and `0x80030b64` and `0x8004da18` for weapon changes. [Costume groups](../src/engine/combat.c) correspond to the flags at player offset `0xebc`. The native renderer keeps the detailed mesh even when the original switches to its coarse version. Lee's [staff curves](../src/engine/motion.c) come from US `ALLBIN.BIN` record 454.
 - The [equipment contact tables](../src/engine/contact.c) start at file offsets `0xd84a0`, `0xd84ec` and `0xd3d10`. See `0x800546a0` for hit selection, `0x8005138c` for launch speed, `0x800720dc` for missile flight, `0x8007fe58` for projectile contact and `0x80078b08` and `0x80077dac` for Yoko's cord.
+- Follow two-shot steering at `0x80070a10`, Godhand and Vincent's volleys at `0x8007255c`, Doza at `0x80073908`, smoke capsule deflection at `0x800768ac` and the charged yo-yo at `0x800776d8`. See `0x8004ec78` for the second contact on a catch and `0x800524ec` for the full-charge catch table.
 - The `interrupt-cloud` and `interrupt-lee` cases lose the weapon on the first reaction tick (1578 and 1575 respectively). In `blade-contact`, the punch reaches the sword and both fighters keep full health. See `0x800542a0` for the check that excludes joint 17 from damage while retaining physical separation.
 
 - [Fighter contacts](../src/engine/contact.c) use 20 human or 23 animal volumes at file offsets `0xd838c` and `0xd7f3c`. Strike groups at `0xd3d90` select joints through `0xd3a84` and `0xd3c64`. See `0x800543a4` and `0x800549ec` for contact between ticks. The angle table begins at `0xdde54`.

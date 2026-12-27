@@ -61,6 +61,10 @@ int ehr_motion_read_tables(ehr_bytes data, ehr_motion_tables *out) {
     const uint8_t *p = data.data + (0xdae40 - BASE);
     if (ehr_u32(p) != EHR_CHANNELS) return 0;
     memset(out, 0, sizeof *out);
+    /* US EZ00 0x8002fd40 and 0x80030e70 use different word counts
+     * for the control list and the timed effects that follow it. */
+    memcpy(out->option_words, data.data + (0xcee6b - BASE), 0x49);
+    memcpy(out->option_words+0x80, data.data + (0xceeb4 - BASE), 0x55);
     for (unsigned i = 0; i < 4; ++i) {
         unsigned n = ehr_u32(p + 4 + 4*i);
         if (!n || n > EHR_CHANNELS || n % 3) return 0;
