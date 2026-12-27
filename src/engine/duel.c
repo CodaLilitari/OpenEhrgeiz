@@ -403,7 +403,11 @@ static int leap(const ehr_duel *d, ehr_combatant *p) {
                 p->flight.z *= 64;
                 p->rebounding = 0;
             }
-        } else if (!hop && (!p->air_attack || !p->action.air_mode)) p->flight = air_control(d,p,p->flight);
+        } else if (!hop && (!p->air_attack || (!p->action.air_mode && !p->action.damage))) {
+            /* US EZ00 0x800284b4 keeps horizontal momentum during an
+             * aerial strike, even after the movement key is released. */
+            p->flight = air_control(d,p,p->flight);
+        }
         if (!p->air_attack && !hop) steer(p,p->heading,64);
         int remaining = (int)(land+1 - p->tick);
         int ticks = p->touchdown ? 0 : landing_time(d,p,target);
@@ -1208,7 +1212,10 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     if (p->state == EHR_DESCENDING && !descend(d,p)) return 0;
     if (p->air_attack && (p->tick || p->state == EHR_STRIKING) && p->action.air &&
         p->tick < p->action.air[3] &&
-        (p->state == EHR_CASTING || (p->tick < p->action.finish && !p->contact))) {
+        (p->state == EHR_CASTING || (p->tick < p->action.finish && !p->contact &&
+         /* US EZ00 0x80033c1c. An aerial strike stops following a
+          * target that leaves the forward sector during a cross-up. */
+         ((p->actor.yaw-p->heading+0x31c)&4095) < 0x638))) {
         p->actor.origin = p->origin;
         steer(p,p->heading,64);
         p->origin = p->actor.origin;
