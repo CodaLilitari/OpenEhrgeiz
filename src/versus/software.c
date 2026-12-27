@@ -73,11 +73,20 @@ static void triangle(ehr_target dst, unsigned layer, const match_sheet *s, int f
             float gy = (a.color.y*p+b.color.y*q+c.color.y*h)*z;
             float gz = (a.color.z*p+b.color.z*q+c.color.z*h)*z;
             float red = (ink>>16 & 255)*gx, green = (ink>>8 & 255)*gy, blue = (ink & 255)*gz;
-            if (layer == MAT_LIGHT || layer == MAT_SPARK) {
+            if (layer == MAT_RAIL) {
+                /* Fade the camera-side rail before a close-up. Match
+                 * the fragment shader, retaining the fighters' depth. */
+                float alpha = .48f*fminf(1,fmaxf(0,(z-1100.f)/2400.f));
+                uint32_t rail = 0xff000000u | channel(red)<<16 | channel(green)<<8 | channel(blue);
+                dst.color[off] = between(dst.color[off],rail,channel(255*alpha));
+                continue;
+            }
+            if (layer == MAT_LIGHT || layer == MAT_DIM || layer == MAT_SPARK) {
                 uint32_t old = dst.color[off];
-                red += old>>16 & 255;
-                green += old>>8 & 255;
-                blue += old & 255;
+                float sign = layer == MAT_DIM ? -1.f : 1.f;
+                red = (old>>16 & 255) + sign*red;
+                green = (old>>8 & 255) + sign*green;
+                blue = (old & 255) + sign*blue;
             } else dst.depth[off] = depth;
             dst.color[off] = 0xff000000u | channel(red)<<16 | channel(green)<<8 | channel(blue);
         }
@@ -90,7 +99,7 @@ int match_draw(const match_frame *f, ehr_target dst) {
         f->count > MATCH_FACES*3 || f->start[MAT_TOTAL] != f->count) return 0;
     size_t n = (size_t)dst.width*dst.height;
     memset(dst.depth,0,n*sizeof(float));
-    for (size_t i = 0; i < n; ++i) dst.color[i] = 0xff100e17u;
+    for (size_t i = 0; i < n; ++i) dst.color[i] = 0xff06060bu;
     for (unsigned j = 0; j < f->count; ++j) {
         vertex p = f->point[j];
         if (!(p.z >= 1 && p.z < 1e7f && fabsf(p.x) < 1e7f && fabsf(p.y) < 1e7f)) return 0;
@@ -98,6 +107,8 @@ int match_draw(const match_frame *f, ehr_target dst) {
     for (unsigned layer = 0; layer < MAT_TOTAL; ++layer) {
         if (f->start[layer] > f->start[layer+1] || f->start[layer+1]>f->count ||
             f->start[layer+1]%3) return 0;
+        /* Selector portraits use their own camera and depth range. */
+        if (layer == MAT_SHADOW && f->preview) memset(dst.depth,0,n*sizeof(float));
         const match_sheet *s = f->surface[layer];
         if (s && (!s->pixels || !s->width || !s->height)) return 0;
         for (unsigned j = f->start[layer]; j < f->start[layer+1]; j += 3) {

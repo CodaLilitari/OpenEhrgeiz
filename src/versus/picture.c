@@ -36,11 +36,16 @@ static ehr_xy pixel(const lens *c, vec v) {
  * an extra screenshot all leave the same view. This never drives aim. */
 int match_camera(match_view *v, const ehr_duel *d, int cut) {
     ehr_vec a = d->player[0].pelvis, b = d->player[1].pelvis;
-    float dx = (float)abs(a.x-b.x), dz = (float)abs(a.z-b.z);
-    float x = .5f*(a.x+b.x), z = .5f*(a.z+b.z) + fmaxf(0,dz-1800)*.19f;
-    float y = 993 + fmaxf(0,(float)(a.y+b.y-2450))*.5f;
-    float pitch = .333f + .4f*unit((dz - 240)/2500);
-    float distance = 4210 + fmaxf(0,dx-2300)*.77f + dz*.51f + (y-993)*.85f;
+    v->yaw = d->stage.angle*(6.2831853f/4096);
+    float s = sinf(v->yaw), co = cosf(v->yaw);
+    float dx = fabsf(co*(a.x-b.x)-s*(a.z-b.z)), dz = fabsf(s*(a.x-b.x)+co*(a.z-b.z));
+    float lead = fmaxf(0,dz-1800)*.19f;
+    float x = .5f*(a.x+b.x) + s*lead, z = .5f*(a.z+b.z) + co*lead;
+    float floor_y = .5f*(d->player[0].ground+d->player[1].ground);
+    float lift = fmaxf(0,(float)(a.y+b.y-2450)*.5f-floor_y);
+    float y = 993 + floor_y + lift;
+    float pitch = fmaxf(.333f,-d->stage.pitch*(6.2831853f/4096)) + .4f*unit((dz-240)/2500);
+    float distance = 4210 + fmaxf(0,dx-2300)*.77f + dz*.51f + lift*.85f;
     float pan = cut ? 1 : .16f;
     v->x = follow(v->x,x,pan);
     v->y = follow(v->y,y,cut ? 1 : .26f);
@@ -82,8 +87,9 @@ int match_camera(match_view *v, const ehr_duel *d, int cut) {
 }
 
 static lens portrait(match_view *v, const ehr_combatant *p, unsigned side) {
-    *v = (match_view){(float)p->actor.origin.x,745,(float)p->actor.origin.z,
-                      .165f,side ? -.72f : .72f,3800,1};
+    float turn = (p->actor.yaw-(side ? 1024 : 3072))*(6.2831853f/4096);
+    *v = (match_view){(float)p->actor.origin.x,745.f+p->ground,(float)p->actor.origin.z,
+                      .165f,turn + (side ? -.72f : .72f),3800,1};
     return (lens){cosf(v->pitch),sinf(v->yaw),cosf(v->yaw),sinf(v->pitch),1,0,0,v};
 }
 
@@ -153,17 +159,22 @@ static int clip(match_frame *f, const lens *c, const vertex *in) {
     return emit(f,v[0],v[1],v[2]) && (n == 3 || emit(f,v[0],v[2],v[3]));
 }
 
-/* The spectator sprite repeats across the original 360-wide viewport.
+/* The backdrop repeats across the original 360-wide viewport.
  * Continue the pattern past the edges and pan it slowly with the camera. */
 static int stands(match_frame *f, const lens *c) {
     float scale = c->focal / 256.f;
-    float size = EHR_STANDS_W*scale;
+    float w = (float)f->surface[MAT_STANDS]->width;
+    float h = (float)f->surface[MAT_STANDS]->height;
+    float size = w*scale;
     float x = fmodf(c->ox - c->v->x*scale*.013f,size) - size;
     float y = fminf(0,(.470f-c->v->pitch)*c->focal - 98*scale);
+    /* A high pitch reveals more of the floor. Keep the skyline behind
+     * the platform as the two players separate on a wide screen. */
+    y = fmaxf(y, .50f*f->height - h*scale);
     for (; x < f->width; x += size) {
         vertex v[4];
         for (unsigned j = 0; j < 4; ++j) {
-            float u = j&1 ? EHR_STANDS_W : 0, t = j&2 ? EHR_STANDS_H : 0;
+            float u = j&1 ? w : 0, t = j&2 ? h : 0;
             v[j] = (vertex){x+u*scale,y+t*scale,60000,u,t,{.8f,.84f,.94f}};
         }
         if (!emit(f,v[0],v[1],v[2]) || !emit(f,v[1],v[3],v[2])) return 0;
@@ -171,25 +182,29 @@ static int stands(match_frame *f, const lens *c) {
     return 1;
 }
 
-static int ring(match_frame *f, const lens *c, const ehr_arena *r, unsigned layer) {
+static int ring(match_frame *f, const lens *c, const ehr_arena *r, unsigned layer,
+                const ehr_stage *stage, unsigned tick) {
     for (unsigned i = 0; i < r->count; ++i) {
         const ehr_surface *face = r->face+i;
-        if (face->near_side || layer != (face->blend ? MAT_LIGHT : face->textured ? MAT_RING : MAT_PLAIN))
-            continue;
+        /* The front rails cross the players' silhouettes on a wide
+         * shot. Draw these through a separate translucent pass. Member
+         * 12 also holds scenery beyond the rail on several courses. */
+        unsigned part = face->part;
+        int rail = part == 6 || (stage->index == EHR_ROOF && (part == 5 || part == 9)) ||
+                   (stage->index == EHR_HONG_KONG && part == 5) ||
+                   (part == 12 && stage->index != EHR_HONG_KONG &&
+                    (stage->index != EHR_AIRSHIP || face->point[0].group != 1) &&
+                    (stage->index != EHR_ELEVATOR || face->point[0].group != 1));
+        if (layer != (rail ? MAT_RAIL : face->blend == 2 ? MAT_DIM : face->blend ? MAT_LIGHT :
+                      face->textured ? MAT_RING : MAT_PLAIN)) continue;
         vertex t[3];
-        unsigned lo = 255, hi = 0;
-        for (unsigned j = 0; j < 3; ++j) {
-            unsigned u = face->point[j].u;
-            if (u < lo) lo = u;
-            if (u > hi) hi = u;
-        }
-        /* The narrow strips marking the ring are coplanar decals. */
-        int line = lo >= 90 && hi <= 127 && hi-lo <= 10;
         for (unsigned j = 0; j < 3; ++j) {
             const ehr_ring_point *p = face->point+j;
-            ehr_vec v = p->position;
-            if (line && v.y == 0) v.y = 2;
+            ehr_vec v = ehr_ring_at(r,p,tick);
             vec q = project(c,(float)v.x,(float)v.y,(float)v.z);
+            q.x *= face->depth_scale;
+            q.y *= face->depth_scale;
+            q.z *= face->depth_scale;
             float gain = face->textured ? 1.f/128 : 1.f/255;
             t[j] = (vertex){q.x,q.y,q.z,p->u+.5f,p->v+.5f,
                             {gain*p->red,gain*p->green,gain*p->blue}};
@@ -204,13 +219,13 @@ static int shadows(match_frame *f, const lens *c, const ehr_combatant *p) {
     for (unsigned i = 0; i < (p->costume->rig.quadruped ? 5u : 3u); ++i) {
         ehr_vec v = p->pose.bone[bone[i]].origin;
         float x = (float)(v.x+p->post.x), z = (float)(v.z+p->post.z);
-        float opacity = unit(1-(v.y-(i ? 100.f : 1000.f))/(i ? 950.f : 2100.f))*(i ? .60f : .41f);
+        float opacity = unit(1-(v.y-p->ground-(i ? 100.f : 1000.f))/(i ? 950.f : 2100.f))*(i ? .60f : .41f);
         if (opacity <= 0) continue;
         float w = i ? 410.f : 1050.f, h = i ? 340.f : 750.f;
         vertex q[4];
         for (unsigned j = 0; j < 4; ++j) {
             float u = j&1 ? 1.f : -1.f, t = j&2 ? 1.f : -1.f;
-            vec b = project(c,x+u*w,6.f,z+t*h);
+            vec b = project(c,x+u*w,p->ground+6.f,z+t*h);
             q[j] = (vertex){b.x,b.y,b.z,u,t,{opacity,0,0}};
         }
         vertex tri[3] = {q[1],q[3],q[2]};
@@ -379,6 +394,7 @@ int match_submit(match_frame *f, const match_view *v, const match_assets *models
     f->height = height;
     f->count = 0;
     f->filter = style.filter;
+    f->preview = style.preview;
     lens c = {cosf(v->pitch),sinf(v->yaw),cosf(v->yaw),sinf(v->pitch),
               v->focal*fminf((float)height,width*.75f),width*.5f,height*center_line,v};
     /* Frame each preview in the open space beside the menu. Keep
@@ -398,11 +414,13 @@ int match_submit(match_frame *f, const match_view *v, const match_assets *models
         f->start[layer] = f->count;
         f->surface[layer] = NULL;
         if (layer == MAT_STANDS) {
+            if (!models->stands.pixels) continue;
             f->surface[layer] = &models->stands;
             if (!stands(f,&c)) return 0;
-        } else if (layer <= MAT_LIGHT) {
+        } else if (layer <= MAT_DIM || layer == MAT_RAIL) {
+            if (style.preview && layer == MAT_RAIL) continue;
             if (layer != MAT_PLAIN) f->surface[layer] = &models->stage;
-            if (!ring(f,&c,&models->ring,layer)) return 0;
+            if (!ring(f,&c,&models->ring,layer,&d->stage,EHR_LEAD_IN+d->elapsed)) return 0;
             if (!style.preview && layer == MAT_PLAIN &&
                 (!effect(f,&c,d,0,0) || !effect(f,&c,d,1,0))) return 0;
         } else if (layer == MAT_SHADOW) {

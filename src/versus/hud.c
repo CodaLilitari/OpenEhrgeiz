@@ -40,7 +40,7 @@ static void plate(surface p, int x, int y, int w, int h, int chamfer, unsigned r
 
 static void glyph(surface p, int x, int y, int size, const char *text, unsigned color, int italic) {
     for (; *text; ++text,x+=6*size) {
-        const char *c = strchr(chars,*text);
+        const char *c = strchr(chars,*text >= 'a' && *text <= 'z' ? *text-'a'+'A' : *text);
         if (!c) continue;
         const uint8_t *rows = glyphs[c-chars];
         for (int j=0; j<7*size; ++j) {
@@ -90,20 +90,22 @@ static void signboard(surface p, int y, int w, int h) {
 
 static void setup(const match *g, surface p) {
     const match_options *o=&g->options;
-    const char *labels[]={"MATCH","PLAYER 1","PLAYER 2","FIRST TO","VIDEO","SOUND FX","ONE PAD"};
+    const char *labels[]={"MATCH","PLAYER 1","PLAYER 2","ARENA","FIRST TO","VIDEO","SOUND FX","ONE PAD"};
     const char *modes[]={"VS CPU","VS PLAYER","CPU VS CPU"};
     const char *wins[]={"1 WIN","2 WINS","3 WINS"};
     const char *values[]={modes[o->mode],ehr_outfit_find(o->record[0])->costume,
-                          ehr_outfit_find(o->record[1])->costume,wins[o->wins-1],
+                          ehr_outfit_find(o->record[1])->costume,ehr_stage_name(o->stage),wins[o->wins-1],
                           o->enhanced ? "ENHANCED" : "ORIGINAL",o->audio ? "ON" : "OFF",
                           o->mode == DEMO ? "SPECTATE" : o->mode != LOCAL ? "PLAYER 1" : o->single_pad ? "PLAYER 2" : "PLAYER 1"};
     signboard(p,67,438,572);
     center(p,CX,92,2,"OPEN EHRGEIZ",gold);
     title(p,476,124,9,"VERSUS",cream);
-    center(p,CX,204,2,"NATIVE   /   THE RING",mint);
+    char course[48];
+    snprintf(course,sizeof course,"NATIVE   /   ARENA %02u OF %02u",o->stage+1,EHR_STAGES);
+    center(p,CX,204,2,course,mint);
     line(p,454,236,372,0xff43536a);
     for (int i=0; i<BEGIN; ++i) {
-        int y=247+42*i, sel=g->selection==(unsigned)i;
+        int y=242+38*i, sel=g->selection==(unsigned)i;
         if (sel) {
             plate(p,446,y,388,36,5,0xff18404a);
             box(p,446,y+3,4,30,mint);

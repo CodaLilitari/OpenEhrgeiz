@@ -59,6 +59,31 @@ static void press(SDL_Joystick *pad, SDL_GamepadButton b) {
     pump();
 }
 
+/* Start the fighters on separate levels using only ordinary inputs.
+ * Hand P2 to the sparring CPU and wait for a return to the same floor
+ * and a successful attack. Test the two lower walkways in both directions. */
+static void crossing(const viewer_disc *disc, unsigned stage, unsigned runner) {
+    match_options options={.record={204,144},.mode=LOCAL,.wins=1,.quick=1,.stage=stage,.seed=71};
+    REQUIRE(match_init(&g,disc,&options));
+    int climb=stage==EHR_COMPUTER || stage==EHR_ROOF;
+    unsigned route=climb ? EHR_UP : EHR_LEFT|EHR_DOWN;
+    unsigned start=stage==EHR_COMPUTER ? 18 : 27;
+    if (stage==EHR_COMPUTER) route |= EHR_LEFT;
+    for (unsigned t=0; t<70+(climb ? 135u : 120u); ++t) {
+        unsigned pad=t<70 ? 0 : route;
+        if (climb && t>=70+start && t<70+start+14) pad |= EHR_LEAP;
+        REQUIRE(match_tick(&g,runner ? 0 : pad,runner ? pad : 0));
+    }
+    int level=g.duel.player[0].ground;
+    REQUIRE(level!=g.duel.player[1].ground);
+    REQUIRE(climb ? level>0 : g.duel.player[runner].ground<0);
+    g.options.mode=SOLO;
+    unsigned t=0;
+    while (t++<500 && !g.stats[1].hits) REQUIRE(match_tick(&g,0,0));
+    REQUIRE(g.stats[1].hits && g.duel.player[1].ground==level);
+    match_release(&g);
+}
+
 static void selector(const char *path) {
     viewer_disc *disc=viewer_open_image(path);
     match_options options={.record={204,204},.mode=LOCAL,.single_pad=1,.wins=1};
@@ -86,7 +111,19 @@ static void selector(const char *path) {
             REQUIRE(match_tick(&g,0,0));
         }
     }
-    for (unsigned i=TWO; i<BEGIN; ++i) press(pad,SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    press(pad,SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    REQUIRE(g.selection==ARENA);
+    for (unsigned i=0; i<EHR_STAGES; ++i) {
+        unsigned previous=g.revision;
+        if (i&1) tap(SDL_SCANCODE_RIGHT);
+        else press(pad,SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+        REQUIRE(g.options.stage==(i+1)%EHR_STAGES && g.duel.stage.index==g.options.stage);
+        REQUIRE(g.screen==SETUP && g.revision>previous);
+        REQUIRE(g.models.ring.record==g.duel.stage.record && match_tick(&g,0,0));
+    }
+    tap(SDL_SCANCODE_LEFT);
+    REQUIRE(g.duel.stage.index==EHR_COMPUTER);
+    for (unsigned i=ARENA; i<BEGIN; ++i) press(pad,SDL_GAMEPAD_BUTTON_DPAD_DOWN);
     REQUIRE(g.selection==BEGIN);
     press(pad,SDL_GAMEPAD_BUTTON_SOUTH);
     REQUIRE(g.screen==READY);
@@ -102,12 +139,19 @@ static void selector(const char *path) {
     press(pad,SDL_GAMEPAD_BUTTON_START);
     REQUIRE(g.screen==PAUSE);
     press(pad,SDL_GAMEPAD_BUTTON_EAST);
-    REQUIRE(g.screen==SETUP);
+    REQUIRE(g.screen==SETUP && g.duel.stage.index==EHR_COMPUTER);
     control_end(&c);
     REQUIRE(SDL_DetachVirtualJoystick(id));
     match_release(&g);
+    for (unsigned runner=0; runner<2; ++runner) {
+        crossing(disc,EHR_COLOSSEUM,runner);
+        crossing(disc,EHR_ELEVATOR,runner);
+    }
+    crossing(disc,EHR_ROOF,0);
+    crossing(disc,EHR_COMPUTER,0);
     free(disc);
-    puts("44 outfits per player, mixed keyboard and pad attacks, pause and return to setup passed.");
+    puts("Six CPU pursuits across ledges passed.");
+    puts("44 outfits per player, 11 arenas, mixed keyboard and pad attacks, pause and return to setup passed.");
 }
 
 int main(void) {

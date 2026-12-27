@@ -41,7 +41,7 @@ typedef struct match_vertex {
 } match_vertex;
 
 typedef enum match_layer {
-    MAT_STANDS, MAT_PLAIN, MAT_RING, MAT_LIGHT, MAT_SHADOW, MAT_P1, MAT_P2, MAT_SPARK, MAT_TOTAL
+    MAT_STANDS, MAT_PLAIN, MAT_RING, MAT_LIGHT, MAT_DIM, MAT_SHADOW, MAT_P1, MAT_P2, MAT_RAIL, MAT_SPARK, MAT_TOTAL
 } match_layer;
 
 typedef struct match_frame {
@@ -51,7 +51,7 @@ typedef struct match_frame {
     match_vertex point[3* MATCH_FACES];
     ehr_pose pose;
     float xyz[EHR_VERTICES][3];
-    int filter;
+    int filter, preview;
 } match_frame;
 
 typedef struct match_view {
@@ -62,7 +62,7 @@ typedef struct match_style {
     int hd, lighting, smooth, filter, preview;
 } match_style;
 
-int match_ring_load(const ehr_catalog *assets, match_assets *models);
+int match_ring_load(const ehr_catalog *assets, const ehr_stage *stage, match_assets *models);
 int match_body_load(const ehr_catalog *assets, ehr_bytes data, unsigned record, match_body *p);
 void match_body_free(match_body *p);
 void match_assets_free(match_assets *models);

@@ -15,6 +15,7 @@
     X(void,Disable,(GLenum)) \
     X(void,DepthMask,(GLboolean)) \
     X(void,BlendFunc,(GLenum,GLenum)) \
+    X(void,BlendEquation,(GLenum)) \
     X(void,DrawArrays,(GLenum,GLint,GLsizei)) \
     X(GLuint,CreateShader,(GLenum)) \
     X(void,ShaderSource,(GLuint,GLsizei,const GLchar *const *,const GLint *)) \
@@ -46,7 +47,7 @@
     X(void,ReadPixels,(GLint,GLint,GLsizei,GLsizei,GLenum,GLenum,void *)) \
     X(GLenum,GetError,(void))
 
-enum { SKIN, SOLID, SHADOW, UI, OVERLAY = MAT_TOTAL };
+enum { SKIN, SOLID, SHADOW, UI, RAIL, OVERLAY = MAT_TOTAL };
 struct graphics {
     SDL_GLContext context;
 #define SLOT(result,name,parameters) result (APIENTRY *name) parameters;
@@ -98,7 +99,8 @@ static const char pixel_shader[] =
     "  else {\n"
     "    vec4 tex=texture(sheet,st);\n"
     "    if(tex.a<0.5) discard;\n"
-    "    color=vec4(tex.rgb*tint,1.);\n"
+    "    float a=material==4 ? .48*clamp((1./gl_FragCoord.w-1100.)/2400.,0.,1.) : 1.;\n"
+    "    color=vec4(tex.rgb*tint,a);\n"
     "  }\n"
     "}\n";
 
@@ -238,19 +240,19 @@ static void overlay(graphics *gl, const uint32_t *ui) {
 
 static void map(graphics *gl, const match_frame *f, unsigned layer) {
     const match_sheet *s=f->surface[layer];
-    gl->Uniform1i(gl->material,s ? SKIN : layer==MAT_SHADOW ? SHADOW : SOLID);
+    gl->Uniform1i(gl->material,layer==MAT_RAIL ? RAIL : s ? SKIN : layer==MAT_SHADOW ? SHADOW : SOLID);
     if (s) {
         gl->BindTexture(GL_TEXTURE_2D,gl->texture[layer]);
         if (gl->last[layer]!=s) {
             gl->TexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,(int)s->width,(int)s->height,
                            0,GL_BGRA,GL_UNSIGNED_BYTE,s->pixels);
-            gl->last[layer]=s;
         }
-        if (gl->filtering!=f->filter) {
+        if (gl->filtering!=f->filter || gl->last[layer]!=s) {
             int filter=f->filter ? GL_LINEAR : GL_NEAREST;
             gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,filter);
             gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,filter);
         }
+        gl->last[layer]=s;
         gl->Uniform2f(gl->uv,(float)s->scale/s->width,(float)s->scale/s->height);
     } else gl->Uniform2f(gl->uv,1,1);
 }
@@ -271,14 +273,20 @@ int graphics_present(video *v, match *g, const char *shot) {
     gl->BufferData(GL_ARRAY_BUFFER,f->count*sizeof *f->point,f->point,GL_STREAM_DRAW);
     gl->Uniform2f(gl->scene,(float)f->width,(float)f->height);
     if (gl->revision!=g->revision) {
-        gl->last[MAT_P1]=gl->last[MAT_P2]=NULL;
+        /* The sheets retain their addresses across a stage switch. */
+        for (unsigned i=0; i<MAT_TOTAL; ++i) gl->last[i]=NULL;
         gl->revision=g->revision;
     }
     for (unsigned i=0; i<MAT_TOTAL; ++i) {
-        if (i==MAT_LIGHT || i==MAT_SHADOW || i==MAT_SPARK) {
+        if (i==MAT_SHADOW && f->preview) {
+            gl->DepthMask(GL_TRUE);
+            gl->Clear(GL_DEPTH_BUFFER_BIT);
+        }
+        if (i==MAT_LIGHT || i==MAT_DIM || i==MAT_SHADOW || i==MAT_RAIL || i==MAT_SPARK) {
             gl->DepthMask(GL_FALSE);
             gl->Enable(GL_BLEND);
-            if (i!=MAT_SHADOW) gl->BlendFunc(GL_ONE,GL_ONE);
+            gl->BlendEquation(i==MAT_DIM ? GL_FUNC_REVERSE_SUBTRACT : GL_FUNC_ADD);
+            if (i!=MAT_SHADOW && i!=MAT_RAIL) gl->BlendFunc(GL_ONE,GL_ONE);
             else gl->BlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         } else {
             gl->DepthMask(GL_TRUE);

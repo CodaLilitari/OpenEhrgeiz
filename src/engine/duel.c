@@ -122,7 +122,7 @@ static int advance_grapple(ehr_duel *d) {
     return 1;
 }
 
-enum { GRAVITY = 677, WALL = 3720 };
+enum { GRAVITY = 677 };
 
 /* The launch velocity is in 1/64 units. The contact time and landing
  * height are fields of the reaction, so a wall can replace the flight
@@ -159,7 +159,7 @@ static void drift(ehr_combatant *p) {
 static int launch(const ehr_duel *d, ehr_combatant *p) {
     ehr_bytes config = p->action.commands;
     if (config.length < 8 || !config.data[3]) return 0;
-    int duration = config.data[3], target = ehr_s16(ehr_u16(config.data+4));
+    int duration = config.data[3], target = p->ground + ehr_s16(ehr_u16(config.data+4));
     int speed = duration*GRAVITY*(int)p->elevation/200;
     if (!speed) return 0;
     int height = p->pelvis.y - target;
@@ -183,6 +183,33 @@ static int landing_time(const ehr_combatant *p, int target) {
     return (int)ehr_down(((int64_t)root*16 - s)*4096/GRAVITY + 4095,12);
 }
 
+/* US EZ00 0x800284c8. Steer in eighth-turns relative to the previous
+ * pose. The speed comparison drops fractional bits twice. A turn which
+ * would cross the cap is still allowed if it slows the fighter. */
+static int air_speed(ehr_vec v) {
+    int x = (int)ehr_down(v.x,6), z = (int)ehr_down(v.z,6);
+    return (x*x + z*z) >> 10;
+}
+
+static ehr_vec air_control(const ehr_duel *d, const ehr_combatant *p, ehr_vec v) {
+    int dir = direction(p->input);
+    if (dir < 0) {
+        v.x -= (int)ehr_down(v.x,4);
+        v.z -= (int)ehr_down(v.z,4);
+        return v;
+    }
+    int yaw = p->actor.yaw;
+    /* The pad reader widens each side sector with a bias when facing
+     * across the screen (US EZ00 0x80036cfc). */
+    int side = (d->stage.angle-yaw)&2047;
+    int bias = side >= 524 && side <= 772 ? -250 :
+               side >= 1275 && side <= 1523 ? 250 : 0;
+    int snapped = yaw + ((dir+d->stage.angle-yaw-bias+256)&3584);
+    ehr_vec next = minus(v,turn(0,9*64,snapped));
+    int speed = air_speed(next);
+    return speed <= (81*81 >> 10) || speed <= air_speed(v) ? next : v;
+}
+
 /* Free jumps hold the airborne pose until the remaining animation can
  * reach its landing key in time. Vertical motion keeps the 1/64 residual. */
 static int leap(const ehr_duel *d, ehr_combatant *p) {
@@ -194,7 +221,9 @@ static int leap(const ehr_duel *d, ehr_combatant *p) {
     if (key[0] != 0x0b || !key[1] || key[1] >= key[2] || key[2] >= key[3] ||
         key[3] > p->action.clip.ticks) return 0;
     unsigned start = key[1]-1, hold = key[2]-1, land = key[3]-1;
-    int target = ehr_s16(ehr_u16(key+4));
+    /* The jump clock uses the previous solved floor sample. This gives
+     * a fighter one final pose as they sail past a platform edge. */
+    int target = p->last_ground + ehr_s16(ehr_u16(key+4));
     /* Switching clips retains the launch timing and charge from slot 45. */
     if (!extended && !p->tick) {
         p->jump_ticks = (int)(land-start+1);
@@ -209,14 +238,18 @@ static int leap(const ehr_duel *d, ehr_combatant *p) {
         speed = speed*gain/1024;
         p->origin = p->pelvis;
         p->origin.y += speed;
-        ehr_vec v = p->direction < 0 ? (ehr_vec){0} : turn(0,-64*60,p->direction);
+        /* US EZ00 0x80026d88. A running take-off uses the faster
+         * stride. A direction pressed together with jump starts at rest. */
+        int stride = p->running_jump ? 81 : 54;
+        ehr_vec v = p->direction < 0 ? (ehr_vec){0} : turn(0,-64*stride,p->direction);
         int fraction = p->fraction;
-        launch_velocity(d,p,v,speed*64,GRAVITY*3/4);
+        launch_velocity(d,p,air_control(d,p,v),speed*64,GRAVITY*3/4);
         p->fraction = fraction;
     } else {
+        p->flight = air_control(d,p,p->flight);
         steer(p,p->heading,64);
         int remaining = (int)(land+1 - p->tick);
-        int ticks = landing_time(p,target);
+        int ticks = p->touchdown ? 0 : landing_time(p,target);
         if (ticks > remaining && p->tick > hold) --p->tick;
         else if (ticks < remaining && ticks < 2) {
             /* A jump to a landing key over four frames ahead cancels
@@ -227,23 +260,65 @@ static int leap(const ehr_duel *d, ehr_combatant *p) {
         p->lift -= GRAVITY;
     }
     int dy = p->lift + p->fraction;
-    p->fraction = dy & 63;
-    p->origin.y += (int)ehr_down(dy,6);
-    p->origin.x += (int)ehr_down(p->flight.x,6);
-    p->origin.z += (int)ehr_down(p->flight.z,6);
+    if (!p->touchdown) {
+        p->fraction = dy & 63;
+        p->origin.y += (int)ehr_down(dy,6);
+    }
     if (p->tick == land || (p->origin.y <= target && p->lift <= 0)) {
         p->tick = land;
+        p->jump_yaw = p->heading;
+        p->flight.x = (int)ehr_down(p->flight.x,1);
+        p->flight.z = (int)ehr_down(p->flight.z,1);
+        p->slide = p->flight.x || p->flight.z;
         /* Remove the integral part of the old lift, then apply gravity
          * with the carried fraction (US EZ00 0x800286b0, 0x80031370). */
-        p->origin.y = (int)(ehr_down(dy,6) - ehr_down(p->lift+GRAVITY,6));
+        if (p->touchdown) {
+            /* US EZ00 0x80031018. A ledge under the feet can end a jump
+             * before the pelvis reaches the predicted landing height.
+             * The first grounded step already has surface resistance. */
+            p->origin.y = p->ground;
+            resistance(d,p,p->flight,0,GRAVITY*3/4);
+        } else p->origin.y = p->ground + (int)(ehr_down(dy,6) - ehr_down(p->lift+GRAVITY,6));
         p->lift = 0;
     } else p->actor.absolute_y = 1;
+    drift(p);
+    return 1;
+}
+
+/* Running over a ledge starts a short airborne clip after the first
+ * unsupported step. Its command gives the last floating pose and the
+ * landing pose. A long drop holds the former while gravity catches up. */
+static int descend(ehr_combatant *p) {
+    const ehr_bytes c = p->action.commands;
+    if (c.length < 14 || c.data[8] != 0x0b || c.data[9] || !c.data[10] ||
+        c.data[10]+1 != c.data[11] || c.data[11] > p->action.clip.ticks) return 0;
+    unsigned land = c.data[11]-1;
+    int target = p->ground + ehr_s16(ehr_u16(c.data+12));
+    if (p->tick > land) return 1;
+    /* A previous free jump leaves its last steering target in the
+     * actor, even after the landing (US EZ00 0x800281e8, 0x800329a8). */
+    if (p->tick && p->jump_ticks) {
+        p->actor.origin = p->origin;
+        steer(p,p->jump_yaw,64);
+        p->origin = p->actor.origin;
+    }
+    if (landing_time(p,target) <= 1) p->tick = land;
+    else if (p->tick == land) --p->tick;
+    p->lift -= GRAVITY;
+    int dy = p->lift+p->fraction;
+    p->fraction = dy&63;
+    if (p->tick == land) {
+        p->origin.y = p->ground;
+        p->slide = 1;
+    } else p->actor.absolute_y = 1;
+    p->origin.y += (int)ehr_down(dy,6);
+    drift(p);
     return 1;
 }
 
 static unsigned floor_damage(const ehr_combatant *p) {
     if (!p->life || p->action.commands.length < 8) return 0;
-    int time = landing_time(p,ehr_s16(ehr_u16(p->action.commands.data+4)));
+    int time = landing_time(p,p->ground + ehr_s16(ehr_u16(p->action.commands.data+4)));
     return time < 0 || time > 50 ? 15u : (unsigned)time*3/10;
 }
 
@@ -276,7 +351,7 @@ static int airborne(ehr_combatant *p) {
     if (p->action.id == DOWN || p->action.id == DJANGO_DOWN || p->grounded) return 1;
     ehr_bytes config = p->action.commands;
     if (config.length < 8) return 0;
-    int target = ehr_s16(ehr_u16(config.data+4));
+    int target = p->ground + ehr_s16(ehr_u16(config.data+4));
     int step = p->lift + p->fraction;
     p->fraction = step & 63;
     int dy = (int)ehr_down(step,6);
@@ -285,7 +360,7 @@ static int airborne(ehr_combatant *p) {
     if (p->tick && p->origin.y + dy <= target && dy < 0) {
         p->skip_recovery = config.data[2] > p->tick+4;
         p->tick = config.data[2];
-        p->origin.y = p->origin.y < target ? 0 : dy;
+        p->origin.y = p->ground + (p->origin.y < target ? 0 : dy);
         p->grounded = 1;
         p->life = p->landing_damage >= p->life ? 0 : p->life - p->landing_damage;
         p->landing_damage = 0;
@@ -406,6 +481,7 @@ static int decide(ehr_duel *d, unsigned i) {
     ehr_combatant *p = &d->player[i];
     unsigned id = p->action.id;
     int dir = direction(p->input), done = ++p->tick >= p->action.clip.ticks;
+    if (dir >= 0) dir = (dir + d->stage.angle)&4095;
     int animal = p->costume->rig.quadruped;
     if (p->next) {
         id = p->next;
@@ -419,9 +495,30 @@ static int decide(ehr_duel *d, unsigned i) {
         if (p->response == EHR_TETHERED) return load(d,p,id,EHR_TETHERED);
         if (p->response == EHR_STUMBLING ||
             (p->state != EHR_STANDING && p->state != EHR_BLOCKING))
-            p->origin = (ehr_vec){p->pelvis.x,0,p->pelvis.z};
+            p->origin = (ehr_vec){p->pelvis.x,p->ground,p->pelvis.z};
         p->repeat = p->response == EHR_DEFLECTING && p->state == EHR_DEFLECTING;
         return load(d,p,animal ? DJANGO_HURT : id,p->response);
+    }
+    if (p->drop >= 2 && p->state == EHR_RUNNING && !animal) {
+        int depth = p->ground-p->landing;
+        unsigned move = slot(p,EHR_DROP + (depth > 1536 ? 2 : depth > 768));
+        if (move) {
+            p->actor.yaw = p->direction;
+            p->origin = p->pelvis;
+            p->lift = -20*64;
+            /* Carry the actual step, including any slide along a wall. */
+            int yaw = ehr_heading(&d->volumes,p->stride.x,p->stride.z);
+            p->flight = turn(0,-64,yaw);
+            p->flight.x *= 64;
+            p->flight.z *= 64;
+            p->ground = p->landing;
+            p->drop = p->slide = 0;
+            return load(d,p,move,EHR_DESCENDING);
+        }
+    }
+    if (p->state == EHR_DESCENDING && !done) {
+        if (p->tick <= p->action.commands.data[11] || (dir < 0 && !p->buffered)) return 1;
+        done = 1;
     }
     if (p->state == EHR_FALLING) return fall(d,p,done);
     if (p->state == EHR_STUMBLING) {
@@ -487,6 +584,13 @@ static int decide(ehr_duel *d, unsigned i) {
     if (p->state == EHR_JUMPING && p->tick == 7 && (p->input&EHR_LEAP) &&
         id == slot(p,EHR_JUMP) && slot(p,EHR_LONG_JUMP))
         return load(d,p,slot(p,EHR_LONG_JUMP),EHR_JUMPING);
+    /* US EZ00 0x80028718 returns directional control eight ticks
+     * after the landing marker even if the recovery clip is longer. */
+    if (p->state == EHR_JUMPING && !animal && dir >= 0) {
+        size_t at = id == slot(p,EHR_LONG_JUMP) ? 23 : 15;
+        if (p->action.commands.length > at && p->tick >= p->action.commands.data[at]+8u)
+            done = 1;
+    }
     if (p->state == EHR_DEFLECTING && p->stun < 8 && p->tick > p->stun)
         return load(d,p,p->stance,EHR_STANDING);
     if (p->state == EHR_BLOCKING) {
@@ -539,7 +643,7 @@ static int decide(ehr_duel *d, unsigned i) {
                 if (p->action.commands.length < 32) return 0;
                 return load(d,p,ehr_u16(p->action.commands.data+30),EHR_BRAKING);
             }
-            if (dir == p->direction || ((cycling || animal) && dir >= 0)) {
+            if (!p->restart && (dir == p->direction || ((cycling || animal) && dir >= 0))) {
                 p->direction = dir;
                 if (!done) return 1;
                 return load(d,p,slot(p,EHR_RUN + (id == slot(p,EHR_RUN))),EHR_RUNNING);
@@ -570,7 +674,9 @@ static int decide(ehr_duel *d, unsigned i) {
         if (p->state == EHR_STRIKING && p->action.recovery && p->tick >= p->action.recovery)
             recovered = 1;
         if (p->state == EHR_RECOILING && p->tick >= p->action.release) recovered = 1;
-        if (!done && !recovered && (p->state != EHR_BRAKING || p->tick < 10)) return 1;
+        if (p->state == EHR_BRAKING && p->action.commands.length >= 8 &&
+            p->tick >= p->action.commands.data[7]) recovered = 1;
+        if (!done && !recovered) return 1;
         if (!done && !p->buffered && dir < 0) return 1;
         if (done && !p->buffered && dir < 0 && !(p->input&EHR_GUARD))
             return load(d,p,p->stance,EHR_STANDING);
@@ -591,6 +697,8 @@ static int decide(ehr_duel *d, unsigned i) {
         }
         p->buffered = p->buffer_time = 0;
         if (key&EHR_LEAP) {
+            p->running_jump = p->state == EHR_RUNNING && dir >= 0;
+            if (p->running_jump) p->actor.yaw = dir;
             p->direction = dir;
             return load(d,p,slot(p,EHR_JUMP),EHR_JUMPING);
         }
@@ -641,7 +749,7 @@ static void align_origin(ehr_combatant *p) {
         if ((clip->flags&64) && i < clip->auxiliary) v = plus(v,turn(clip->aux[i++],0,yaw));
         if ((clip->flags&32) && i < clip->auxiliary) v = plus(v,turn(0,clip->aux[i],yaw));
     }
-    p->actor.origin = (ehr_vec){v.x,0,v.z};
+    p->actor.origin = (ehr_vec){v.x,p->ground,v.z};
 }
 
 /* This path rounds down even for negative steps. */
@@ -674,6 +782,27 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     const ehr_rig *rig = &p->costume->rig;
     ehr_sample sample;
     p->actor.absolute_y = 0;
+    if (p->drop && p->ground > p->landing) {
+        int dy = p->fraction - (int)p->drop*GRAVITY;
+        p->fraction = dy&63;
+        int step = (int)ehr_down(dy,6);
+        if (p->ground+step < p->landing) step = p->landing-p->ground;
+        p->origin.y += step;
+        p->ground += step;
+    }
+    ehr_vec sliding = {0};
+    if (p->slide) {
+        if (p->state == EHR_FALLING || (p->state == EHR_JUMPING && !p->tick)) p->slide = 0;
+        else {
+            ehr_vec old = p->origin;
+            resistance(d,p,p->flight,0,GRAVITY*3/4);
+            drift(p);
+            sliding = minus(p->origin,old);
+            p->origin = old;
+            if (!p->flight.x && !p->flight.z) p->slide = 0;
+        }
+    }
+    if (p->state == EHR_DESCENDING && !descend(p)) return 0;
     if (p->grounded && (p->flight.x || p->flight.z) &&
         (a->id == BLAST || a->id == DJANGO_FALL ||
          (p->state == EHR_PRONE && a->id == slot(p,EHR_FLOOR)))) {
@@ -712,6 +841,12 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         duration = a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
         recovery = 8;
         break;
+    case EHR_DESCENDING:
+        duration = recovery = a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
+        if (p->tick < a->commands.data[11] ||
+            (p->tick < a->commands.data[6] && direction(p->input) < 0))
+            p->actor.aim = EHR_FREE;
+        break;
     case EHR_JUMPING:
         if (rig->quadruped) duration = recovery = 16;
         else recovery = 8;
@@ -732,9 +867,10 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             if (!rig->quadruped && entering && last != slot(p,EHR_RUN) && last != slot(p,EHR_RUN+1))
                 p->actor.yaw = p->direction;
             else steer(p,p->direction,p->wall_ticks ? 32 : 80);
-            ehr_vec center = {p->pelvis.x,0,p->pelvis.z};
-            p->actor.origin = rig->quadruped ? minus(center,turn(0,102,previous)) :
-                                              plus(center,turn(0,-102,p->actor.yaw));
+            ehr_vec center = {p->pelvis.x,p->ground,p->pelvis.z};
+            /* Subtract after the fixed-point rotation. Negating the stride
+             * first loses one unit on each diagonal axis, every tick. */
+            p->actor.origin = minus(center,turn(0,102,rig->quadruped ? previous : p->actor.yaw));
             duration = 1;
         } else steer(p,entering || rig->quadruped ? p->direction : p->run_yaw,p->wall_ticks ? 32 : 80);
         break;
@@ -778,7 +914,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     case EHR_STRIKING:
         if (entering && !rig->quadruped && last >= 0x51d3 && last <= 0x51d6)
             p->actor.yaw = (p->actor.yaw + limit(wrap(p->heading-p->turn_yaw),64))&4095;
-        else if ((a->lock ? p->tick < a->lock : !p->contact && p->tick < a->finish) &&
+        /* A pending catch (2) can still turn for its confirmation tick. */
+        else if ((a->lock ? p->tick < a->lock : p->contact != 1 && p->tick < a->finish) &&
                  !(rig->quadruped && abs(wrap(p->heading-p->actor.yaw)) >= 1024))
             steer(p,p->heading,a->id == slot(p,EHR_GRAB) && !rig->quadruped ? 128 : 64);
         if (!rig->quadruped && a->id == slot(p,EHR_GRAB)) duration = 16;
@@ -854,9 +991,10 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     if (p->state == EHR_BLOCKING &&
         (last == slot(p,EHR_BLOCK) || last == slot(p,EHR_FAR_BLOCK) ||
          last == p->stance || last == p->ready)) keep = 1;
-    if (entering && duration > 1 && a->id != DJANGO_FALL &&
+    if (entering && duration > 1 && a->id != DJANGO_FALL && p->state != EHR_DESCENDING &&
         (!keep || (rig->quadruped && p->state == EHR_STANDING)))
         align_origin(p);
+    else p->actor.origin = plus(p->actor.origin,sliding);
     if (entering && a->immediate && (p->state == EHR_STRIKING || p->state == EHR_RECOVERING ||
                                     p->state == EHR_RECOILING)) duration = 1;
     if (!p->tick && (p->state != EHR_TURNING || rig->quadruped) &&
@@ -865,7 +1003,7 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             sample.channel[18+n] = ehr_s16(sample.channel[18+n] + a->clip.aux[a->clip.auxiliary-3+n]);
     if (entering && (a->id == 0x50ba || a->id == 0x50bb ||
                      (rig->quadruped && last == slot(p,EHR_RUN))))
-        p->actor.origin = plus(p->actor.origin,turn(0,-102,p->actor.yaw));
+        p->actor.origin = minus(p->actor.origin,turn(0,102,p->actor.yaw));
     if (p->state == EHR_FALLING && a->id == BLAST && !p->skip_recovery)
         ehr_blend_recover(&a->last,&p->floor[0],a->clip.ticks-p->tick,16,0,&sample);
     if (a->id == BOUNCE && p->low_bounce && p->grounded)
@@ -957,13 +1095,15 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     }
     p->targets = q;
     int blending = p->tick + 1 < p->transition.duration;
-    if (!ehr_rig_face(&d->volumes,rig,&q,&other->pose,&p->tracking,blending,d->framing.eye,&p->actor))
+    if (!ehr_rig_face(&d->volumes,rig,&q,&other->pose,&p->tracking,blending,ehr_focus_eye(&d->framing),&p->actor))
         return 0;
     ehr_actor actor = p->actor;
     ehr_grapple *g = &d->grapple;
     int lead = p == &d->player[g->lead];
     if (p->state == EHR_GRAPPLING && !lead && p->tick+1 < g->victim.hit) {
-        int height = q.point[0].y, offset = g->lift;
+        /* The lift curve is measured from the floor. World height
+         * would lift the victim twice on elevated platforms. */
+        int height = q.point[0].y - p->ground, offset = g->lift;
         if (height > 1024 && offset > 0)
             offset += (int)ehr_down((height-1024)*((int)other->costume->rig.height-214),8);
         actor.absolute_y = 1;
@@ -999,9 +1139,9 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         (ehr_u32(a->commands.data)&0x10008) == 8) {
         int y = p->pose.bone[12].origin.y, other_y = p->pose.bone[20].origin.y;
         if (other_y < y) y = other_y;
-        if (y < 0)
+        if (y < p->ground)
             for (unsigned i = 0; i < EHR_BONES; ++i)
-                p->pose.bone[i].origin.y -= y;
+                p->pose.bone[i].origin.y += p->ground-y;
     }
     return 1;
 }
@@ -1096,14 +1236,18 @@ static void impact(ehr_duel *d, unsigned i) {
     }
     if (special || (p->action.id == slot(p,EHR_GRAB) && slot(p,EHR_CLINCH))) {
         if (other->costume->rig.quadruped || other->state == EHR_FALLING ||
-            other->state == EHR_JUMPING || other->state == EHR_PRONE ||
+            other->state == EHR_JUMPING || other->state == EHR_DESCENDING ||
+            other->state == EHR_PRONE ||
             other->state == EHR_GETTING_UP || p->next || other->next) return;
         p->contact = 1;
         /* Lee skips the shared clinch on a successful standing grab. */
         unsigned grab = p->costume->mesh.character == LEE ? EHR_THROW : EHR_CLINCH;
         if (special) grab = EHR_CATCH;
+        /* Align the paired clips to the nearest screen axis. The
+         * diagonal and moving courses do not use world zero. */
+        int axis = (p->actor.yaw-d->stage.angle+512)&3072;
         d->grapple = (ehr_grapple){.lead=i, .next=slot(p,grab), .special=special,
-                                   .yaw=(p->actor.yaw+512)&3072};
+                                   .yaw=(axis+d->stage.angle)&4095};
         return;
     }
     int low = p->action.level == 2;
@@ -1243,7 +1387,7 @@ static void advance_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
             ehr_vec v = minus(p->pelvis,q->pelvis);
             int64_t squared = (int64_t)v.x*v.x + (int64_t)v.z*v.z;
             int range = ehr_sqrt_q6((unsigned)(squared/1024)*4) >> 2;
-            s->pitch = ehr_heading(&d->volumes,819-p->pelvis.y,-range);
+            s->pitch = ehr_heading(&d->volumes,q->ground+819-p->pelvis.y,-range);
         }
         return;
     }
@@ -1324,7 +1468,7 @@ static void tether(ehr_duel *d, unsigned i, ehr_projectile *s) {
         s->pitch -= 56;
         s->velocity = trajectory(s->yaw,s->pitch,speed);
         if (s->caught) s->origin = plus(s->origin,s->velocity);
-        if (s->origin.y < 204) s->origin.y = 204;
+        if (s->origin.y < p->ground+204) s->origin.y = p->ground+204;
         if (s->caught ? s->age == s->caught+5 : s->age >= 15)
             reel(d,i,s);
     }
@@ -1392,30 +1536,68 @@ static void power(ehr_duel *d, unsigned i) {
     s->velocity = turn(0,type == TIFA || type == DJANGO ? speed : 4096,s->yaw+2048);
 }
 
-static void displace(ehr_combatant *p) {
-    /* The Ring's corner planes are at -3549 and +3413 along Z.
-     * The actor extends another 512 units from the pelvis. */
-    int x = abs(p->pelvis.x), z = abs(p->pelvis.z);
-    int end = p->pelvis.z < 0 ? 3549 : 3413;
-    int xlimit = z > end && x < z ? 3549-512 : WALL;
-    int zlimit = x > 3549 && z <= x ? end-512 : WALL;
-    if (p->state == EHR_JUMPING && p->origin.y < 0) {
-        p->pelvis.y -= p->origin.y;
-        p->post.y -= p->origin.y;
-        p->origin.y = 0;
+/* The floor probe follows the hips in X/Z, but the wall probe covers
+ * the vertical span of the body (US EZ00 0x80053ea4 and 0x80091aa8).
+ * Testing the hips alone lets a runner pass through Computer's low desk. */
+static void displace(ehr_duel *d, unsigned side) {
+    const ehr_stage *stage = &d->stage;
+    ehr_combatant *p = d->player+side;
+    const ehr_ball *body = d->collision.body[side];
+    int wall;
+    int in_air = p->actor.absolute_y || (p->state == EHR_FALLING && !p->grounded);
+    int bottom = p->pelvis.y, top = bottom;
+    for (unsigned i=0; i<EHR_CONTACTS; ++i) {
+        int y = d->collision.center.y + body[i].center.y;
+        if (bottom > y-body[i].radius) bottom = y-body[i].radius;
+        if (top < y+body[i].radius) top = y+body[i].radius;
     }
+    if (top > p->pelvis.y+1024) top = p->pelvis.y+1024;
+    if (!in_air || bottom < p->ground) bottom = p->ground;
+    ehr_vec at = ehr_stage_clip(stage,p->pelvis,bottom,top,&wall);
+    int support = ehr_stage_floor(stage,at.x,at.z,bottom+EHR_RADIUS,INT32_MIN);
+    /* A throw or a high jump can skip both probes of a finite wall.
+     * Keep the tangential step where possible and never invent a floor
+     * outside the course. */
+    if (support == INT32_MIN) {
+        int sx = ehr_stage_floor(stage,at.x,p->footing.z,bottom+EHR_RADIUS,INT32_MIN);
+        int sz = ehr_stage_floor(stage,p->footing.x,at.z,bottom+EHR_RADIUS,INT32_MIN);
+        if (sx != INT32_MIN) {
+            at.z = p->footing.z;
+            support = sx;
+        } else if (sz != INT32_MIN) {
+            at.x = p->footing.x;
+            support = sz;
+        } else {
+            at.x = p->footing.x;
+            at.z = p->footing.z;
+            support = p->ground;
+        }
+    }
+    p->last_ground = p->ground;
+    p->stride = minus(at,p->footing);
+    p->footing = at;
+    ehr_vec offset = minus(at,p->pelvis);
+    if (!in_air && support < p->ground && p->state != EHR_DESCENDING) {
+        p->landing = support;
+        ++p->drop;
+    } else {
+        p->ground = support;
+        p->drop = 0;
+    }
+    p->touchdown = p->state == EHR_JUMPING && in_air && bottom < p->ground;
+    if (p->touchdown)
+        offset.y = p->ground-bottom;
+    else if ((p->state == EHR_JUMPING || p->state == EHR_DESCENDING) &&
+             p->origin.y < p->ground)
+        offset.y = p->ground-p->origin.y;
     if (p->state == EHR_FALLING || p->state == EHR_STUMBLING) {
-        if (p->grounded && p->origin.y < 0) {
-            p->pelvis.y -= p->origin.y;
-            p->origin.y = 0;
-        } else if (z > zlimit)
-            p->wall = p->pelvis.z > 0 ? 2048 : 4096;
-        else if (x > xlimit) p->wall = p->pelvis.x > 0 ? 1024 : 3072;
+        if (p->grounded && p->origin.y < p->ground) {
+            p->pelvis.y += p->ground-p->origin.y;
+            p->origin.y = p->ground;
+        } else if (wall) p->wall = wall;
         if (p->wall && !p->grounded && !p->bounced)
             p->life = p->life > 5 ? p->life-5 : 0;
     }
-    ehr_vec offset = {limit(p->pelvis.x,xlimit) - p->pelvis.x,0,
-                      limit(p->pelvis.z,zlimit) - p->pelvis.z};
     /* US EZ00 0x80031be8, 0x80032784. A correction against a rope
      * slows steering for the first four ticks after contact. */
     if (offset.x || offset.z) p->wall_ticks = 4;
@@ -1441,14 +1623,16 @@ static void focus(ehr_duel *d) {
 }
 
 int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
-                   const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two) {
+                   const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
+                   unsigned stage) {
     if (!d || !assets || !tables || !one || !two) return 0;
     memset(d,0,sizeof *d);
+    if (!ehr_stage_read(assets,data,stage,&d->stage)) return 0;
     d->tables = tables;
     d->data = data;
     d->clock = 60*EHR_TICKS_PER_SECOND;
     d->winner = -1;
-    ehr_focus_start(&d->framing,(ehr_vec){0},(ehr_vec){0});
+    ehr_focus_start(&d->framing,&d->stage,(ehr_vec){0},(ehr_vec){0});
     if (!ehr_contact_read(data,&one->rig,&two->rig,&d->volumes) ||
         !ehr_actions_open(assets,293,&d->common)) return 0;
     d->responses = data.data + (0xd2874 - EHR_EZ_DATA_OFFSET);
@@ -1481,14 +1665,16 @@ int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
             }
         if (!load(d,p,p->stance,EHR_STANDING)) return 0;
         p->tracking = (ehr_tracking){4095,0};
-        p->heading = p->actor.yaw = i ? 1024 : 3072;
-        p->origin.x = i ? 1160 : -1160;
+        p->actor.yaw = d->stage.yaw[i];
+        p->heading = p->actor.yaw&4095;
+        p->footing = p->origin = d->stage.spawn[i];
+        p->last_ground = p->ground = p->origin.y;
         p->pose.bone[2].origin = p->pose.bone[46].origin = p->origin;
-        p->pose.bone[46].origin.y = 1900;
+        p->pose.bone[46].origin.y += 1900;
     }
     /* Advance both stances through the pre-fight idle, including the
      * dependent neck tracking. No snapshots or precomputed poses. */
-    const unsigned warmup = 129;
+    const unsigned warmup = EHR_LEAD_IN;
     d->phase = (warmup+1)&1;
     for (unsigned tick = 0; tick < warmup; ++tick) {
         for (unsigned i = 0; i < 2; ++i) {
@@ -1498,7 +1684,7 @@ int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
             p->pelvis = p->pose.bone[2].origin;
         }
     }
-    ehr_focus_start(&d->framing,d->player[0].pelvis,d->player[1].pelvis);
+    ehr_focus_start(&d->framing,&d->stage,d->player[0].pelvis,d->player[1].pelvis);
     focus(d);
     return 1;
 }
@@ -1517,6 +1703,8 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         flags[i] = p->action.clip.flags;
         old_yaw[i] = p->actor.yaw;
         unsigned pad = d->winner >= 0 ? 0 : i ? pad2 : pad1;
+        p->restart = p->state == EHR_RUNNING && direction(p->input) < 0 &&
+                     direction(pad) >= 0;
         p->pressed = pad & ~p->input;
         p->input = pad;
         if (p->buffer_time && !--p->buffer_time) p->buffered = 0;
@@ -1604,9 +1792,8 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
             if (s->flash) --s->flash;
         }
     }
-    displace(d->player);
-    displace(d->player+1);
-    ehr_focus_step(&d->framing,d->player[0].pelvis,d->player[1].pelvis);
+    for (unsigned i=0; i<2; ++i) displace(d,i);
+    ehr_focus_step(&d->framing,d->player[0].pelvis,d->player[1].pelvis,d->player[0].origin.y);
     focus(d);
     /* Aim uses the solved skeleton. A pull moves the origin for the next
      * tick without changing this tick's joint transforms or separation. */
@@ -1617,9 +1804,9 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
             q->origin = plus(q->origin,minus(s->origin,q->pelvis));
             q->pelvis = s->origin;
             s->pulling = 0;
-        } else if (q->state == EHR_TETHERED && q->origin.y) {
-            q->pelvis.y -= q->origin.y;
-            q->origin.y = 0;
+        } else if (q->state == EHR_TETHERED && q->origin.y != q->ground) {
+            q->pelvis.y += q->ground-q->origin.y;
+            q->origin.y = q->ground;
         }
     }
     ++d->elapsed;

@@ -10,19 +10,19 @@ typedef enum play_mode { SOLO, LOCAL, DEMO, MODES } play_mode;
 typedef enum play_screen { SETUP, READY, PLAYING, FINISHED, PAUSE, HELP, RESULT } play_screen;
 typedef enum play_key { PREV, NEXT, LESS, MORE, ACCEPT, BACK, CONTROLS, HOME_SCREEN, RESTART } play_key;
 typedef enum menu_row {
-    MODE, ONE, TWO, ROUNDS, IMAGE, SOUND, PAD, BEGIN, MENU_ROWS
+    MODE, ONE, TWO, ARENA, ROUNDS, IMAGE, SOUND, PAD, BEGIN, MENU_ROWS
 } menu_row;
 
 typedef struct match_options {
     const char *disc, *textures, *shot, *report, *input;
-    unsigned record[2], wins, frames, width, seed;
+    unsigned record[2], stage, wins, frames, width, seed;
     play_mode mode;
     int quick, software, hud, audio, enhanced, fullscreen, single_pad, check, window;
     int pick, no_textures, hidden, wasd, fighter_detail, agent;
 } match_options;
 
 typedef struct opponent {
-    unsigned seed, next, held, next_power;
+    unsigned seed, next, held, next_power, jump_until;
 } opponent;
 
 typedef struct match_stats {

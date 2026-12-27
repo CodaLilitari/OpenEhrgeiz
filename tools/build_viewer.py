@@ -12,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ("catalog", "texture", "fighter", "motion", "rig", "blend", "combat", "contact",
-          "actions", "duel", "focus", "ring", "pose", "raster")
+          "actions", "duel", "focus", "stage", "ring", "pose", "raster")
 VERSUS = ("sheets", "picture", "software", "play", "hud", "agent", "main")
 VIEWER = ("entry", "main", "disc", "player", "scene", "overlay")
 

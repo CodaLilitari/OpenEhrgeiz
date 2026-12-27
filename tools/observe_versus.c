@@ -10,7 +10,7 @@ void original_init(psx_cpu *cpu);
 static int half(unsigned at) { return ehr_s16(ehr_u16(psx_ram+at)); }
 static int word(unsigned at) { return ehr_s32(ehr_u32(psx_ram+at)); }
 static FILE *file;
-static unsigned start, end;
+static unsigned start, end, variant;
 
 static void record(unsigned player) {
     unsigned a = 0x11e9c0 + player*0x3e14;
@@ -59,6 +59,7 @@ static void frame(psx_cpu *cpu, uint64_t n) {
     (void)cpu;
     if (n <= start || n > end) return;
     if (n == start+1 && !(file = fopen("reference.bin","wbx"))) exit(30);
+    if (variant && ehr_u32(psx_ram+0xf448c) != variant) exit(35);
     record(0);
     record(1);
     if (n == end && fclose(file)) exit(32);
@@ -69,5 +70,6 @@ void psx_game_init(psx_cpu *cpu) {
     if (!getenv("EHR_TRIAL_FIRST") || !getenv("EHR_TRIAL_LAST")) exit(33);
     start = (unsigned)atoi(getenv("EHR_TRIAL_FIRST"));
     end = (unsigned)atoi(getenv("EHR_TRIAL_LAST"));
+    if (getenv("EHR_TRIAL_VARIANT")) variant = (unsigned)atoi(getenv("EHR_TRIAL_VARIANT"));
     psx_game_frame_hook = frame;
 }

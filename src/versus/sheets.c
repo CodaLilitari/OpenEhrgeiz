@@ -39,14 +39,15 @@ void match_assets_free(match_assets *models) {
     models->stage = (match_sheet){0};
 }
 
-int match_ring_load(const ehr_catalog *assets, match_assets *models) {
-    if (!models || !ehr_ring_open(assets,&models->ring)) return 0;
+int match_ring_load(const ehr_catalog *assets, const ehr_stage *stage, match_assets *models) {
+    if (!models || !ehr_ring_open(assets,stage,&models->ring)) return 0;
     free(models->stage.pixels);
     free(models->stands.pixels);
     models->stands = (match_sheet){0};
     models->stage = (match_sheet){0};
     return sheet(&models->stage,&models->ring.texture[0][0],EHR_RING_SIDE,EHR_RING_SIDE,1)
-        && sheet(&models->stands,&models->ring.stands[0][0],EHR_STANDS_W,EHR_STANDS_H,1);
+        && (!models->ring.width || sheet(&models->stands,models->ring.stands,
+                                          models->ring.width,models->ring.height,1));
 }
 
 int match_body_load(const ehr_catalog *assets, ehr_bytes data, unsigned record, match_body *p) {

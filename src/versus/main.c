@@ -15,6 +15,8 @@ static void usage(void) {
          "  --quick               Skip selection and countdown\n"
          "  --local | --demo      Two players or CPU exhibition (default vs CPU)\n"
          "  --p1 204   --p2 144   Costume records. See --roster for every choice\n"
+         "  --stage NAME          Arena name or number (1..11, default Dome)\n"
+         "  --stages              List the arenas without loading a disc\n"
          "  --wins 1..3           First to this many round wins (default 2)\n"
          "  --wasd                P1 uses the alternative WASD layout. F4 toggles\n"
          "  --pad2                Give a single gamepad to P2 in local play\n"
@@ -46,6 +48,32 @@ static int number(const char *s, unsigned lo, unsigned hi, unsigned *v) {
     if (errno || *s<'0' || *s>'9' || *end || n<lo || n>hi) return 0;
     *v=(unsigned)n;
     return 1;
+}
+
+static int stage_name(const char *s, const char *name) {
+    for (; *s && *name; ++s,++name) {
+        int c=*s, n=*name;
+        if (c=='-' || c=='_') c=' ';
+        if (c>='A' && c<='Z') c+='a'-'A';
+        if (n>='A' && n<='Z') n+='a'-'A';
+        if (c!=n) return 0;
+    }
+    return !*s && !*name;
+}
+
+static int stage_index(const char *s, unsigned *index) {
+    unsigned number_on_menu;
+    if (number(s,1,EHR_STAGES,&number_on_menu)) {
+        *index=number_on_menu-1;
+        return 1;
+    }
+    if (stage_name(s,"ring") || stage_name(s,"the ring")) s="Dome";
+    for (unsigned i=0; i<EHR_STAGES; ++i)
+        if (stage_name(s,ehr_stage_name(i))) {
+            *index=i;
+            return 1;
+        }
+    return 0;
 }
 
 static int parse(int argc, char **argv, match_options *o) {
@@ -88,6 +116,8 @@ static int parse(int argc, char **argv, match_options *o) {
                 if (!number(v,1,999,r) || !ehr_outfit_find(*r)) return 0;
             } else if (!strcmp(s,"--width")) {
                 if (!number(v,640,3840,&o->width) || o->width%16) return 0;
+            } else if (!strcmp(s,"--stage")) {
+                if (!stage_index(v,&o->stage)) return 0;
             } else if (!strcmp(s,"--wins")) {
                 if (!number(v,1,3,&o->wins)) return 0;
             } else if (!strcmp(s,"--seed")) {
@@ -143,22 +173,24 @@ int match_write_state(const match *g, FILE *f, const char *renderer) {
     const ehr_duel *d=&g->duel;
     fprintf(f,"{\"engine\":\"native\",\"renderer\":\"%s\",\"screen\":\"%s\","
               "\"ticks\":%u,\"round\":%u,\"clock\":%u,\"winner\":%d,"
+              "\"stage\":\"%s\",\"stage_number\":%u,\"stage_record\":%u,"
               "\"enhanced\":%s,\"pads\":%u,\"players\":[",renderer,match_screen(g),g->time,
-              g->round,d->clock,d->winner+1,g->options.enhanced ? "true" : "false",g->pads);
+              g->round,d->clock,d->winner+1,ehr_stage_name(d->stage.index),d->stage.index+1,
+              d->stage.record,g->options.enhanced ? "true" : "false",g->pads);
     for (unsigned i=0;i<2;++i) {
         const ehr_combatant *p=d->player+i;
         const ehr_projectile *shot=d->shot+i;
         const match_stats *s=g->stats+i;
         const match_body *b=g->models.fighter+i;
         fprintf(f,"%s{\"record\":%u,\"hp\":%u,\"wins\":%u,\"action\":%u,\"tick\":%u,"
-                  "\"position\":[%d,%d,%d],\"yaw\":%d,\"swings\":%u,\"hits\":%u,"
+                  "\"position\":[%d,%d,%d],\"yaw\":%d,\"floor\":%d,\"swings\":%u,\"hits\":%u,"
                   "\"blocked\":%u,\"damage\":%u,\"hd\":%u,\"tiles\":%u,\"smooth\":%s,"
                   "\"look_z\":%d,\"look_y\":%d,\"twist\":%d,\"aim\":%d,"
                   "\"input\":%u,\"pressed\":%u,\"state\":%d,\"event\":%d,\"meter\":%u,"
                   "\"power_cost\":%u,\"form\":%u,\"equipped\":%s,\"transformed\":%s,"
                   "\"post\":[%d,%d,%d],\"projectile\":",
                   i ? "," : "",g->options.record[i],p->life,g->victories[i],p->action.id,p->tick,
-                  p->pelvis.x,p->pelvis.y,p->pelvis.z,p->actor.yaw,s->swings,s->hits,s->deflects,
+                  p->pelvis.x,p->pelvis.y,p->pelvis.z,p->actor.yaw,p->ground,s->swings,s->hits,s->deflects,
                   s->damage,g->options.enhanced ? b->hd.replacements : 0,b->suit.mesh.tiles,
                   g->options.enhanced && b->smooth[p->form] ? "true" : "false",
                   p->actor.look_z,p->actor.look_y,p->actor.twist,(int)p->actor.aim,
@@ -261,7 +293,7 @@ static int visible(match *g) {
     return 1;
 }
 
-/* Test both portraits, then send the pair to opposite ropes and charge
+/* Test both portraits, then send the pair to opposite walls and charge
  * a leap on each side. Include the tips of weapons and Django's tail. */
 static int check_camera(match *g) {
     for (unsigned n=0; n<=360; ++n) {
@@ -314,8 +346,13 @@ static int check(match *g) {
                     if (p->tick>=p->action.clip.ticks || p->life>EHR_LIFE || p->meter>EHR_METER ||
                         (p->weapon && p->state==EHR_STANDING) ||
                         p->form>=p->costume->mesh.parts ||
-                        abs(p->pelvis.x)>4400 || abs(p->pelvis.z)>4400 ||
-                        abs(p->pelvis.y)>10000) return 0;
+                        abs(p->pelvis.y)>10000 ||
+                        ehr_stage_floor(&g->duel.stage,p->pelvis.x,p->pelvis.z,
+                                        INT32_MAX,INT32_MIN)==INT32_MIN) {
+                        fprintf(stderr,"P%d action %04x frame %u at (%d,%d,%d) floor %d\n",
+                                side+1,p->action.id,p->tick,p->pelvis.x,p->pelvis.y,p->pelvis.z,p->ground);
+                        return 0;
+                    }
                 }
                 ++ticks;
             }
@@ -332,6 +369,11 @@ static int check(match *g) {
 }
 
 int versus_command(int argc, char **argv) {
+    if (argc==2 && !strcmp(argv[1],"--stages")) {
+        for (unsigned i=0; i<EHR_STAGES; ++i)
+            printf("%2u  %s\n",i+1,ehr_stage_name(i));
+        return 0;
+    }
     if (argc==2 && !strcmp(argv[1],"--roster")) {
         for (unsigned i=0; ehr_outfit_at(i); ++i) {
             const ehr_outfit *p=ehr_outfit_at(i);
@@ -362,8 +404,8 @@ int versus_command(int argc, char **argv) {
         if (o.agent) ok=match_agent(g);
         else if (o.check) {
             ok=check(g);
-            if (!ok) fprintf(stderr,"Check failed for %u v %u at round %u tick %u\n",
-                             g->options.record[0],g->options.record[1],g->round,g->duel.elapsed);
+            if (!ok) fprintf(stderr,"Check failed in %s for %u v %u at round %u tick %u\n",
+                             ehr_stage_name(g->duel.stage.index),g->options.record[0],g->options.record[1],g->round,g->duel.elapsed);
         }
         else ok=match_run(g);
     }

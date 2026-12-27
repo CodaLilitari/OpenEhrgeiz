@@ -17,7 +17,7 @@ static int record(FILE *file, unsigned side) {
     versus_trial f = {
         .clip = (int)p->action.id, .time = (int)p->tick,
         .origin = {p->actor.origin.x,p->actor.origin.y,p->actor.origin.z},
-        .yaw = p->actor.yaw, .aim = p->actor.aim, .next = {p->origin.x,p->origin.z},
+        .yaw = p->actor.yaw&4095, .aim = p->actor.aim, .next = {p->origin.x,p->origin.z},
         .pelvis = {p->pelvis.x,p->pelvis.y,p->pelvis.z}, .heading = p->heading,
         .life = (int)p->life, .trail = (int)p->trail, .separation = {p->post.x,p->post.z},
         .look_z = p->actor.look_z, .look_y = p->actor.look_y, .twist = p->actor.twist,
@@ -48,7 +48,7 @@ static int record(FILE *file, unsigned side) {
 }
 
 int viewer_command(int argc, char **argv) {
-    if (argc != 4) return 1;
+    if (argc != 4 && argc != 5) return 1;
     viewer_disc *d = viewer_open_image(argv[1]);
     if (!d) return 2;
     ehr_bytes data = {d->data,sizeof d->data};
@@ -60,7 +60,8 @@ int viewer_command(int argc, char **argv) {
                 bound[i][form][mesh->vertex[j].bone] = 1;
         }
     }
-    if (!ehr_duel_start(&fight,&d->assets,data,&d->tables,fighter,fighter+1)) return 4;
+    if (!ehr_duel_start(&fight,&d->assets,data,&d->tables,fighter,fighter+1,
+                        argc == 5 ? (unsigned)atoi(argv[4]) : EHR_DOME)) return 4;
     FILE *in = fopen("buttons.bin","rb"), *out = fopen("native.bin","wbx");
     if (!in || !out) return 5;
     uint16_t input[2];

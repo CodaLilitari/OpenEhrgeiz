@@ -398,6 +398,71 @@ static void raster(void) {
     free(costume);
 }
 
+static void terrain(void) {
+    /* The same X/Z can have an apron, two playable floors and a ceiling. */
+    ehr_stage s = {0};
+    s.plane[0] = (ehr_plane){.type=2, .normal.y=4096, .center.y=-800, .half_height=400, .extent=600};
+    s.plane[1] = (ehr_plane){.type=5, .normal.y=4096,
+                             .corner={{0,0,0},{400,0,0},{0,0,400}}};
+    s.plane[2] = s.plane[3] = s.plane[0];
+    s.plane[2].center.y = 50;
+    s.plane[2].flags = 0xb44;
+    s.plane[3].center.y = 200;
+    s.plane[3].normal.y = -4096;
+    s.count = 4;
+    assert(ehr_stage_floor(&s,100,100,500,42)==0);
+    assert(ehr_stage_floor(&s,200,200,0,42)==0);
+    assert(ehr_stage_floor(&s,201,200,0,42)==-800);
+    assert(ehr_stage_floor(&s,100,100,-1,42)==-800);
+    assert(ehr_stage_floor(&s,500,100,100,42)==42);
+    assert(ehr_stage_floor(&s,100,100,-801,42)==42);
+
+    /* A finite wall, then a diagonal. Rounding down on the first
+     * correction leaves the second capsule probe one unit to resolve. */
+    int wall;
+    ehr_vec base = {0,0,0};
+    s.count = 1;
+    s.plane[0] = (ehr_plane){.type=4, .normal.x=-4096, .center={200,700,0},
+                             .half_height=700, .extent=300};
+    assert(ehr_stage_clip(&s,base,0,1700,&wall).x==-312 && wall==1024);
+    assert(ehr_stage_clip(&s,base,1600,3300,&wall).x==0 && !wall);
+    assert(ehr_stage_clip(&s,(ehr_vec){0,0,350},0,1700,&wall).x==0 && !wall);
+    s.plane[0].type = 6;
+    s.plane[0].normal = (ehr_vec){2896,0,2896};
+    s.plane[0].center.x = 0;
+    ehr_vec v = ehr_stage_clip(&s,base,0,1700,&wall);
+    assert(v.x==363 && v.z==363 && wall==3584);
+}
+
+static void scenery(void) {
+    ehr_arena *r = calloc(1,sizeof *r);
+    assert(r);
+    r->stage = EHR_TRAIN;
+    ehr_ring_point p = {.group=3};
+    assert(ehr_ring_at(r,&p,15).x==1780);
+    assert(ehr_ring_at(r,&p,16).x==-30656);
+    assert(ehr_ring_at(r,&p,257).x==0);
+    p.group = 8;
+    assert(ehr_ring_at(r,&p,16).x==1904);
+    p.group = 2;
+    assert(ehr_ring_at(r,&p,60).z==120 && ehr_ring_at(r,&p,120).z==-120);
+    r->stage = EHR_ELEVATOR;
+    p.group = 11;
+    ehr_vec a = ehr_ring_at(r,&p,2), b = ehr_ring_at(r,&p,129);
+    assert(a.y==36 && a.z==-76 && b.y==-4776 && b.z==9548);
+    p.group = 17;
+    assert(ehr_ring_at(r,&p,129).y==4772);
+    r->stage = EHR_AIRSHIP;
+    r->pivot[5].y = 100;
+    p.position.y = 900;
+    p.group = 5;
+    ehr_vec c = ehr_ring_at(r,&p,1024);
+    assert(c.y==100 && c.z==800);
+    p.group = 1;
+    assert(ehr_ring_at(r,&p,1024).y==900);
+    free(r);
+}
+
 static void material_edges(void) {
     uint32_t ink = 0xff00ff00u, color;
     float depth;
@@ -434,6 +499,16 @@ static void material_edges(void) {
     float solid = depth;
     for (unsigned i=3; i<6; ++i) f->point[i].z = 1;
     assert(match_draw(f,dst) && color==0xffffff00u && depth==solid);
+    /* Foreground rails are visible on a wide shot and disappear before
+     * they reach the lens. Both views preserve the player's depth. */
+    f->start[MAT_SPARK] = 6;
+    for (unsigned i=0; i<3; ++i) f->point[i].z = 5000;
+    assert(match_draw(f,dst) && color==ink);
+    solid = depth;
+    for (unsigned i=3; i<6; ++i) f->point[i].z = 4000;
+    assert(match_draw(f,dst) && color==0xff798500u && depth==solid);
+    for (unsigned i=3; i<6; ++i) f->point[i].z = 6000;
+    assert(match_draw(f,dst) && color==ink && depth==solid);
     free(f);
 }
 
@@ -446,6 +521,8 @@ int main(void) {
     quadruped();
     staff();
     contact();
+    terrain();
+    scenery();
     options();
     raster();
     material_edges();

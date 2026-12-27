@@ -8,20 +8,21 @@
 #include "contact.h"
 #include "combat.h"
 #include "focus.h"
+#include "stage.h"
 
 enum {
     EHR_LEFT = 1, EHR_RIGHT = 2, EHR_UP = 4, EHR_DOWN = 8,
     EHR_HIGH = 16, EHR_LOW = 32, EHR_GUARD = 64, EHR_LEAP = 128,
     EHR_THROW_INPUT = EHR_GUARD | EHR_HIGH | EHR_LOW,
     EHR_POWER = 256, EHR_PAD_MASK = 2*EHR_POWER-1,
-    EHR_TICKS_PER_SECOND = 60, EHR_LIFE = 184, EHR_METER = 208
+    EHR_TICKS_PER_SECOND = 60, EHR_LEAD_IN = 129, EHR_LIFE = 184, EHR_METER = 208
 };
 typedef enum ehr_state {
     EHR_STANDING, EHR_RUNNING, EHR_BRAKING, EHR_STRIKING, EHR_BLOCKING,
     EHR_DEFLECTING, EHR_REELING, EHR_RECOVERING, EHR_JUMPING,
     EHR_FALLING, EHR_TURNING, EHR_RECOILING, EHR_GRAPPLING, EHR_PRONE, EHR_GETTING_UP,
     EHR_CHARGING, EHR_CASTING, EHR_ARMED, EHR_STUMBLING, EHR_BEAST, EHR_REVERTING,
-    EHR_RETRACTING, EHR_TETHERED, EHR_BEAST_MOVE, EHR_BEAST_STOP
+    EHR_RETRACTING, EHR_TETHERED, EHR_BEAST_MOVE, EHR_BEAST_STOP, EHR_DESCENDING
 } ehr_state;
 
 typedef enum ehr_event {
@@ -41,11 +42,14 @@ typedef struct ehr_combatant {
     ehr_vec post;      /* displacement applied for this presentation */
     ehr_vec origin;    /* next tick starts here, after hit displacement */
     ehr_vec pelvis;
+    ehr_vec footing, stride; /* last supported X/Z and actual ground travel */
     unsigned stance, ready, weight, life, trail, meter, cost, weapon, weapon_mode;
     unsigned drain, form, pause_delay, pause_length, frozen;
-    unsigned tick, input, pressed, buffered, buffer_time;
+    unsigned tick, input, pressed, buffered, buffer_time, restart;
     unsigned next, recover, contact, hit_joint, impact, stun, repeat, charge, wall_ticks;
-    int lift, fraction, wall, bounced, grounded, jump_ticks, skip_recovery, low_bounce;
+    int ground, last_ground, landing;   /* current and previous footing, surface below */
+    unsigned drop, slide, running_jump, touchdown;  /* unsupported ticks and landing inertia */
+    int lift, fraction, wall, bounced, grounded, jump_ticks, jump_yaw, skip_recovery, low_bounce;
     ehr_vec flight, remainder, knockback;
     unsigned elevation, landing_damage;
     int direction, impulse_yaw, heading, run_yaw, turn_yaw;
@@ -80,6 +84,7 @@ typedef struct ehr_duel {
     ehr_grapple grapple;
     ehr_projectile shot[2];
     ehr_focus framing;
+    ehr_stage stage;
     unsigned clock, elapsed, finish, phase;
     int stance_distance;
     int winner; /* -1 while playing, 0 or 1 for winner, 2 for a draw */
@@ -89,6 +94,7 @@ typedef struct ehr_duel {
 /* Allocate on the heap. The catalog's data, tables and costumes must stay
  * valid. Use the same inputs for another round to reset all transient state. */
 int ehr_duel_start(ehr_duel *duel, const ehr_catalog *assets, ehr_bytes data,
-                   const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two);
+                   const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
+                   unsigned stage);
 int ehr_duel_step(ehr_duel *duel, unsigned pad1, unsigned pad2);
 #endif

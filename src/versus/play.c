@@ -39,7 +39,11 @@ static int begin(match *g, play_screen screen) {
         g->flash[i] = g->streak[i] = g->since_hit[i] = 0;
     }
     if (!ehr_duel_start(&g->duel,&d->assets,data,&d->tables,
-                        &g->models.fighter[0].suit,&g->models.fighter[1].suit)) return 0;
+                        &g->models.fighter[0].suit,&g->models.fighter[1].suit,g->options.stage)) return 0;
+    if (g->models.ring.record != g->duel.stage.record) {
+        if (!match_ring_load(&d->assets,&g->duel.stage,&g->models)) return 0;
+        ++g->revision;
+    }
     if (screen == SETUP && !match_preview(&g->frame,&g->models,&g->duel)) return 0;
     if (!match_camera(&g->view,&g->duel,1)) return 0;
     enter(g,screen);
@@ -61,7 +65,7 @@ int match_init(match *g, const viewer_disc *disc, const match_options *options) 
     g->disc = disc;
     g->options = *options;
     g->selection = BEGIN;
-    return match_ring_load(&disc->assets,&g->models) && reset(g,options->quick ? PLAYING : SETUP);
+    return reset(g,options->quick ? PLAYING : SETUP);
 }
 
 void match_release(match *g) {
@@ -97,6 +101,9 @@ static int change(match *g, play_key key) {
             *r = choose(*r,key);
             return begin(g,SETUP);
         }
+        case ARENA:
+            op->stage = offset(op->stage,EHR_STAGES,up);
+            return begin(g,SETUP);
         case ROUNDS: op->wins = 1 + offset(op->wins-1,3,up); break;
         case IMAGE: op->enhanced = !op->enhanced; break;
         case SOUND: op->audio = !op->audio; break;
@@ -141,11 +148,19 @@ static unsigned think(match *g, unsigned i) {
     opponent *ai = g->cpu+i;
     unsigned now = g->duel.elapsed;
     if (now < ai->next)
-        return ai->held & (EHR_LEFT|EHR_RIGHT|EHR_UP|EHR_DOWN|EHR_GUARD);
+        return (ai->held & (EHR_LEFT|EHR_RIGHT|EHR_UP|EHR_DOWN|EHR_GUARD)) |
+               (now < ai->jump_until ? EHR_LEAP : 0);
     const ehr_combatant *a = g->duel.player+i, *b = g->duel.player+(1-i);
     unsigned r = (ai->seed = ai->seed*1664525u+1013904223u) >> 8;
     ai->next = now + 7+(r&7);
     int x = b->pelvis.x - a->pelvis.x, z = b->pelvis.z - a->pelvis.z;
+    /* Resolve world-space approach into the same screen axes the
+     * player's pad uses. Otherwise the CPU runs past a diagonal target. */
+    int yaw = g->duel.stage.angle;
+    int s = ehr_sine(yaw), c = ehr_sine(yaw+1024);
+    int horizontal = (x*c-z*s)/4096;
+    z = (z*c+x*s)/4096;
+    x = horizontal;
     /* A quadruped's pelvis trails its striking range. Two Djangos can
      * already be nose to nose while their hips are a full run apart. */
     ehr_vec from = a->costume->rig.quadruped ? a->pose.bone[47].origin : a->pelvis;
@@ -160,7 +175,18 @@ static unsigned think(match *g, unsigned i) {
     unsigned id = a->costume->mesh.character;
     int close = id == 4 || id == 14 || id == 15;
     int ready = a->state == EHR_STANDING || a->state == EHR_RUNNING;
-    if (ready && now >= ai->next_power && decision >= 80 && a->meter >= a->cost &&
+    if (abs(a->ground-b->ground)>EHR_RADIUS && !a->drop) {
+        /* Close the height gap before attacking. Commit to a charged
+         * jump from below and keep steering past the lip. A grounded
+         * run suffices in the other direction. */
+        if (abs(x)*2 > abs(z)) pad |= forward;
+        if (abs(z)*2 > abs(x)) pad |= side;
+        if (ready && a->ground < b->ground && !(a->input&EHR_LEAP)) {
+            pad |= EHR_LEAP;
+            ai->jump_until = now+12;
+            ai->next = now+20;
+        }
+    } else if (ready && now >= ai->next_power && decision >= 80 && a->meter >= a->cost &&
         dist <= (close ? 1060 : 3350) && !a->weapon && !a->actor.transformed &&
         b->state != EHR_PRONE && b->state != EHR_FALLING) {
         pad = EHR_POWER;
@@ -243,6 +269,12 @@ int match_prepare(match *g, unsigned width, unsigned height) {
     int enhancement = g->options.enhanced;
     int setup = g->screen == SETUP || (g->screen == HELP && g->before_help == SETUP);
     match_style style = {enhancement,enhancement,enhancement,enhancement,setup};
-    match_view view = setup ? (match_view){0,745,0,.165f,.035f*sinf(g->age*.009f),3800,1.22f} : g->view;
+    match_view view = g->view;
+    if (setup) {
+        const ehr_stage *stage = &g->duel.stage;
+        ehr_vec a = stage->spawn[0], b = stage->spawn[1];
+        view = (match_view){.5f*(a.x+b.x),745.f+.5f*(a.y+b.y),.5f*(a.z+b.z),.165f,
+                            stage->angle*(6.2831853f/4096)+.035f*sinf(g->age*.009f),3800,1.22f};
+    }
     return match_submit(&g->frame,&view,&g->models,&g->duel,width,height,style);
 }

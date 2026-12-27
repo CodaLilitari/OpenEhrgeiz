@@ -36,11 +36,13 @@ def pad(bits: int) -> int:
 def tools():
     tool = {t["name"]: t for t in psxmcp.tools([])}
     record = {"type": "integer", "description": "Costume record returned by roster."}
+    stage = {"type": "integer", "minimum": 1, "maximum": 11,
+             "description": "Arena number returned by stages. Defaults to 1 (Dome)."}
     tool["start"].update(description="Start an isolated native two-player fight at tick zero. "
                          "Default Koji (204) vs Inoba (144). Stop before restarting.",
-                         inputSchema=psxmcp.object_schema({"p1": record, "p2": record}))
+                         inputSchema=psxmcp.object_schema({"p1": record, "p2": record, "stage": stage}))
     tool["state"]["description"] = ("Read the paused match, actions, inputs, health, head/torso angles, "
-                                    "power meter, equipment, transformations and active projectiles.")
+                                    "arena, floor heights, power meter, equipment and active projectiles.")
     step = tool["step"]
     step["description"] = ("Hold buttons for 60 Hz ticks or submit a sequence. Omitted buttons release. "
                            "Triangle/square high, cross low, r2 guard, l2 jump, circle power. "
@@ -50,6 +52,8 @@ def tools():
         for key in ("p1", "p2"):
             group[key]["items"]["enum"] = list(BUTTONS)
     tool["roster"] = dict(name="roster", description="List fighters, costume numbers and records.",
+                          inputSchema=psxmcp.object_schema({}))
+    tool["stages"] = dict(name="stages", description="List the arena numbers and names in menu order.",
                           inputSchema=psxmcp.object_schema({}))
     tool["pose"] = dict(name="pose", description="Inspect world joint origins and axes (4096 = 1) without "
                         "advancing. Omit bones for the pelvis (2), torso (3) and head (47).",
@@ -74,6 +78,7 @@ class Session(psxmcp.Session):
         self.child = self.temp = None
         self.records = {}
         self.pair = (204, 144)
+        self.stage = 1
 
     def roster(self):
         if not self.records:
@@ -85,6 +90,12 @@ class Session(psxmcp.Session):
                 records[int(number)] = dict(record=int(number), name=" ".join(name), costume=int(costume))
             self.records = records
         return self.records
+
+    def stages(self):
+        output = subprocess.check_output([self.player, "--versus", "--stages"], encoding="ascii",
+                                         stderr=subprocess.DEVNULL, timeout=15, creationflags=NO_WINDOW)
+        return [dict(stage=int(n), name=title) for n, title in
+                (line.split(maxsplit=1) for line in output.splitlines())]
 
     def read_state(self, line, expected):
         state = json.loads(line)
@@ -100,7 +111,7 @@ class Session(psxmcp.Session):
         self.cwd = Path(self.temp.name)
         one, two = self.pair
         cmd = [self.player, "--versus", "--agent", "--disc", self.disc, "--width", "896",
-               "--p1", str(one), "--p2", str(two)]
+               "--p1", str(one), "--p2", str(two), "--stage", str(self.stage)]
         self.child = subprocess.Popen(cmd, cwd=self.cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                       stderr=subprocess.DEVNULL, text=True, encoding="ascii", creationflags=NO_WINDOW)
         self.lines = Queue()
@@ -113,11 +124,17 @@ class Session(psxmcp.Session):
             raise ValueError("Expected tool arguments.")
         if name == "roster" and not args:
             return result(list(self.roster().values()))
+        if name == "stages" and not args:
+            return result(self.stages())
         if name == "start":
+            stage = args.get("stage", 1)
+            if type(stage) is not int or not 1 <= stage <= 11:
+                raise ValueError("Supply an arena number from stages (1 through 11).")
             pair = (args.get("p1", 204), args.get("p2", 144))
-            if set(args) - {"p1", "p2"} or any(type(n) is not int or n not in self.roster() for n in pair):
+            if set(args) - {"p1", "p2", "stage"} or any(
+                    type(n) is not int or n not in self.roster() for n in pair):
                 raise ValueError("Supply p1 and p2 costume records from roster.")
-            self.pair = pair
+            self.pair, self.stage = pair, stage
             args = {"preset": "native"}
         elif name == "step":
             # Reject a bad sequence before advancing even its first hold.

@@ -51,7 +51,7 @@ def binaries(cc: str, build: Path, folder: Path, *, versus=False) -> dict[str, t
               if p.name != "ehrgeiz_game.c"]
     units = ("catalog", "motion", "fighter", "rig", "blend", "texture", "combat", "contact")
     if versus:
-        units += ("actions", "duel", "focus")
+        units += ("actions", "duel", "focus", "stage")
     tools = {}
     for name, root in ((("versus", TOOLS),) if versus else (("fighter", TOOLS), ("motion", ROOT / "probes"))):
         observe = folder / ("observe_" + name + SUFFIX)

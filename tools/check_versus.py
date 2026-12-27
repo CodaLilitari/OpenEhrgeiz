@@ -156,6 +156,69 @@ for label, pair, button, when in (("interrupt-cloud", (10, 13), "triangle", 1566
     CASES[label] = (*pair, 1790, left, right + "\n" + chord(button, when))
 
 
+# Test-only US selector inputs, live variants and observed warmup ticks
+# for Koji/Inoba. Keep this independent of the native stage reader.
+ARENAS = {
+    # menu number, selector, loaded variant, last tick before the replay
+    "arena-dome":        (1, 3, 26, 1421),
+    "arena-roof":        (2, 9, 32, 1425),
+    "arena-airship":     (3, 17, 40, 1410),
+    "arena-hong-kong":   (4, 14, 37, 1417),
+    "arena-train":       (5, 4, 4, 1411),
+    "arena-colosseum":   (6, 7, 30, 1432),
+    "arena-dig-site":    (7, 16, 39, 1415),
+    "arena-shelter":     (8, 12, 35, 1413),
+    "arena-elevator":    (9, 15, 15, 1413),
+    "arena-underground": (10, 10, 33, 1430),
+    "arena-computer":    (11, 5, 28, 1417),
+}
+for case, arena in list(ARENAS.items()):
+    # Release the pad between legs, then start running in another
+    # direction. The route covers straight and diagonal perimeter walls.
+    edge = case.replace("arena-", "perimeter-")
+    ARENAS[edge] = arena
+    CASES[edge] = (14, 4, 1930, "1500 left 89\n1600 up 90\n1700 right 80\n1800 down 80",
+                   "1500 right 89\n1600 down 90\n1700 left 80\n1800 up 80")
+    CASES[case] = (14, 4, 1816, "1500 right 10\n1534 cross 6\n1628 right 15\n"
+                   "1660 triangle 6\n1734 l2 5", "1500 left 8")
+
+# Walk off, jump back, then send the other player down. A second
+# crossing at speed also checks when to hold or skip a landing pose.
+for course in ("colosseum", "elevator"):
+    ARENAS["drop-"+course] = ARENAS["vault-"+course] = ARENAS["arena-"+course]
+    CASES["drop-"+course] = (14, 4, 1890, "1500 down 85\n1500 left 85\n1610 up 160\n"
+                             "1610 right 160\n1645 l2 9",
+                             "1500 up 85\n1500 right 85\n1610 down 100\n1610 left 100")
+    CASES["vault-"+course] = (14, 4, 1810, "1500 left 100\n1500 down 100\n1500 l2 9\n"
+                              "1630 right 100\n1630 up 100\n1630 l2 14",
+                              "1500 right 48\n1500 down 48\n1512 l2 3")
+# On Roof the feet reach the platform before the predicted landing.
+# Continue over the edge to check the fractional carry on descent.
+ARENAS["vault-roof"] = ARENAS["arena-roof"]
+CASES["vault-roof"] = (14, 4, 1875, "1500 up 135\n1527 l2 18\n1670 down 125", "")
+ARENAS["vault-computer"] = ARENAS["arena-computer"]
+CASES["vault-computer"] = (14, 4, 1810, "1500 left 52\n1500 up 52\n1518 l2 12\n"
+                           "1640 down 120\n1640 right 120",
+                           "1500 right 48\n1500 down 48\n1512 l2 3")
+
+
+# Reuse the Dome button sequences on slanted axes and raised floors.
+# The starting tick belongs to the course, even with the same outfits.
+for action, base, courses in (
+    ("throw", "grab-14", ("airship", "shelter")),
+    ("throw", "grab-4", ("roof",)),
+    ("catch", "power-4", ("train", "shelter")),
+    ("blast", "power-14", ("airship", "shelter")),
+    ("ranged", "ranged-14", ("shelter",)),
+    ("link", "link", ("shelter",)),
+    ("guard", "guard", ("shelter",)),
+):
+    for course in courses:
+        trial_name = f"{action}-{course}"
+        ARENAS[trial_name] = ARENAS["arena-"+course]
+        CASES[trial_name] = CASES[base]
+
+
 def pads(text: str, start: int, last: int) -> list[int]:
     values = [0]*(last - start)
     for line in text.splitlines():
@@ -169,6 +232,8 @@ def pads(text: str, start: int, last: int) -> list[int]:
 def selection(name: str):
     one, two = CASES[name][:2]
     start = OPENING.get((one, two), START)
+    if name in ARENAS:
+        start = ARENAS[name][3]
     outfits = (0, int(one == two or name == "django-guard"))
     if name in ALTERNATES:
         _, _, costume, start = ALTERNATES[name]
@@ -192,7 +257,10 @@ def mcp_replay(name: str, tick: int) -> list[dict]:
             if mask:
                 hold[player] = [key for bit, key in keys.items() if mask & bit]
         sequence.append(hold)
-    return [{"name": "start", "arguments": dict(zip(("p1", "p2"), records))},
+    arguments = dict(zip(("p1", "p2"), records))
+    if name in ARENAS:
+        arguments["stage"] = ARENAS[name][0]
+    return [{"name": "start", "arguments": arguments},
             {"name": "step", "arguments": {"sequence": sequence}},
             {"name": "pose", "arguments": {}}]
 
@@ -286,6 +354,11 @@ def main():
             # Run the independent program first, before reference.bin even exists.
             run = [native, disc, *map(str, records)]
             select = []
+            variant = 26
+            if name in ARENAS:
+                number, selector, variant, _ = ARENAS[name]
+                run.append(str(number - 1))
+                select += ["--poke", f"870:0x800f6cac={selector}"]
             for j, (who, costume) in enumerate(zip((one, two), outfits)):
                 select += ["--poke", f"870:{0x800ea9c8+4*j:#x}={who}",
                            "--poke", f"870:{0x800f69fc+48*j:#x}={who+65536*costume}"]
@@ -299,10 +372,15 @@ def main():
                    "--input", trial.inputs(folder, 1, p1), "--input2", trial.inputs(folder, 2, p2),
                    *select, "--report", "report.txt"]
             result = subprocess.run(cmd, cwd=folder, capture_output=True, timeout=240,
-                                    env=dict(os.environ, EHR_TRIAL_FIRST=str(start), EHR_TRIAL_LAST=str(last)))
+                                    env=dict(os.environ, EHR_TRIAL_FIRST=str(start),
+                                             EHR_TRIAL_LAST=str(last), EHR_TRIAL_VARIANT=str(variant)))
             if result.returncode != trial.launch.PSX_STOP_BUDGET:
                 raise SystemExit(f"{name} observer stopped {result.returncode}, {result.stderr[-300:]!r}")
             ticks, poses = compare(name, folder, start, last)
+            # Reclaim each pair of temporary pose traces before recording
+            # the next bout. A full run only needs one pair at a time.
+            (folder/"native.bin").unlink()
+            (folder/"reference.bin").unlink()
             total_ticks += ticks
             total_poses += poses
         print(f"{len(cases)} cases, {total_ticks} matching ticks for both players, "

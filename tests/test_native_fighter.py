@@ -45,7 +45,11 @@ class Replay(unittest.TestCase):
             with self.subTest(case=name):
                 start, _, records = check_versus.selection(name)
                 calls = check_versus.mcp_replay(name, last)
-                self.assertEqual(calls[0]["arguments"], dict(zip(("p1", "p2"), records)))
+                expected = dict(zip(("p1", "p2"), records))
+                if name in check_versus.ARENAS:
+                    expected["stage"] = check_versus.ARENAS[name][0]
+                    self.assertIn(expected["stage"], range(1, 12))
+                self.assertEqual(calls[0]["arguments"], expected)
                 sequence = calls[1]["arguments"]["sequence"]
                 self.assertLessEqual(len(sequence), 128)
                 self.assertLessEqual(last-start, 7200)
@@ -126,18 +130,25 @@ class NativeFighter(unittest.TestCase):
             self.assertEqual(len({name for name, _ in outfits.values()}), 17)
             self.assertEqual(outfits[240], ("TIFA LOCKHART", 3))
             self.assertEqual(outfits[195], ("DJANGO", 2))
-            init, tools, rows, missing, bad_args, bad_step, no_disc, idle = client(root, cli, root/"none", [
-                ("initialize", {"protocolVersion": "2025-06-18"}), ("tools/list", {}), ("roster", {}),
+            names = ["Dome", "Roof", "Airship", "Hong Kong", "Train", "Colosseum",
+                     "Dig Site", "Shelter", "Elevator", "Underground", "Computer"]
+            stages = [dict(stage=i, name=title) for i, title in enumerate(names, 1)]
+            listing = run("--versus", "--stages").stdout.decode("ascii").splitlines()
+            self.assertEqual(listing, [f"{i:2}  {name}" for i, name in enumerate(names, 1)])
+            init, tools, rows, arenas, missing, bad_args, bad_step, no_disc, idle = client(root, cli, root/"none", [
+                ("initialize", {"protocolVersion": "2025-06-18"}), ("tools/list", {}), ("roster", {}), ("stages", {}),
                 ("start", {"p1": 145}), ("start", {"disc": "other"}), ("step", {"frames": 10}),
                 ("start", {}), ("state", {})])
             self.assertEqual(init["protocolVersion"], "2025-06-18")
             self.assertEqual({t["name"] for t in tools["tools"]},
-                             {"start", "step", "state", "pose", "roster", "screenshot", "stop"})
+                             {"start", "step", "state", "pose", "roster", "stages", "screenshot", "stop"})
             self.assertEqual(len(json.loads(rows["content"][0]["text"])), 44)
+            self.assertEqual(json.loads(arenas["content"][0]["text"]), stages)
             for reply in (missing, bad_args, bad_step, no_disc):
                 self.assertTrue(reply["isError"])
             self.assertFalse(json.loads(idle["content"][0]["text"])["running"])
-            for args in (("--width", "1019"), ("--p1", "0"), ("--p2", "145"), ("--wins", "0"),
+            for args in (("--stage", "0"), ("--stage", "12"), ("--stage", "unused"),
+                         ("--width", "1019"), ("--p1", "0"), ("--p2", "145"), ("--wins", "0"),
                          ("--frames", "-2"), ("--frames", "90000"), ("--input", "missing"),
                          ("--agent",), ("--disc", "test", "--agent", "--window"),
                          ("--disc", "test", "--agent", "--frames", "1"), ("--p1", "267"),
@@ -161,6 +172,21 @@ class NativeFighter(unittest.TestCase):
             self.assertEqual(bad.read_bytes(), data)
             if media := os.environ.get("EHR_FIGHTER_DISC"):
                 image = Path(media).resolve(strict=True)
+                # Use menu numbers as well as names. A valid render must load the
+                # corresponding Versus PACK and the fighters' local floor heights.
+                records = [336, 341, 349, 346, 357, 339, 348, 344, 364, 342, 338]
+                floors = [0, 0, 341, 0, 0, 0, 1, 1638, 0, 0, 0]
+                for number, title in enumerate(names, 1):
+                    value = str(number) if number % 2 == 0 else title.lower().replace(" ", "-")
+                    report, shot = f"arena{number}.json", f"arena{number}.ppm"
+                    attempt = run("--versus", image, "--stage", value, "--quick", "--frames", "1",
+                                  "--report", report, "--shot", shot)
+                    self.assertEqual(attempt.returncode, 0, (title, attempt.stderr))
+                    state = json.loads((root / report).read_text())
+                    self.assertEqual((state["stage"], state["stage_number"], state["stage_record"]),
+                                     (title, number, records[number-1]))
+                    self.assertEqual([p["floor"] for p in state["players"]], [floors[number-1]]*2)
+                    self.assertGreater((root / shot).stat().st_size, 10000)
                 match = run("--versus", image, "--check")
                 self.assertEqual(match.returncode, 0, match.stderr)
                 self.assertIn(b"1936 costume pairings", match.stdout)
@@ -249,6 +275,14 @@ class NativeFighter(unittest.TestCase):
 
         self.assertEqual(data(0), data(5))
         self.assertEqual(data(0)["frame"], 0)
+        self.assertEqual(data(0)["stage"], "Dome")
+        stage_calls = client(root, cli, image, [
+            ("start", {"stage": value}) for value in [0, 12, False, "9", 9]
+        ] + [("step", {"frames": 3}), ("stop", {})])
+        self.assertEqual([r["isError"] for r in stage_calls], [True]*4 + [False]*3)
+        for reply in stage_calls[4:6]:
+            state = json.loads(reply["content"][0]["text"])
+            self.assertEqual((state["stage_number"], state["stage"]), (9, "Elevator"))
         self.assertEqual(data(6), data(11))
         self.assertEqual({k: data(6)[k] for k in expected}, expected)
         self.assertEqual(data(8), raw_pose)
