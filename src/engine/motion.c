@@ -6,6 +6,56 @@
 
 enum { BASE = EHR_EZ_DATA_OFFSET, MAX_CLIPS = 1024 };
 
+/* US ALLBIN 454 uses uncompressed cubic curves instead of the body
+ * motion bitstream. Each key spans eight bytes. The type and count
+ * occupy the unused incoming slope of the first key, and the final
+ * key omits its outgoing slope. Times are in 1/128ths of a tick. */
+static int staff_curve(ehr_bytes data, size_t pos, int time, int16_t *out) {
+    if (pos < 4 || pos > data.length || data.length-pos < 2) return 0;
+    const uint8_t *key = data.data+(pos-4);
+    unsigned count = key[5];
+    if (key[4] != 0 || count < 2 || count > 127 || (count-1)*8 > data.length-pos-2) return 0;
+    int start = ehr_s16(ehr_u16(key)), value = ehr_s16(ehr_u16(key+2));
+    for (unsigned i = 1; i < count && time > start; ++i) {
+        int end = ehr_s16(ehr_u16(key+8)), next = ehr_s16(ehr_u16(key+10));
+        if (end <= start) return 0;
+        if (time < end) {
+            int t = ((time-start)*4096)/(end-start);
+            int left = ehr_s16(ehr_u16(key+6)), right = ehr_s16(ehr_u16(key+12));
+            int delta = next-value;
+            int a = left+right-2*delta, b = 3*delta-2*left-right;
+            int u = b + (int)ehr_down((int64_t)t*a,12);
+            int v = left + (int)ehr_down((int64_t)t*u,12);
+            value += (int)ehr_down((int64_t)t*v,12);
+            break;
+        }
+        start = end;
+        value = next;
+        key += 8;
+    }
+    *out = ehr_s16(value);
+    return 1;
+}
+
+int ehr_staff_angles(ehr_bytes data, unsigned track, unsigned tick, int16_t angles[3]) {
+    if (!data.data || !angles || track >= 6 || tick >= 255 || data.length < 16 ||
+        ehr_u16(data.data) != 6) return 0;
+    size_t start = 2+track*2, end = start+2;
+    start += ehr_u16(data.data+start);
+    end += ehr_u16(data.data+end);
+    if (start < 16 || end < start+22 || end > data.length) return 0;
+    const uint8_t *p = data.data+start;
+    if (ehr_u16(p) != 1 || ehr_u16(p+2) != 4 || ehr_u16(p+4) != end-start-4 ||
+        ehr_u16(p+6) != 63 || ehr_u16(p+8)) return 0;
+    ehr_bytes block = {p,end-start};
+    for (unsigned i = 0; i < 3; ++i) {
+        unsigned pos = 10+2*i;
+        size_t curve = pos + ehr_u16(p+pos);
+        if (curve < 26 || !staff_curve(block,curve,(int)(tick+1)*128,angles+i)) return 0;
+    }
+    return 1;
+}
+
 int ehr_motion_read_tables(ehr_bytes data, ehr_motion_tables *out) {
     if (!out || !data.data || data.length < EHR_EZ_DATA_BYTES) return 0;
     const uint8_t *p = data.data + (0xdae40 - BASE);

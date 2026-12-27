@@ -9,7 +9,7 @@
 
 static ehr_duel fight;
 static ehr_costume fighter[2];
-static unsigned char bound[2][TRIAL_BONES];
+static unsigned char bound[2][EHR_FORMS][TRIAL_BONES];
 _Static_assert((int)TRIAL_BONES == (int)EHR_BONES, "update the reference map");
 
 static int record(FILE *file, unsigned side) {
@@ -20,7 +20,8 @@ static int record(FILE *file, unsigned side) {
         .yaw = p->actor.yaw, .aim = p->actor.aim, .next = {p->origin.x,p->origin.z},
         .pelvis = {p->pelvis.x,p->pelvis.y,p->pelvis.z}, .heading = p->heading,
         .life = (int)p->life, .trail = (int)p->trail, .separation = {p->post.x,p->post.z},
-        .look_z = p->actor.look_z, .look_y = p->actor.look_y, .twist = p->actor.twist
+        .look_z = p->actor.look_z, .look_y = p->actor.look_y, .twist = p->actor.twist,
+        .meter = (int)p->meter, .equipped = !!p->weapon, .transformed = !!p->actor.transformed
     };
     for (unsigned n = 0; n < 6; ++n) {
         ehr_vec v = p->targets.point[n];
@@ -34,7 +35,7 @@ static int record(FILE *file, unsigned side) {
         for (unsigned n = 0; n < 4; ++n) f.target[n+14] = p->targets.rotation[n+63];
     }
     for (unsigned n = 0; n < TRIAL_BONES; ++n) {
-        if (!bound[side][n]) continue;
+        if (!bound[side][p->form][n]) continue;
         const ehr_joint *joint = p->pose.bone+n;
         trial_joint *out = f.bone+n;
         out->present = 1;
@@ -53,9 +54,11 @@ int viewer_command(int argc, char **argv) {
     ehr_bytes data = {d->data,sizeof d->data};
     for (unsigned i = 0; i < 2; ++i) {
         if (!ehr_costume_load(&d->assets,data,(unsigned)atoi(argv[2+i]),fighter+i)) return 3;
-        const ehr_part *mesh = fighter[i].mesh.part;
-        for (unsigned j = 0; j < mesh->vertices; ++j)
-            bound[i][mesh->vertex[j].bone] = 1;
+        for (unsigned form = 0; form < fighter[i].mesh.parts; ++form) {
+            const ehr_part *mesh = fighter[i].mesh.part+form;
+            for (unsigned j = 0; j < mesh->vertices; ++j)
+                bound[i][form][mesh->vertex[j].bone] = 1;
+        }
     }
     if (!ehr_duel_start(&fight,&d->assets,data,&d->tables,fighter,fighter+1)) return 4;
     FILE *in = fopen("buttons.bin","rb"), *out = fopen("native.bin","wbx");

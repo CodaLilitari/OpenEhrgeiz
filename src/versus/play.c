@@ -35,7 +35,7 @@ static int begin(match *g, play_screen screen) {
 #endif
             ++g->revision;
         }
-        g->cpu[i] = (opponent){.seed = g->options.seed + 2203*i + 197*g->round};
+        g->cpu[i] = (opponent){.seed = g->options.seed + 2203*i + 197*g->round, .next_power = 120};
         g->flash[i] = g->streak[i] = g->since_hit[i] = 0;
     }
     if (!ehr_duel_start(&g->duel,&d->assets,data,&d->tables,
@@ -155,7 +155,17 @@ static unsigned think(match *g, unsigned i) {
     int forward = x > 0 ? EHR_RIGHT : EHR_LEFT;
     int side = z > 0 ? EHR_DOWN : EHR_UP;
     unsigned pad = 0, decision = (r>>8)%100;
-    if (dist > 1430 || (dist > 1010 && decision < 42)) {
+    /* Let the opening exchange play out. Mix powers into ordinary play
+     * without spending the entire gauge on consecutive attempts. */
+    unsigned id = a->costume->mesh.character;
+    int close = id == 4 || id == 14 || id == 15;
+    int ready = a->state == EHR_STANDING || a->state == EHR_RUNNING;
+    if (ready && now >= ai->next_power && decision >= 80 && a->meter >= a->cost &&
+        dist <= (close ? 1060 : 3350) && !a->weapon && !a->actor.transformed &&
+        b->state != EHR_PRONE && b->state != EHR_FALLING) {
+        pad = EHR_POWER;
+        ai->next_power = now + 180 + (r & 63);
+    } else if (dist > 1430 || (dist > 1010 && decision < 42)) {
         if (abs(x)*2 > abs(z)) pad |= forward;
         if (abs(z)*2 > abs(x)) pad |= side;
     } else if (b->state == EHR_STRIKING && !b->contact && decision < (i ? 36u : 26u)) {
@@ -163,10 +173,13 @@ static unsigned think(match *g, unsigned i) {
         ai->next += 6;
     } else if (decision < 5) pad = EHR_LEAP | forward;
     else if (decision < 12) pad = side;
-    else if (decision < 23) pad = 0;
+    else if (decision < 23) {
+        if (ready && dist < 900 && !a->costume->rig.quadruped && !b->costume->rig.quadruped)
+            pad = EHR_THROW_INPUT;
+    }
     else if (decision < 63) pad = EHR_LOW;
     else pad = EHR_HIGH;
-    ai->held = pad;
+    ai->held = pad == EHR_THROW_INPUT ? 0 : pad;
     return pad;
 }
 

@@ -13,12 +13,15 @@ enum {
     EHR_LEFT = 1, EHR_RIGHT = 2, EHR_UP = 4, EHR_DOWN = 8,
     EHR_HIGH = 16, EHR_LOW = 32, EHR_GUARD = 64, EHR_LEAP = 128,
     EHR_THROW_INPUT = EHR_GUARD | EHR_HIGH | EHR_LOW,
-    EHR_POWER = 256, EHR_TICKS_PER_SECOND = 60, EHR_LIFE = 184
+    EHR_POWER = 256, EHR_PAD_MASK = 2*EHR_POWER-1,
+    EHR_TICKS_PER_SECOND = 60, EHR_LIFE = 184, EHR_METER = 208
 };
 typedef enum ehr_state {
     EHR_STANDING, EHR_RUNNING, EHR_BRAKING, EHR_STRIKING, EHR_BLOCKING,
     EHR_DEFLECTING, EHR_REELING, EHR_RECOVERING, EHR_JUMPING,
-    EHR_FALLING, EHR_TURNING, EHR_RECOILING, EHR_GRAPPLING, EHR_PRONE, EHR_GETTING_UP
+    EHR_FALLING, EHR_TURNING, EHR_RECOILING, EHR_GRAPPLING, EHR_PRONE, EHR_GETTING_UP,
+    EHR_CHARGING, EHR_CASTING, EHR_ARMED, EHR_STUMBLING, EHR_BEAST, EHR_REVERTING,
+    EHR_RETRACTING, EHR_TETHERED, EHR_BEAST_MOVE, EHR_BEAST_STOP
 } ehr_state;
 
 typedef enum ehr_event {
@@ -38,11 +41,13 @@ typedef struct ehr_combatant {
     ehr_vec post;      /* displacement applied for this presentation */
     ehr_vec origin;    /* next tick starts here, after hit displacement */
     ehr_vec pelvis;
-    unsigned stance, ready, weight, life, trail, meter;
+    unsigned stance, ready, weight, life, trail, meter, cost, weapon, weapon_mode;
+    unsigned drain, form, pause_delay, pause_length, frozen;
     unsigned tick, input, pressed, buffered, buffer_time;
-    unsigned next, recover, contact, impact, stun, repeat, charge, wall_ticks;
-    int lift, fraction, wall, grounded, jump_ticks, skip_recovery;
-    ehr_vec flight;
+    unsigned next, recover, contact, hit_joint, impact, stun, repeat, charge, wall_ticks;
+    int lift, fraction, wall, bounced, grounded, jump_ticks, skip_recovery, low_bounce;
+    ehr_vec flight, remainder, knockback;
+    unsigned elevation, landing_damage;
     int direction, impulse_yaw, heading, run_yaw, turn_yaw;
     ehr_state state, response;
 } ehr_combatant;
@@ -51,17 +56,29 @@ typedef struct ehr_grapple {
     ehr_pairing attack, victim;
     ehr_grip hands;
     unsigned lead, next;
-    int yaw, lift, release_grip;
+    int yaw, lift, release_grip, special;
 } ehr_grapple;
+
+typedef struct ehr_projectile {
+    ehr_vec origin, velocity;
+    int yaw, pitch, speed, radius;
+    int previous[3];
+    unsigned age, duration, damage, source, flash;
+    int length;
+    unsigned caught, returning, pulling;
+} ehr_projectile;
 
 typedef struct ehr_duel {
     const ehr_motion_tables *tables;
+    ehr_bytes data;
+    ehr_bytes staff;
     ehr_actions common;
     const uint8_t *responses; /* borrowed directional reaction table */
     ehr_contact_table volumes;
     ehr_collision collision;
     ehr_combatant player[2];
     ehr_grapple grapple;
+    ehr_projectile shot[2];
     ehr_focus framing;
     unsigned clock, elapsed, finish, phase;
     int stance_distance;

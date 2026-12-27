@@ -275,10 +275,10 @@ int graphics_present(video *v, match *g, const char *shot) {
         gl->revision=g->revision;
     }
     for (unsigned i=0; i<MAT_TOTAL; ++i) {
-        if (i==MAT_LIGHT || i==MAT_SHADOW) {
+        if (i==MAT_LIGHT || i==MAT_SHADOW || i==MAT_SPARK) {
             gl->DepthMask(GL_FALSE);
             gl->Enable(GL_BLEND);
-            if (i==MAT_LIGHT) gl->BlendFunc(GL_ONE,GL_ONE);
+            if (i!=MAT_SHADOW) gl->BlendFunc(GL_ONE,GL_ONE);
             else gl->BlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         } else {
             gl->DepthMask(GL_TRUE);

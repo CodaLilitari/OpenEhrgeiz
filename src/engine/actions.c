@@ -25,10 +25,10 @@ static const uint8_t *next_option(ehr_bytes data, size_t *pos) {
     size_t length;
     switch (c[0]) {
     case 2: case 3: case 7: case 0x0a: case 0x0e: case 0x14:
-    case 0x27: case 0x28: case 0x39: case 0x3c:
+    case 0x27: case 0x28: case 0x39: case 0x3c: case 0x43:
     case 0x88: case 0x8b: case 0x9c: case 0xa2: case 0xa3: case 0xa5:
     case 0xa6: case 0xa9: case 0xac: case 0xc1: case 0xc2: case 0xc3:
-    case 0xc4: case 0xc7: case 0xd0: length = 4; break;
+    case 0xc4: case 0xc7: case 0xd0: case 0xd4: length = 4; break;
     case 9: case 0x0b: case 0x0d: case 0x1c: case 0x25: case 0x37:
     case 0x80: case 0x89: case 0x90: case 0x99: case 0xbc: length = 8; break;
     case 0xa0: length = 12; break;
@@ -40,10 +40,29 @@ static const uint8_t *next_option(ehr_bytes data, size_t *pos) {
     return c;
 }
 
+static size_t options(const ehr_action *a) {
+    if (a->damage) return 16;
+    unsigned first = a->commands.data[0];
+    return first == 5 || (first&0x60) == 0x60 ? 8 : 4;
+}
+
+/* US EZ00 0x80030b64, 0x8004da18. The weapon can already be visible
+ * while its contact volumes still follow the bare hand. */
+void ehr_action_weapon(const ehr_action *action, unsigned time, unsigned *visible, unsigned *mode) {
+    if (!action || !action->commands.data || !action->commands.length || !visible || !mode) return;
+    size_t pos = options(action);
+    const uint8_t *c;
+    while ((c = next_option(action->commands,&pos))) {
+        if (time != c[2]) continue;
+        if (c[0] == 0xc1 && c[3] == 0x80) *visible = c[1];
+        if (c[0] == 0xc3 && c[3] == 0x40) *mode = c[1];
+    }
+}
+
 unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button) {
     if (!action || !action->commands.data || action->commands.length < 4 ||
         (!action->damage && !action->release)) return 0;
-    size_t pos = action->damage ? 16 : 4;
+    size_t pos = options(action);
     const uint8_t *c;
     while ((c = next_option(action->commands,&pos)))
         if (c[0] == 9 && c[1] == button && time >= c[4] && time <= c[5] &&
@@ -57,7 +76,7 @@ unsigned ehr_action_ignore(const ehr_action *action, unsigned time) {
     unsigned ignore = 0;
     const uint8_t *c;
     while ((c = next_option(action->commands,&pos))) {
-        if ((c[0] != 0x89 && c[0] != 0xa0) || ehr_u16(c+2) != 1 ||
+        if ((c[0] != 0x89 && c[0] != 0xa0) || time < ehr_u16(c+2) ||
             time < ehr_u16(c+4) || time > ehr_u16(c+6)) continue;
         if (c[0] == 0xa0) ignore |= ehr_u32(c+8);
         else for (unsigned k = 0; k < 4; ++k)
@@ -156,12 +175,15 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         !ehr_motion_sample(&out->clip, out->clip.ticks - 1, &out->last)) return 0;
     out->id = id;
     out->start = out->finish = out->recovery = out->level = out->damage = out->group = 0;
-    out->recoil = out->response = out->counter = 0;
+    out->recoil = out->response = out->counter = out->prepare = out->fire = out->lock = 0;
+    out->force = out->force_counter = 0;
+    out->pause_delay = out->pause_length = 0;
+    out->debit = out->debit_time = out->change = 0;
     /* US EZ00 0x8002ec48, 0x8002f0a8. Nonattack branches can read
      * their recovery tick from the high byte of the command index. */
     out->kind = bank->commands.data[6+4*index];
     out->release = bank->commands.data[7+4*index];
-    out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = 0;
+    out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
     const uint8_t *c = out->commands.data;
     if (out->commands.length >= 16 && ((ehr_u16(c) & 0x260) == 0x260 ||
                                        (ehr_u32(c) & 0x40060) == 0x40060)) {
@@ -177,14 +199,31 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
             out->counter = out->response = out->level == 2 ? 24 : 1;
         }
     }
-    size_t pos = out->damage ? 16 : (c[0]&0x60) == 0x60 ? 8 : 4;
+    size_t pos = options(out);
     while ((c = next_option(out->commands,&pos))) {
         if (c[0] == 0x27 && c[1] == 20) out->immediate = 1;
+        if (c[0] == 0x27 && c[1] == 21) out->slow = 1;
+        if (c[0] == 0xa3 && c[1] == 19) out->lock = c[2];
+        if (c[0] == 0xd0) {
+            out->debit = c[1];
+            out->debit_time = c[2];
+        }
+        if (c[0] == 0xc7 && c[3] == 0xc0) out->change = c[2];
+        if (c[0] == 0x1c) {
+            if (c[2] == 255) out->prepare = c[5];
+            else out->fire = c[2];
+        }
         if (!out->damage) continue;
+        if (c[0] == 0x43 && !c[1]) {
+            out->pause_delay = c[2];
+            out->pause_length = c[3];
+        }
         if (c[0] == 7 && c[1] == 3) out->recoil = ehr_u16(c+2);
         if (c[0] == 0x20) {
             if (c[4] < 86) out->response = c[4];
             if (c[6] < 86) out->counter = c[6];
+            if (c[5] < 86) out->force = c[5];
+            if (c[7] < 86) out->force_counter = c[7];
         } else if (c[0] == 0x25) {
             out->guard_delay = (int)(c[1]^128) - 128;
             out->hit_delay = (int)(c[2]^128) - 128;

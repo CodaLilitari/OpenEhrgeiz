@@ -11,7 +11,7 @@
 enum {
     MATCH_SCALE = 4, MATCH_TEX_WIDTH = EHR_ATLAS_WIDTH*MATCH_SCALE,
     MATCH_TEX_HEIGHT = EHR_ATLAS_HEIGHT*MATCH_SCALE,
-    MATCH_FACES = 4*EHR_RING_TRIANGLES + 8*EHR_TRIANGLES + 512
+    MATCH_FACES = 4*EHR_RING_TRIANGLES + 8*EHR_TRIANGLES + 1024
 };
 
 /* Sheets have a one-to-one mapping between disc coordinates and atlas
@@ -23,8 +23,8 @@ typedef struct match_sheet {
 
 typedef struct match_body {
     ehr_costume suit;
-    ehr_topology seams;
-    int smooth;
+    ehr_topology seams[EHR_FORMS];
+    int smooth[EHR_FORMS];
     match_sheet original, hd;
     ehr_vec3 preview; /* projected center, baseline and focal length */
 } match_body;
@@ -41,7 +41,7 @@ typedef struct match_vertex {
 } match_vertex;
 
 typedef enum match_layer {
-    MAT_STANDS, MAT_PLAIN, MAT_RING, MAT_LIGHT, MAT_SHADOW, MAT_P1, MAT_P2, MAT_TOTAL
+    MAT_STANDS, MAT_PLAIN, MAT_RING, MAT_LIGHT, MAT_SHADOW, MAT_P1, MAT_P2, MAT_SPARK, MAT_TOTAL
 } match_layer;
 
 typedef struct match_frame {

@@ -9,7 +9,7 @@ static void pose(const match *g) {
     printf("{\"ticks\":%u,\"players\":[",g->time);
     for (unsigned i=0; i<2; ++i) {
         const ehr_combatant *p=g->duel.player+i;
-        const ehr_part *part=p->costume->mesh.part;
+        const ehr_part *part=p->costume->mesh.part+p->form;
         unsigned char bound[EHR_BONES]={0};
         for (unsigned j=0; j<part->vertices; ++j) bound[part->vertex[j].bone]=1;
         printf("%s{\"record\":%u,\"bones\":[",i ? "," : "",g->options.record[i]);
@@ -65,8 +65,8 @@ int match_agent(match *g) {
         } else if (!strncmp(line,"STEP ",5)) {
             const char *s=line+4;
             unsigned ticks,one,two;
-            if (!take(&s,7200,&ticks) || !ticks || !take(&s,255,&one) ||
-                !take(&s,255,&two) || *s) {
+            if (!take(&s,7200,&ticks) || !ticks || !take(&s,EHR_PAD_MASK,&one) ||
+                !take(&s,EHR_PAD_MASK,&two) || *s) {
                 puts("ERROR");
                 continue;
             }

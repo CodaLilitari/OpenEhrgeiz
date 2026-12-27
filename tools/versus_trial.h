@@ -16,8 +16,8 @@ typedef struct versus_trial {
     /* Django has one XYZ target. The remaining 15 values are two
      * Euler triples, five hinges and four tail angles, in that order. */
     int32_t life, trail, separation[2], target[18], angles[51];
-    int32_t look_z, look_y, twist;
+    int32_t look_z, look_y, twist, meter, equipped, transformed;
     trial_joint bone[TRIAL_BONES];
 } versus_trial;
-_Static_assert(sizeof(versus_trial) == 89*4 + TRIAL_BONES*32, "unexpected trial layout");
+_Static_assert(sizeof(versus_trial) == 92*4 + TRIAL_BONES*32, "unexpected trial layout");
 #endif

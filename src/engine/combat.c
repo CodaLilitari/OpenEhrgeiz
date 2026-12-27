@@ -156,16 +156,13 @@ static int hands(uint8_t *model, size_t size) {
 
 /* Flatten the visible parts for one pass through lighting, seams and
  * clipping. Each part restarts its own vertex and projection indices. */
-static int assemble(ehr_fighter *mesh) {
-    unsigned id = mesh->character;
-    unsigned mask = id == 15 ? 13 : id == 2 ? 7 : 11;
-    ehr_part *dst = mesh->part;
+static int assemble(const ehr_fighter *mesh, unsigned mask, ehr_part *dst) {
     unsigned first = 1;
     for (unsigned i = 0; i < mesh->parts; ++i) {
         const ehr_part *p = mesh->part+i;
-        if (p->id >= 4 || !(mask & (1u << p->id))) continue;
+        if (p->id >= 6 || !(mask & (1u << p->id))) continue;
         if (first) {
-            if (i) *dst = *p;
+            *dst = *p;
             first = 0;
             continue;
         }
@@ -185,9 +182,31 @@ static int assemble(ehr_fighter *mesh) {
         dst->vertices += p->vertices;
         dst->samples += p->samples;
     }
-    if (first) return 0;
-    mesh->parts = 1;
-    return 1;
+    return !first;
+}
+
+/* US body groups at player + 0xebc. Keep the detailed mesh throughout
+ * the move, including frames where the console switches to its coarse
+ * version. The held, stowed and alternate parts share a single atlas. */
+static int forms(ehr_bytes expanded, ehr_fighter *mesh) {
+    unsigned masks[EHR_FORMS] = {11};
+    switch (mesh->character) {
+    case 2:  masks[0] = 7; masks[1] = 35; masks[2] = 19; break;
+    case 3:  masks[1] = 13; break;
+    case 9:  masks[1] = 17; break;
+    case 10: case 17: case 19: masks[1] = 19; break;
+    case 13: masks[1] = 19; masks[2] = 35; break;
+    case 15: masks[0] = 13; masks[1] = 29; break;
+    }
+    ehr_fighter *raw = calloc(1,sizeof *raw);
+    if (!raw) return 0;
+    int ok = ehr_fighter_complete(expanded.data,expanded.length,raw);
+    for (unsigned i = 0; ok && i < EHR_FORMS && masks[i]; ++i) {
+        ok = assemble(raw,masks[i],mesh->part+i);
+        ++mesh->parts;
+    }
+    free(raw);
+    return ok;
 }
 
 int ehr_costume_load(const ehr_catalog *assets, ehr_bytes data, unsigned record, ehr_costume *out) {
@@ -207,18 +226,20 @@ int ehr_costume_load(const ehr_catalog *assets, ehr_bytes data, unsigned record,
     out->mesh.character = choice->character;
     out->mesh.record = record;
     int ok = expand(model, scratch, SCRATCH, &expanded) && hands(scratch, expanded.length) &&
-             ehr_fighter_complete(expanded.data, expanded.length, &out->mesh) && assemble(&out->mesh) &&
+             forms(expanded,&out->mesh) &&
              ehr_rig_read(data, expanded, properties, &out->rig) &&
              expand(tiles, scratch, SCRATCH, &expanded) && palette_and_tiles(expanded, out);
     free(scratch);
     if (!ok) return 0;
-    const ehr_part *part = out->mesh.part;
-    for (unsigned i = 0; i < part->vertices; ++i) {
-        unsigned bone = part->vertex[i].bone;
-        if (bone >= EHR_BONES || !out->rig.used[bone]) return 0;
+    for (unsigned n = 0; n < out->mesh.parts; ++n) {
+        const ehr_part *part = out->mesh.part+n;
+        for (unsigned i = 0; i < part->vertices; ++i) {
+            unsigned bone = part->vertex[i].bone;
+            if (bone >= EHR_BONES || !out->rig.used[bone]) return 0;
+        }
+        for (unsigned i = 0; i < part->triangles; ++i)
+            for (unsigned j = 0; j < 3; ++j)
+                if ((part->face[i].uv[j] & 255) >= EHR_ATLAS_WIDTH) return 0;
     }
-    for (unsigned i = 0; i < part->triangles; ++i)
-        for (unsigned j = 0; j < 3; ++j)
-            if ((part->face[i].uv[j] & 255) >= EHR_ATLAS_WIDTH) return 0;
     return 1;
 }

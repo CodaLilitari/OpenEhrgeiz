@@ -40,10 +40,10 @@ ALTERNATES = {
     "sasuke-doza-3": (6, 7, 2, 1417), "yoko-jo-3": (8, 9, 2, 1420),
     "cloud-tifa-3": (10, 11, 2, 1393),
 }
-STATE = struct.Struct("<89i")
+STATE = struct.Struct("<92i")
 JOINT = struct.Struct("<10h3i")
 RECORD = STATE.size + 70*JOINT.size
-BUTTONS = dict(left=1, right=2, up=4, down=8, triangle=16, square=16, cross=32, r2=64, l2=128)
+BUTTONS = dict(left=1, right=2, up=4, down=8, triangle=16, square=16, cross=32, r2=64, l2=128, circle=256)
 KICKS = "\n".join(f"{t} right 10\n{t+34} cross 6" for t in range(1500, 3286, 94))
 FISTS = "\n".join(f"{t} right 9\n{t+27} triangle 6" for t in range(1610, 2350, 82))
 JUMPS = "\n".join(f"{1500+100*i} l2 {hold}" for i, hold in enumerate((1, 4, 5, 8, 10, 13, 24)))
@@ -118,6 +118,43 @@ for one, two in DUOS:
         label = "vs-django" if (one, side) == (12, 1) else str(who)
         CASES["grab-" + label] = (one, two, 2260 if who == 14 else 2160, *close_range(GRAB, side))
 
+# Start from both openings. Press Circle only on the side under test.
+for one, two in DUOS:
+    for side, who in enumerate((one, two)):
+        if one == 12 and side == 1:  # Koji already tested against Inoba
+            continue
+        near = close_range("circle", side)
+        far = ["", ""]
+        far[side] = chord("circle")
+        CASES[f"power-{who}"] = (one, two, 2150, *near)
+        CASES[f"ranged-{who}"] = (one, two, 2020, *far)
+        if who not in (9, 10, 13, 19):
+            continue
+        # Jo changes form. Cloud, Sephiroth and Zack draw their weapons.
+        forward = "left" if side else "right"
+        for label, follow in (("again", chord("circle", 1630)),
+                              ("advance", chord(forward, 1630, 15) + "\n" + chord("triangle", 1660)),
+                              ("high", chord("triangle", 1630)), ("low", chord("cross", 1630))):
+            buttons = list(near)
+            buttons[side] += "\n" + follow
+            end = 2080 if who == 9 and label == "high" else 1850
+            CASES[f"power-{who}-{label}"] = (one, two, end, *buttons)
+        if who in (10, 13):
+            CASES[f"power-{who}-empty"] = (one, two, 2950, *near)
+
+# Django reuses his launch animation when he hits the ropes. Check the
+# second flight, floor damage, wake-up and return to the idle pose.
+CASES["django-rebound"] = (12, 12, 2010, "", chord("circle"))
+CASES["tifa-vs-django"] = (12, 11, 2010, *close_range("circle", 1))
+
+# Interrupt the draw with a hit to the body. A later punch reaching
+# only Cloud's blade should leave his weapon out and his health intact.
+for label, pair, button, when in (("interrupt-cloud", (10, 13), "triangle", 1566),
+                                  ("interrupt-lee", (3, 8), "cross", 1558),
+                                  ("blade-contact", (10, 13), "triangle", 1630)):
+    left, right = close_range("circle", 0)
+    CASES[label] = (*pair, 1790, left, right + "\n" + chord(button, when))
+
 
 def pads(text: str, start: int, last: int) -> list[int]:
     values = [0]*(last - start)
@@ -167,7 +204,6 @@ def compare(name: str, folder: Path, start: int, last: int) -> tuple[int, int]:
     if len(actual) != len(reference) or len(actual) != 2*ticks*RECORD:
         raise SystemExit(f"{name} incomplete trace, {len(actual)} and {len(reference)} bytes")
     digest, ko, poses = hashlib.sha256(), 0, 0
-    bound = [[], []]
     for n in range(2*ticks):
         side, tick = n % 2, start + n//2 + 1
         offset = n*RECORD
@@ -175,15 +211,16 @@ def compare(name: str, folder: Path, start: int, last: int) -> tuple[int, int]:
         b = STATE.unpack_from(reference, offset)
         if a != b:
             k = next(k for k, (x, y) in enumerate(zip(a, b)) if x != y)
-            field = {86: "look_z", 87: "look_y", 88: "twist"}.get(k, str(k))
+            field = {86: "look_z", 87: "look_y", 88: "twist", 89: "meter",
+                     90: "equipped", 91: "transformed"}.get(k, str(k))
             raise SystemExit(f"{name} tick {tick} P{side+1} field {field} native {a[k]} reference {b[k]}")
         digest.update(actual[offset:offset+RECORD])
-        if n < 2:
-            bound[side] = [i for i in range(70)
-                           if JOINT.unpack_from(actual, offset+STATE.size+i*JOINT.size)[9]]
-            if len(bound[side]) < 20 or not {2, 3, 47}.issubset(bound[side]):
-                raise SystemExit(f"{name} P{side+1} missing body, torso or head")
-        for i in bound[side]:
+        # A weapon or a transformation can change the visible skeleton.
+        # Check the active mesh on this tick, including newly bound joints.
+        bound = [i for i in range(70) if JOINT.unpack_from(actual, offset+STATE.size+i*JOINT.size)[9]]
+        if len(bound) < 20 or not {2, 3, 47}.issubset(bound):
+            raise SystemExit(f"{name} tick {tick} P{side+1} missing body, torso or head")
+        for i in bound:
             pos = offset+STATE.size+i*JOINT.size
             if actual[pos:pos+JOINT.size] != reference[pos:pos+JOINT.size]:
                 x = JOINT.unpack_from(actual, pos)
@@ -195,7 +232,7 @@ def compare(name: str, folder: Path, start: int, last: int) -> tuple[int, int]:
     if ko != (3247 if name in ("knockout", "mirror-ko") else 0):
         raise SystemExit(f"{name} unexpected knockout time {ko}")
     print(f"{name}  {ticks} matching ticks for both players  KO {ko or '-'}  "
-          f"89 fields and {poses} joint transforms  SHA-256 {digest.hexdigest()}", flush=True)
+          f"{STATE.size // 4} fields and {poses} joint transforms  SHA-256 {digest.hexdigest()}", flush=True)
     return ticks, poses
 
 

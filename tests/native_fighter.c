@@ -172,7 +172,7 @@ static void skeleton(void) {
     put(tag, 1); put(tag+4, 312);
     for (unsigned i = 0; i < EHR_BIND_POINTS; ++i) {
         put(tag + 8 + i*8, 150);
-        put(data + 0x538 + i*8, 100);
+        put(data + (0xd2538 - EHR_EZ_DATA_OFFSET) + i*8, 100);
     }
     tag += 312;
     put(tag, 2); put(tag + 4, 12); put(tag + 8, 1500);
@@ -256,6 +256,41 @@ static void quadruped(void) {
     assert(!ehr_rig_read(base,asset,config,&rig));
 }
 
+static void staff(void) {
+    /* A two-key curve on each axis. The first two move in opposite
+     * directions over four ticks, with zero slopes at the endpoints. */
+    uint8_t data[80] = {6,0,14,0,76};
+    uint8_t *block = data+16;
+    block[0] = 1;
+    block[2] = 4;
+    block[4] = 60;
+    block[6] = 63;
+    for (unsigned i=0; i<3; ++i) {
+        block[10+2*i] = (uint8_t)(16+12*i);
+        uint8_t *key = block+22+14*i;
+        key[5] = 2;
+        key[9] = 2;
+        if (i != 2) key[10] = 128;
+        if (i == 1) key[11] = 255;
+    }
+    int16_t angle[3];
+    ehr_bytes view = {data,sizeof data};
+    const int expected[] = {20,64,108,128,128};
+    for (unsigned t=0; t<5; ++t) {
+        assert(ehr_staff_angles(view,0,t,angle));
+        assert(angle[0]==expected[t] && angle[1]==-expected[t] && !angle[2]);
+    }
+    assert(!ehr_staff_angles(view,6,0,angle));
+    assert(!ehr_staff_angles(view,0,255,angle));
+    for (view.length=0; view.length<sizeof data; ++view.length)
+        assert(!ehr_staff_angles(view,0,0,angle));
+    block[22+5] = 12;
+    assert(!ehr_staff_angles(view,0,0,angle));
+    block[22+5] = 2;
+    block[22+9] = 0;
+    assert(!ehr_staff_angles(view,0,0,angle));
+}
+
 static void contact(void) {
     ehr_contact_table table = {.count = {1,EHR_MAX_CONTACTS}};
     ehr_collision before = {0}, after = {0};
@@ -266,18 +301,31 @@ static void contact(void) {
     before.body[1][last] = (ehr_ball){{-80,12,0},5};
     after.body[1][last] = (ehr_ball){{80,12,0},5};
     assert(!ehr_overlap(target,before.body[1][last]) && !ehr_overlap(target,after.body[1][last]));
-    assert(ehr_strike(&table,&before,&after,1,2));
-    assert(!ehr_strike(&table,&before,&after,1,1));
-    assert(!ehr_strike(&table,&before,&after,0,2));
-    assert(!ehr_strike(&table,&before,&after,1,EHR_GROUPS));
+    assert(ehr_strike(&table,&before,&after,1,2,0) == 1);
+    /* Landing uses the highest joint hit, independent of sphere order. */
+    table.count[0] = 2;
+    after.body[0][1] = target;
+    table.joint[0][1] = 6;
+    assert(ehr_strike(&table,&before,&after,1,2,0) == 7);
+    table.joint[0][0] = 13;
+    assert(ehr_strike(&table,&before,&after,1,2,0) == 14);
+    /* A weapon protects its own spheres, never the fighter behind it. */
+    table.joint[0][0] = 17;
+    assert(ehr_strike(&table,&before,&after,1,2,1u<<17) == 7);
+    table.count[0] = 1;
+    assert(!ehr_strike(&table,&before,&after,1,2,1u<<17));
+    assert(ehr_strike(&table,&before,&after,1,2,0) == 18);
+    assert(!ehr_strike(&table,&before,&after,1,1,0));
+    assert(!ehr_strike(&table,&before,&after,0,2,0));
+    assert(!ehr_strike(&table,&before,&after,1,EHR_GROUPS,0));
     ++table.count[1];
-    assert(!ehr_strike(&table,&before,&after,1,2));
+    assert(!ehr_strike(&table,&before,&after,1,2,0));
     --table.count[1];
     after.body[0][0].center.y = -4;
-    assert(!ehr_strike(&table,&before,&after,1,2));
+    assert(!ehr_strike(&table,&before,&after,1,2,0));
     after.body[0][0] = target;
     before.body[1][last].radius = 0;
-    assert(!ehr_strike(&table,&before,&after,1,2));
+    assert(!ehr_strike(&table,&before,&after,1,2,0));
 }
 
 static void options(void) {
@@ -305,6 +353,21 @@ static void options(void) {
     a.release=3;
     a.commands=(ehr_bytes){data+44,12};
     assert(ehr_action_follow(&a,7,2)==290);
+
+    /* Visibility and the contact table change on independent ticks.
+     * The four bytes at offset 4 are part of the header. */
+    const uint8_t switcher[] = {5,0,0,0, 0xc1,1,1,0x80, 0xc1,1,2,0x80,
+                                0xc3,2,3,0x40, 0xc1,0,5,0x80};
+    a.commands = (ehr_bytes){switcher,sizeof switcher};
+    unsigned weapon = 0, mode = 1;
+    for (unsigned t=1; t<=5; ++t) {
+        ehr_action_weapon(&a,t,&weapon,&mode);
+        assert(weapon == (t>=2 && t<5) && mode == (t<3 ? 1u : 2u));
+    }
+    for (a.commands.length=0; a.commands.length<12; ++a.commands.length) {
+        ehr_action_weapon(&a,2,&weapon,&mode);
+        assert(!weapon);
+    }
 }
 
 static void raster(void) {
@@ -357,6 +420,20 @@ static void material_edges(void) {
     }
     for (unsigned i=0; i<3; ++i) f->point[i].u = -1;
     assert(match_draw(f,dst) && color==0xffffffffu);
+    /* Red light behind an opaque green fighter is hidden. In front it
+     * adds yellow, leaving the fighter's depth available for other light. */
+    f->count = f->start[MAT_TOTAL] = 6;
+    for (unsigned i=0; i<3; ++i) {
+        f->point[i].u = 0;
+        f->point[i].z = 2;
+        f->point[i+3] = f->point[i];
+        f->point[i+3].z = 4;
+        f->point[i+3].color = (ehr_vec3){1,0,0};
+    }
+    assert(match_draw(f,dst) && color==ink);
+    float solid = depth;
+    for (unsigned i=3; i<6; ++i) f->point[i].z = 1;
+    assert(match_draw(f,dst) && color==0xffffff00u && depth==solid);
     free(f);
 }
 
@@ -367,6 +444,7 @@ int main(void) {
     transitions();
     skeleton();
     quadruped();
+    staff();
     contact();
     options();
     raster();

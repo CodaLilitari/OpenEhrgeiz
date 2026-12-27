@@ -19,7 +19,7 @@ APP = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(APP), str(APP / "psyq-recomp/tools")]
 import psxmcp  # noqa: E402
 
-BUTTONS = dict(left=1, right=2, up=4, down=8, triangle=16, square=16, cross=32, r2=64, l2=128)
+BUTTONS = dict(left=1, right=2, up=4, down=8, triangle=16, square=16, cross=32, r2=64, l2=128, circle=256)
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -39,10 +39,11 @@ def tools():
     tool["start"].update(description="Start an isolated native two-player fight at tick zero. "
                          "Default Koji (204) vs Inoba (144). Stop before restarting.",
                          inputSchema=psxmcp.object_schema({"p1": record, "p2": record}))
-    tool["state"]["description"] = "Read the paused match, actions, inputs, health and head/torso angles."
+    tool["state"]["description"] = ("Read the paused match, actions, inputs, health, head/torso angles, "
+                                    "power meter, equipment, transformations and active projectiles.")
     step = tool["step"]
     step["description"] = ("Hold buttons for 60 Hz ticks or submit a sequence. Omitted buttons release. "
-                           "Triangle/square high, cross low, r2 guard, l2 jump. "
+                           "Triangle/square high, cross low, r2 guard, l2 jump, circle power. "
                            "Press r2 + triangle + cross together to grab. Stops at match result.")
     props = step["inputSchema"]["properties"]
     for group in (props, props["sequence"]["items"]["properties"]):

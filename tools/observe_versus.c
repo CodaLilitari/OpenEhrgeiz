@@ -20,7 +20,9 @@ static void record(unsigned player) {
         .clip = half(b+32), .time = half(b+34)-1, .yaw = half(r+4)&4095,
         .aim = psx_ram[r+2]+1, .heading = half(a+0x294c)&4095,
         .life = half(a+0x11e), .trail = half(a+0xe14),
-        .look_z = half(r+14), .look_y = half(r+16), .twist = half(r+18)
+        .look_z = half(r+14), .look_y = half(r+16), .twist = half(r+18),
+        .meter = half(a+0xe16), .equipped = !!(word(a+0xe08)&0x2000),
+        .transformed = !!(word(a+0xe08)&2)
     };
     for (unsigned n = 0; n < 3; ++n) {
         f.origin[n] = word(b + n*4);

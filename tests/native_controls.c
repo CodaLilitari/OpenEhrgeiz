@@ -128,10 +128,16 @@ int main(void) {
     tap(SDL_SCANCODE_H);
     check(EHR_THROW_INPUT,EHR_THROW_INPUT);
     check(0,0);
+    tap(SDL_SCANCODE_X);
+    tap(SDL_SCANCODE_M);
+    check(EHR_POWER,EHR_POWER);
     key(SDL_SCANCODE_F4,true);
     tap(SDL_SCANCODE_F);
     tap(SDL_SCANCODE_KP_4);
     check(EHR_THROW_INPUT,EHR_THROW_INPUT);
+    tap(SDL_SCANCODE_X);
+    tap(SDL_SCANCODE_KP_6);
+    check(EHR_POWER,EHR_POWER);
     key(SDL_SCANCODE_W,true);
     key(SDL_SCANCODE_E,true);
     key(SDL_SCANCODE_P,true);
@@ -164,6 +170,9 @@ int main(void) {
     press(one,SDL_GAMEPAD_BUTTON_EAST);
     press(two,SDL_GAMEPAD_BUTTON_EAST);
     check(EHR_THROW_INPUT,EHR_THROW_INPUT);
+    press(one,SDL_GAMEPAD_BUTTON_RIGHT_STICK);
+    press(two,SDL_GAMEPAD_BUTTON_RIGHT_STICK);
+    check(EHR_POWER,EHR_POWER);
     check(0,0);
     REQUIRE(SDL_SetJoystickVirtualAxis(one,SDL_GAMEPAD_AXIS_LEFTX,30000));
     REQUIRE(SDL_SetJoystickVirtualButton(two,SDL_GAMEPAD_BUTTON_SOUTH,true));

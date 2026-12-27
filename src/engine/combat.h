@@ -4,7 +4,7 @@
 
 #include "rig.h"
 
-enum { EHR_ATLAS_WIDTH = 128, EHR_ATLAS_HEIGHT = 256 };
+enum { EHR_ATLAS_WIDTH = 128, EHR_ATLAS_HEIGHT = 256, EHR_FORMS = 3 };
 
 typedef struct ehr_outfit {
     unsigned record, character, variant;
@@ -16,6 +16,8 @@ const ehr_outfit *ehr_outfit_at(unsigned index);
 const ehr_outfit *ehr_outfit_find(unsigned record);
 
 typedef struct ehr_costume {
+    /* Each entry is a complete drawable form, in order of equipment
+     * state. The first one is always the normal unarmed costume. */
     ehr_fighter mesh;
     ehr_rig rig;
     uint16_t atlas[EHR_ATLAS_HEIGHT][EHR_ATLAS_WIDTH]; /* BGR555 with mask bit */

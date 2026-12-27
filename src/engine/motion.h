@@ -7,7 +7,7 @@
 
 enum {
     EHR_CHANNELS = 72, EHR_KEYS = 2048, EHR_AUX = 32,
-    EHR_EZ_DATA_OFFSET = 0xd2000, EHR_EZ_DATA_BYTES = 0x9800
+    EHR_EZ_DATA_OFFSET = 0xce800, EHR_EZ_DATA_BYTES = 0xdb800 - EHR_EZ_DATA_OFFSET
 };
 
 typedef struct ehr_code {
@@ -54,5 +54,7 @@ int ehr_motion_open(const ehr_catalog *assets, unsigned record, ehr_motion_bank 
 int ehr_motion_decode(const ehr_motion_tables *tables, const ehr_motion_bank *bank,
                       unsigned index, ehr_clip *out);
 int ehr_motion_sample(const ehr_clip *clip, unsigned tick, ehr_sample *out);
+/* Separate rotation curves for Lee's right hand during staff attacks. */
+int ehr_staff_angles(ehr_bytes data, unsigned track, unsigned tick, int16_t angles[3]);
 
 #endif

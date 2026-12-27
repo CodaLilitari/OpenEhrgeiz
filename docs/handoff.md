@@ -4,7 +4,9 @@
 
 **On main** · [Native Versus](native-versus.md) plays all 17 US fighters in 44 costumes through selection, a match in The Ring and rematch without translation. Keep **Play (recompiled)** available for the full game. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus-on-main)
 
-Reproduce the [reference cases](../tools/check_versus.py) before extending combat. All 89 fields and every bound joint transform must match, including head and torso rotations. Use the [native MCP adapter](native-versus.md#offline-test-controls) to pause and inspect individual ticks. Standing grabs now cover the roster, including Django's alternative strike. Try `--case grab-4 --mcp-at 1594` for the clinch and `--case grab-14 --mcp-at 2139` for knockdown recovery. Next check powers, directional throws, escapes, aerial attacks and round transitions. Keep the US reference build separate from the native executable.
+Reproduce the [reference cases](../tools/check_versus.py) before extending combat. Check all 92 fields and the joints bound to the active mesh on each tick. Use the [native MCP adapter](native-versus.md#offline-test-controls) to inspect individual poses. Try `--case power-9 --mcp-at 1620` for Jo’s wolf form, `--case power-10 --mcp-at 1620` for Cloud’s sword, `--case django-rebound --mcp-at 1625` for the rebound at the ropes and `--case grab-4 --mcp-at 1594` for a clinch.
+
+The power cases cover a tap at two distances, selected follow-ups, interrupted weapon draws and a punch against Cloud’s sword. Next check charged moves, interruptions during transformations, directional throws, escapes, aerial attacks and round transitions. Keep the US reference build separate from the native executable.
 
 ### Latest release
 

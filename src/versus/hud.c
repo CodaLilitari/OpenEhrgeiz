@@ -156,12 +156,13 @@ static void controls(surface p, int wasd) {
         {"CROUCH","3 / E","9 / P","RT / RB"},
         {"JUMP","1 / Q","7 / Y","LT / LB"},
         {"GRAB","F","H / KP4","EAST"},
+        {"POWER","X","M / KP6","R STICK CLICK"},
         {"PAUSE","ESC","ESC","START"}
     };
     int xs[]={275,455,615,827};
     for (unsigned i=0; i<sizeof rows/sizeof rows[0]; ++i) {
-        int y=202+34*i;
-        static const char *alt[]={"P1 WASD","WASD","C / V","E / SPACE","R / CTRL","Q / SHIFT","F","ESC"};
+        int y=193+32*i;
+        static const char *alt[]={"P1 WASD","WASD","C / V","E / SPACE","R / CTRL","Q / SHIFT","F","X","ESC"};
         for (unsigned j=0; j<4; ++j)
             glyph(p,xs[j],y,2,wasd && j==1 ? alt[i] : rows[i][j],!i ? gold : j ? cream : steel,0);
         line(p,272,y+26,736,0xff344154);
@@ -193,7 +194,22 @@ static void meter(const match *g, surface p, int i) {
     plate(p,i ? 925 : 54,76,300,40,8,0xe00a0e1c);
     const char *tag = g->options.mode==DEMO || (g->options.mode==SOLO && i) ? "CPU" : i ? "P2" : "P1";
     center(p,i ? 1187 : 93,89,2,tag,accent);
-    title(p,i ? 1147-(int)strlen(name)*18 : 132,85,3,name,cream);
+    int letters = (int)strlen(name);
+    int size = letters > 12 ? 2 : 3;
+    title(p,i ? 1147-letters*6*size : 132,85+(3-size)*4,size,name,cream);
+    /* The thin bar drains toward the clock, like the life gauge. */
+    int px = i ? 720 : 360;
+    int fill = (int)(a->meter*200/EHR_METER);
+    unsigned charge = a->meter < a->cost ? 0xffd17c55 : accent;
+    plate(p,px-6,79,212,39,6,0xe00a0e1c);
+    center(p,i ? px+155 : px+45,86,2,"POWER",charge);
+    box(p,px,105,200,8,0xff303344);
+    if (fill) {
+        int left = px + (i ? 0 : 200-fill);
+        box(p,left,105,fill,8,tint(charge,ink,80));
+        box(p,left,105,fill,3,charge);
+    }
+    for (int k=1; k<8; ++k) box(p,px+25*k,105,1,8,ink);
     for (unsigned k=0; k<g->options.wins; ++k) {
         int cx=i ? 735+24*(int)k : 545-24*(int)k;
         plate(p,cx-12,78,24,27,4,ink);

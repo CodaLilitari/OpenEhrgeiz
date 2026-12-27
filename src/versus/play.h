@@ -22,7 +22,7 @@ typedef struct match_options {
 } match_options;
 
 typedef struct opponent {
-    unsigned seed, next, held, start;
+    unsigned seed, next, held, next_power;
 } opponent;
 
 typedef struct match_stats {
@@ -57,7 +57,6 @@ void match_composite(ehr_target target, const uint32_t *ui);
 int match_snapshot(const match *g, const char *file, const uint32_t *pixels, unsigned w, unsigned h);
 int match_report(const match *g, const char *file, const char *renderer);
 int match_window(match *g);
-int match_run(match *g, FILE *stream);
 int match_agent(match *g);
 int match_cpu_shot(match *g, const char *path);
 int match_write_state(const match *g, FILE *out, const char *renderer);

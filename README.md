@@ -26,7 +26,9 @@ On the **Airship**, compare the pattern on Lee’s coat and the shape of Inoba�
 | **[v0.6.0 downloads](#play-on-windows-or-linux)** | [Native fighter](docs/native-fighter.md) reads and animates Koji directly from the US disc. **Play** launches one of four full editions, which still use translated game logic. |
 | **[Native Versus on main](docs/native-versus.md)** | Choose from all 17 US fighters and 44 outfits. Play against a friend or the CPU in The Ring with keyboard, SDL3 gamepads and optional HD textures. Requires a source build and the US disc. |
 
-On main, **Play (recompiled)** keeps the full game available alongside **Native Versus**. The native match covers basic combat, standing throws, scoring and rematches. Get close and press **F** for P1, **H** for P2 or the **east face button** on a gamepad. Django uses a strike instead. For the complete moves, stages, Quest or online play, use the recompiled game. [Native controls and local testing over MCP](docs/native-versus.md#offline-test-controls)
+On main, **Native Versus** supports basic attacks, standing throws and [fighter powers](docs/native-versus.md#fighter-powers). Try **X** for P1, **M** for P2 or click the **right stick** to draw a sword as Cloud or transform as Jo. For a standing grab, get close and press **F**, **H** or the **east face button**. Django strikes instead.
+
+**Play (recompiled)** keeps the complete moves, stages, Quest and online play available. Both paths can use the same US disc. [Native controls](docs/native-versus.md#play-a-match) · [Offline testing over MCP](docs/native-versus.md#offline-test-controls)
 
 [![Native Versus in The Ring](docs/screenshots/native-versus.png)](docs/native-versus.md)
 

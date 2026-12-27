@@ -56,7 +56,7 @@ static void triangle(const ehr_costume *m, ehr_target dst, corner a, corner b, c
 
 unsigned ehr_raster(const ehr_costume *body, ehr_pose *pose, ehr_target dst, int lighting) {
     if (!body || !pose || !dst.color || !dst.depth || !dst.width || !dst.height ||
-        dst.width > 8192 || dst.height > 8192 || body->mesh.parts != 1) return 0;
+        dst.width > 8192 || dst.height > 8192 || !body->mesh.parts || body->mesh.parts > EHR_FORMS) return 0;
     const ehr_part *p = body->mesh.part;
     if (!p->vertices || p->vertices > EHR_VERTICES || p->triangles > EHR_TRIANGLES) return 0;
     for (unsigned i = 0; i < p->vertices; ++i) {

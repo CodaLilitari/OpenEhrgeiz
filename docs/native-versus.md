@@ -34,6 +34,7 @@ Use up and down to highlight a row. Pick **VS CPU**, local play or a CPU exhibit
 | Low guard | E or 3 | R or 3 | P or 9 | Right shoulder or trigger |
 | Leap | Q or 1 | Q or 1 | Y or 7 | Left shoulder or trigger |
 | Standing grab | F | F | H or keypad 4 | East face button |
+| Power | X | X | M or keypad 6 | Click the right stick |
 
 Step close, face the other fighter and tap grab. The shortcut presses **guard + high + low** together. The 16 human fighters use their own throws. Django strikes on that input and cannot be caught in a human clinch. A missed grab leaves you open during recovery.
 
@@ -42,6 +43,28 @@ Standing guard is automatic. Use **F1** for help, **F2** for original or Enhance
 [![A native fight in The Ring](screenshots/native-versus.png)](screenshots/native-versus.png)
 
 Enhanced can use matching [HD tiles](../src/versus/hd.c) from your one-time setup with SDL 3.4 or newer. The setup screen counts the loaded tiles. The window reads the launcher's HD and Fighter detail settings. Use `--fighter-detail` to prefer the installed detail pack, `--textures DIR` for a separate pack or `--no-textures` to ignore packs. Unmatched tiles use disc art. Use `--original` for original geometry and point sampling, or `--software` for CPU drawing.
+
+## Fighter powers
+
+Tap **Power** while standing. Each fighter starts the round with 208 units in the thin gauge under the life bar. The gauge turns red when it falls below the cost of starting another power. The cost and follow-ups depend on the fighter.
+
+| Cloud draws his sword | Jo changes into a wolf |
+| --- | --- |
+| [![Cloud holding his sword in front of Sephiroth](screenshots/native-cloud.png)](screenshots/native-cloud.png) | [![Clair guarding against Jo in wolf form](screenshots/native-jo.png)](screenshots/native-jo.png) |
+
+[Replay these two frames](screenshots/README.md#native-power-captures) with your disc and the SDL3 build.
+
+| Try this | What to look for |
+| --- | --- |
+| Cloud, Sephiroth or Zack | Draw the sword, step toward the opponent, then try High or Low. The gauge drains while the weapon is out. |
+| Jo | Transform, then move and press High to pounce. Press Power again to change back or let the gauge run out. |
+| Yoko | Cast the yo-yo from a few steps away. A catch can pull the other fighter toward her. |
+| Lee | Watch the staff turn in his hand as he strikes. |
+| Koji or Inoba | Face a human opponent and try the power throw. |
+| Tifa, Han, Doza, Godhand, Sasuke, Yuffie, Vincent or Django | Try Power at the opening distance. Watch the projectile travel, the impact and the landing. Some fighters use a different attack up close. |
+| Clair | Close in and watch the impact carry the opponent into the ropes. |
+
+The sparring CPU can use the same button and try standing grabs. Its decisions, the projectile glow and the impact flashes are native approximations. The [reference checks](#compare-against-the-us-player) cover a single press at two distances for each fighter, selected follow-ups and interruptions to Cloud’s draw and Lee’s staff move. Charged variants, counters and other interruptions still need testing.
 
 ## Fighter and costume records
 
@@ -72,7 +95,7 @@ Run `ehrgeiz-fighter --versus --roster` to print the list without opening a disc
 - The [roster](../src/engine/combat.c) maps US `ALLBIN.BIN` costume records to character IDs. [The Ring](../src/engine/ring.c) comes from record 336. The [duel](../src/engine/duel.c) loads shared actions from 293 and each fighter's bank from 294 plus their ID. Zack uses Cloud's bank and weight.
 - [Action commands](../src/engine/actions.c), [pose and motion](native-fighter.md), [contact](../src/engine/contact.c), hit response, health and scoring run in C at 60 ticks per second. The [solver](../src/engine/rig.c) positions human limbs from targets and computes four legs, jaw and tail directly from Django's rotations.
 - A successful standing grab starts paired clips from the attacker's bank. Both fighters keep their own skeletons. The [arm solver](../src/engine/rig.c) keeps hands in contact through the clinch. The [duel](../src/engine/duel.c) applies timed damage and handles the release, knockdown and automatic return to standing.
-- The presentation camera, sparring CPU, match interface and [synthesized effects](../src/versus/sound.c) are native implementations. This mode supports movement, jumping, guarding, basic strikes, standing throws and some follow-ups. Use the full game for the complete move list, powers, equipment changes, original audio, other stages, progression, Quest and online play. The [roadmap](roadmap.md) tracks the rest of the port.
+- The presentation camera, sparring CPU, match interface and [synthesized effects](../src/versus/sound.c) run independently. Use **Play (recompiled)** for the complete move list, original audio, other stages, progression, Quest and online play. The [roadmap](roadmap.md) tracks the rest of the port.
 
 ## Verify the checkpoint
 
@@ -93,7 +116,9 @@ For an offline run, add `--headless` to the build command. The resulting `ehrgei
 ehrgeiz-fighter-cli --versus --disc US.bin --input input.txt --frames 100 --report bout.json --shot bout.ppm
 ~~~
 
-Each line sets both held masks at an increasing zero-based tick. Add the decimal values for left (1), right (2), up (4), down (8), high (16), low (32), guard (64) and leap (128). Input implies local play with no countdown. Give the report and screenshot fresh filenames.
+Each line sets both held masks at an increasing zero-based tick. Add the decimal values for left (1), right (2), up (4), down (8), high (16), low (32), guard (64), leap (128) and power (256). Input implies local play with no countdown. Give the report and screenshot fresh filenames.
+
+To capture the same scripted moment with the window renderer, use the SDL3 executable and add `--window --hidden`. The match consumes only the scripted inputs, then renders the final frame. Check `renderer` in the report for `opengl` or `software`. For a repeatable comparison with the CPU renderer, add `--software --no-textures`. With both `EHR_FIGHTER_DISC` and `SDL3_DIR` set, the [test suite](../tests/test_native_fighter.py) checks that the hidden software capture matches the offline state and pixels.
 
 ## Offline test controls
 
@@ -112,12 +137,14 @@ For a launcher package built from this revision, use `app/tools/native_mcp.py --
 | `roster` | `{}` | Lists outfit records without starting a game. |
 | `start` | `{"p1":240,"p2":195}` | Starts Tifa vs Django. Defaults to Koji vs Inoba. |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
-| `state` | `{}` | Returns the match screen, clock and both players' input, action, tick, HP, hit totals, yaw, two look angles and twist. One revolution is 4,096 units. |
+| `state` | `{}` | Returns the screen, clock and both players' inputs, actions, HP, hits, angles, power, equipment and projectile state. One revolution is 4,096 units. |
 | `pose` | `{}` | Reads pelvis, torso and head on that tick. Pass `{"bones":[47,51]}` to inspect the skull and Django's jaw. Only bound joints are returned. Axes are row-major with 4,096 representing 1. Positions are in world space before the separate `post` displacement. |
 | `screenshot` | `{}` | Returns a PNG and the SHA-256 of its source PPM without advancing. |
 | `stop` | `{}` | Closes the test process and removes the temporary session directory. |
 
-Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard and `l2` for jump. A step can include up to 128 holds with at most 7,200 ticks total. The result screen ends the simulation. Stop before changing the pair.
+Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard, `l2` for jump and `circle` for Power. A step can include up to 128 holds with at most 7,200 ticks total. The result screen ends the simulation. Stop before changing the pair.
+
+Run `python3 -B tools/check_versus.py --case power-9 --mcp-at 1620` for Jo's transformation. P2 should have `meter` 159, `form` 1 and `transformed` true. With `--case power-10 --mcp-at 1620`, P1 should have `meter` 200 and `equipped` true. The `power_cost` field gives the starting cost. An active `projectile` reports age, world position and whether a yo-yo is returning or has caught its target. Otherwise it is `null`.
 
 For a grab, send `["r2", "triangle", "cross"]` together after releasing the attack buttons. Run `python3 -B tools/check_versus.py --case grab-4 --mcp-at 1594` to inspect Inoba holding Koji. Advance 87 more ticks to see the 35 damage register at reference tick 1681.
 
@@ -153,13 +180,27 @@ python3 -B tools/check_versus.py --disc US.bin --exes /path/to/game --psx-work /
 
 The [observer](../tools/observe_versus.c) and [independent driver](../tools/compare_versus.c) receive the same inputs. The native simulation runs first and never reads the reference trace. Starting frames account for the different load times before the same 129-tick stance warmup. Third costumes use unlock flags in the observation process only.
 
-The [61 input recordings](../tools/check_versus.py) cover 44 outfits and 43,336 ticks. The 19 standing-grab recordings matched the US reference for 13,961 ticks and 724,855 joint transforms. The earlier 42 native replays retained their reference-verified SHA-256 digests for 29,375 ticks, including both knockouts at reference tick 3247. The [89 values per fighter](../tools/versus_trial.h) include motion, facing, positions, health, separation, the two head angles and torso twist. Humans use six target points and 51 rotation components. Django uses the spare target entries for additional rotations. The test also compares all nine matrix components and three position coordinates for every joint bound to the selected mesh, totaling 2,274,949 joint transforms. These are specific input recordings. The larger CPU round test checks playability separately.
+The [118 input recordings](../tools/check_versus.py) cover 44 outfits. Both fighters matched the US player in these cases, including both knockouts at reference tick 3247.
+
+| Inputs | Cases | Matched ticks | Matched joint transforms |
+| --- | ---: | ---: | ---: |
+| Movement, strikes, guarding, jumps, costumes and knockouts | 42 | 29,375 | 1,550,094 |
+| Standing grabs | 19 | 13,961 | 724,855 |
+| Power, follow-ups, depletion and Django's rebounds | 54 | 34,392 | 1,782,956 |
+| Interrupted weapons and a punch against Cloud’s blade | 3 | 1,128 | 58,280 |
+| **Total** | **118** | **78,856** | **4,116,185** |
+
+The [92 values per fighter](../tools/versus_trial.h) include motion, facing, positions, health, separation, head angles, torso twist, power remaining, weapon visibility and transformation state. Humans use six target points and 51 rotation components. Django uses the spare target entries for additional rotations. On each tick the test compares nine matrix components and three position coordinates for every joint bound to the active mesh, including any weapon or alternate body. This checks specific combat sequences. The separate CPU round test checks playability, and the screenshots show the renderer.
 
 ### US data and code references
 
 The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by the [disc manifest](../data/disc-us.json). All file offsets and runtime addresses below refer to that executable.
 
 - Standing throws use action slots 352, 365 and 454. The paired records name a partner clip, damage, impact time and optional follow-up. Lee enters the throw directly. See `0x8002a27c` for placement, `0x80046cf8`, `0x80047174` and `0x80047384` for hand contact, `0x80047d14` for height adjustment and `0x8004ab00` and `0x8004adf0` for landing transitions. The replay cases cover standing grabs from the front, a miss and both sides of Django's matchup. Counters, escapes and directional variations still need separate checks.
+
+- [Power and equipment](../src/engine/duel.c) use the cost table at file offset `0xcedcc`, Jo's alternate actions at `0xd3488` and timing commands from the fighter's bank. See `0x80034acc` for the cost check and `0x80030b64` and `0x8004da18` for weapon changes. [Costume groups](../src/engine/combat.c) correspond to the flags at player offset `0xebc`. The native renderer keeps the detailed mesh even when the original switches to its coarse version. Lee's [staff curves](../src/engine/motion.c) come from US `ALLBIN.BIN` record 454.
+- The [equipment contact tables](../src/engine/contact.c) start at file offsets `0xd84a0`, `0xd84ec` and `0xd3d10`. See `0x800546a0` for hit selection, `0x8005138c` for launch speed, `0x800720dc` for missile flight, `0x8007fe58` for projectile contact and `0x80078b08` and `0x80077dac` for Yoko's cord.
+- The `interrupt-cloud` and `interrupt-lee` cases lose the weapon on the first reaction tick (1578 and 1575 respectively). In `blade-contact`, the punch reaches the sword and both fighters keep full health. See `0x800542a0` for the check that excludes joint 17 from damage while retaining physical separation.
 
 - [Fighter contacts](../src/engine/contact.c) use 20 human or 23 animal volumes at file offsets `0xd838c` and `0xd7f3c`. Strike groups at `0xd3d90` select joints through `0xd3a84` and `0xd3c64`. See `0x800543a4` and `0x800549ec` for contact between ticks. The angle table begins at `0xdde54`.
 - [Responses](../src/engine/duel.c) use the directional table at `0xd2874` and weights at `0xd856c`. See `0x80050540`, `0x80051114` and `0x80052ce4` for reactions, `0x8002ec48` and `0x8002f0a8` for recoil and `0x80031040` and `0x80033fd4` for jumps.

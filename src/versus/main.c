@@ -33,7 +33,9 @@ static void usage(void) {
          "  --report FILE         New JSON file with results and match state\n"
          "  --agent               Paused local test match over standard input/output\n"
          "  --window              Play this finite run in SDL instead of offline\n"
+         "  --window --hidden     With --input, render just the final replay frame in SDL\n"
          "  --check               Exercise moves and rounds with every costume pair\n"
+         "Use X / M or click the right stick for Power. Grab with F / H or the east face button.\n"
          "F1 shows controls, Esc pauses or goes back. Press M while paused for setup.");
 }
 
@@ -94,7 +96,7 @@ static int parse(int argc, char **argv, match_options *o) {
         }
     }
     if (o->input) {
-        if (!finite || o->mode==DEMO || o->window || !o->frames) return 0;
+        if (!finite || o->mode==DEMO || (o->window && !o->hidden) || !o->frames) return 0;
         o->mode=LOCAL;
         o->quick=1;
     }
@@ -145,20 +147,30 @@ int match_write_state(const match *g, FILE *f, const char *renderer) {
               g->round,d->clock,d->winner+1,g->options.enhanced ? "true" : "false",g->pads);
     for (unsigned i=0;i<2;++i) {
         const ehr_combatant *p=d->player+i;
+        const ehr_projectile *shot=d->shot+i;
         const match_stats *s=g->stats+i;
         const match_body *b=g->models.fighter+i;
         fprintf(f,"%s{\"record\":%u,\"hp\":%u,\"wins\":%u,\"action\":%u,\"tick\":%u,"
                   "\"position\":[%d,%d,%d],\"yaw\":%d,\"swings\":%u,\"hits\":%u,"
                   "\"blocked\":%u,\"damage\":%u,\"hd\":%u,\"tiles\":%u,\"smooth\":%s,"
                   "\"look_z\":%d,\"look_y\":%d,\"twist\":%d,\"aim\":%d,"
-                  "\"input\":%u,\"pressed\":%u,\"state\":%d,\"event\":%d,"
-                  "\"post\":[%d,%d,%d]}",
+                  "\"input\":%u,\"pressed\":%u,\"state\":%d,\"event\":%d,\"meter\":%u,"
+                  "\"power_cost\":%u,\"form\":%u,\"equipped\":%s,\"transformed\":%s,"
+                  "\"post\":[%d,%d,%d],\"projectile\":",
                   i ? "," : "",g->options.record[i],p->life,g->victories[i],p->action.id,p->tick,
                   p->pelvis.x,p->pelvis.y,p->pelvis.z,p->actor.yaw,s->swings,s->hits,s->deflects,
                   s->damage,g->options.enhanced ? b->hd.replacements : 0,b->suit.mesh.tiles,
-                  g->options.enhanced && b->smooth ? "true" : "false",
+                  g->options.enhanced && b->smooth[p->form] ? "true" : "false",
                   p->actor.look_z,p->actor.look_y,p->actor.twist,(int)p->actor.aim,
-                  p->input,p->pressed,(int)p->state,(int)d->event[i],p->post.x,p->post.y,p->post.z);
+                  p->input,p->pressed,(int)p->state,(int)d->event[i],p->meter,
+                  p->cost,p->form,p->weapon ? "true" : "false",p->actor.transformed ? "true" : "false",
+                  p->post.x,p->post.y,p->post.z);
+        if (shot->duration) {
+            fprintf(f,"{\"age\":%u,\"position\":[%d,%d,%d],\"returning\":%s,\"caught\":%s}",
+                    shot->age,shot->origin.x,shot->origin.y,shot->origin.z,
+                    shot->returning ? "true" : "false",shot->caught ? "true" : "false");
+        } else fputs("null",f);
+        fputc('}',f);
     }
     return fputs("]}\n",f)>=0 && !ferror(f);
 }
@@ -182,10 +194,10 @@ static int next(FILE *f, unsigned lo, unsigned limit, unsigned *tick, unsigned *
     const char *sep=" \r\n\t";
     char *t=strtok(buf,sep), *p=strtok(NULL,sep), *q=strtok(NULL,sep);
     return t && p && q && !strtok(NULL,sep) &&
-           number(t,lo,limit-1,tick) && number(p,0,255,a) && number(q,0,255,b);
+           number(t,lo,limit-1,tick) && number(p,0,EHR_PAD_MASK,a) && number(q,0,EHR_PAD_MASK,b);
 }
 
-int match_run(match *g, FILE *stream) {
+static int simulate(match *g, FILE *stream) {
     const match_options *op=&g->options;
     unsigned tick,a=0,b=0,pa=0,pb=0;
     int ok=next(stream,0,op->frames,&tick,&a,&b) && (!stream || tick!=op->frames);
@@ -197,8 +209,24 @@ int match_run(match *g, FILE *stream) {
         }
         ok=match_tick(g,pa,pb);
     }
-    if (ok && op->shot) ok=match_cpu_shot(g,op->shot);
-    return ok && (!op->report || match_report(g,op->report,"cpu"));
+    return ok;
+}
+
+static int match_run(match *g) {
+    const match_options *op=&g->options;
+    /* Scripted captures share the exact same tick loop and reject bad
+     * input before opening a window or writing either output file. */
+    if (!op->window || op->input) {
+        FILE *f=op->input ? viewer_path(op->input,0) : NULL;
+        int ok=(!op->input || f) && simulate(g,f);
+        if (f) fclose(f);
+        if (!ok) return 0;
+    }
+#ifdef EHR_WINDOW
+    if (op->window) return match_window(g);
+#endif
+    return (!op->shot || match_cpu_shot(g,op->shot)) &&
+           (!op->report || match_report(g,op->report,"cpu"));
 }
 
 int match_cpu_shot(match *g, const char *path) {
@@ -227,7 +255,7 @@ static int visible(match *g) {
             float x=f->point[k].x, y=f->point[k].y;
             if (g->screen==SETUP) {
                 if (!(x>=(i ? 870 : 8) && x<=(i ? 1272 : 410) && y>=66 && y<=576)) return 0;
-            } else if (!(x>=8 && x<=UI_WIDTH-8 && y>=116 && y<=UI_HEIGHT-8)) return 0;
+            } else if (!(x>=8 && x<=UI_WIDTH-8 && y>=118 && y<=UI_HEIGHT-8)) return 0;
         }
     }
     return 1;
@@ -256,7 +284,7 @@ static int check_camera(match *g) {
 }
 
 static int check(match *g) {
-    unsigned rounds=0, ticks=0, hits=0;
+    unsigned rounds=0, ticks=0, hits=0, powers=0;
     g->options.mode=DEMO;
     g->options.wins=1;
     for (unsigned i=0; ehr_outfit_at(i); ++i)
@@ -280,7 +308,12 @@ static int check(match *g) {
                 if (!match_tick(g,0,0) || (!(k%96) && !visible(g))) return 0;
                 for (int side=0; side<2; ++side) {
                     const ehr_combatant *p=g->duel.player+side;
-                    if (p->tick>=p->action.clip.ticks || p->life>EHR_LIFE ||
+                    const ehr_projectile *shot=g->duel.shot+side;
+                    if (g->duel.finish>=8 && (shot->duration || shot->flash)) return 0;
+                    if (p->state==EHR_CHARGING && !p->tick) ++powers;
+                    if (p->tick>=p->action.clip.ticks || p->life>EHR_LIFE || p->meter>EHR_METER ||
+                        (p->weapon && p->state==EHR_STANDING) ||
+                        p->form>=p->costume->mesh.parts ||
                         abs(p->pelvis.x)>4400 || abs(p->pelvis.z)>4400 ||
                         abs(p->pelvis.y)>10000) return 0;
                 }
@@ -293,8 +326,9 @@ static int check(match *g) {
                 !match_key(g,HOME_SCREEN) || g->screen!=SETUP) return 0;
             ++rounds;
         }
-    printf("%u costume pairings, %u ticks, %u hits, pause, score and rematch\n",rounds,ticks,hits);
-    return rounds && hits;
+    printf("%u costume pairings, %u ticks, %u hits, %u power starts, pause, score and rematch\n",
+           rounds,ticks,hits,powers);
+    return rounds && hits && powers;
 }
 
 int versus_command(int argc, char **argv) {
@@ -331,14 +365,7 @@ int versus_command(int argc, char **argv) {
             if (!ok) fprintf(stderr,"Check failed for %u v %u at round %u tick %u\n",
                              g->options.record[0],g->options.record[1],g->round,g->duel.elapsed);
         }
-#ifdef EHR_WINDOW
-        else if (o.window) ok=match_window(g);
-#endif
-        else {
-            FILE *f=o.input ? viewer_path(o.input,0) : NULL;
-            ok=(!o.input || f) && match_run(g,f);
-            if (f) fclose(f);
-        }
+        else ok=match_run(g);
     }
     if (!ok) {
         const char *error=d ? "Native Versus failed. Check the US disc, buttons and new output paths." :

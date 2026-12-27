@@ -13,7 +13,8 @@ enum {
     EHR_ABOUT_FACE = 60, EHR_TURN = 63,
     EHR_START_RUN = 147, EHR_RUN = 155,
     EHR_PUNCH = 226, EHR_KICK = 228, EHR_HEAVY = 230,
-    EHR_SPECIAL = 294, EHR_GRAB = 352, EHR_CLINCH = 365, EHR_THROW = 454
+    EHR_CHARGE = 320, EHR_CAST = 321, EHR_GRAB = 352,
+    EHR_CLINCH = 365, EHR_CATCH = 415, EHR_THROW = 454, EHR_SLAM = 493
 };
 
 typedef struct ehr_actions {
@@ -28,7 +29,11 @@ typedef struct ehr_action {
     ehr_bytes commands;
     unsigned start, finish, recovery, level, damage, group;
     unsigned recoil, release, response, counter, kind;
-    int guard_delay, hit_delay, counter_delay, immediate;
+    unsigned prepare, fire, lock;
+    unsigned force, force_counter;
+    unsigned pause_delay, pause_length;
+    unsigned debit, debit_time, change;
+    int guard_delay, hit_delay, counter_delay, immediate, slow;
 } ehr_action;
 
 /* A coupled action names the other actor's clip in the same bank. */
@@ -47,6 +52,7 @@ unsigned ehr_action_slot(const ehr_actions *bank, unsigned index);
 unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button);
 /* Action-specific mask for physical separation. Attack volumes are independent. */
 unsigned ehr_action_ignore(const ehr_action *action, unsigned time);
+void ehr_action_weapon(const ehr_action *action, unsigned time, unsigned *visible, unsigned *mode);
 int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *character,
                     const ehr_actions *shared, unsigned id, ehr_action *out);
 #endif

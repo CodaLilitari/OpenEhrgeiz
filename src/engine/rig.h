@@ -31,6 +31,7 @@ typedef struct ehr_actor {
     int twist;
     ehr_aim aim;
     int absolute_y; /* an airborne root already has its world height */
+    int transformed; /* alternate head pivot on the biped skeleton */
 } ehr_actor;
 
 typedef struct ehr_targets {
@@ -46,6 +47,9 @@ typedef struct ehr_skeleton {
 typedef struct ehr_grip {
     ehr_vec start, contact;
 } ehr_grip;
+
+/* Keep the solved wrist position while orienting the held weapon. */
+void ehr_rig_staff(ehr_skeleton *pose, int yaw, const int16_t rotation[3]);
 
 /* Resolve a two-person clinch after solving the authored positions. */
 void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,

@@ -17,6 +17,39 @@ ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 240
 ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 174 --p2 168 --demo --quick --frames 106 --shot fight.ppm
 ~~~
 
+### Native power captures
+
+The [Native Versus guide](../native-versus.md#fighter-powers) shows two scripted moments in The Ring. Both use the same Windows OpenGL build and detail pack as the match above. Each script moves the two fighters closer and holds Power for five ticks. The columns give the tick and both [held button masks](../native-versus.md#verify-the-checkpoint). Save the text files in a scratch folder.
+
+**[Cloud vs Sephiroth](native-cloud.png)** · `cloud.txt`
+
+~~~text
+0 0 0
+86 2 1
+94 2 0
+96 0 0
+146 256 0
+151 0 0
+~~~
+
+**[Clair vs Jo](native-jo.png)** · `jo.txt`
+
+~~~text
+0 0 0
+84 2 1
+92 2 0
+94 0 0
+144 0 256
+149 0 0
+~~~
+
+~~~text
+ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 180 --p2 198 --mute --input cloud.txt --frames 216 --shot cloud.ppm --report cloud.json
+ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 210 --p2 174 --mute --input jo.txt --frames 204 --shot jo.ppm --report jo.json
+~~~
+
+Check the JSON reports for `"renderer":"opengl"`. At tick 216 Cloud has his sword equipped and 198 power left. At tick 204 Jo has transformed and has 159 power left. The PNGs preserve the original 1280 × 720 pixels.
+
 ## Launcher
 
 [Download v0.6.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.6.0.md)

@@ -73,6 +73,40 @@ class NativeFighter(unittest.TestCase):
                             "-o", test], check=True, timeout=120, cwd=root)
             subprocess.run([test], cwd=root, check=True, timeout=20)
 
+    @unittest.skipUnless(os.environ.get("EHR_FIGHTER_DISC") and os.environ.get("SDL3_DIR"),
+                         "Set EHR_FIGHTER_DISC and SDL3_DIR for a scripted SDL capture")
+    def test_hidden_replay_matches_offline_capture(self):
+        """Drive the real window entry without a desktop, controller or GPU."""
+        disc = Path(os.environ["EHR_FIGHTER_DISC"]).resolve()
+        sdk = Path(os.environ["SDL3_DIR"]).resolve()
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            subprocess.run([sys.executable, "-B", ROOT / "tools/build_viewer.py",
+                            "--sdl", sdk, "--cc", CC, "--out", root], check=True, timeout=180, cwd=root)
+            cmd = [root / ("ehrgeiz-fighter" + EXE), "--versus", "--disc", disc, "--no-textures",
+                   "--p1", "180", "--p2", "198", "--input", "draw.txt", "--frames", "216"]
+            env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
+            window = ["--window", "--hidden", "--software"]
+            script = root / "draw.txt"
+            script.write_text("86 2 1\n94 2 0\n96 0 0\n146 256 0\n151 0 0\n", encoding="ascii")
+            reports = []
+            for renderer, args in (("cpu", []), ("software", window)):
+                subprocess.run([*cmd, *args, "--report", renderer+".json", "--shot", renderer+".ppm"],
+                               cwd=root, env=env, check=True, timeout=30)
+                report = json.loads((root / (renderer+".json")).read_bytes())
+                self.assertEqual(report.pop("renderer"), renderer)
+                self.assertEqual(report["ticks"], 216)
+                self.assertTrue(report["players"][0]["equipped"])
+                reports.append(report)
+            self.assertEqual(reports[0], reports[1])
+            self.assertEqual(hashlib.sha256((root/"cpu.ppm").read_bytes()).hexdigest(),
+                             hashlib.sha256((root/"software.ppm").read_bytes()).hexdigest())
+            script.write_text("0 0 0\n216 0 0\n", encoding="ascii")
+            invalid = subprocess.run([*cmd, *window, "--shot", "invalid.ppm"], cwd=root, env=env,
+                                     capture_output=True, timeout=30)
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertFalse((root/"invalid.ppm").exists())
+
     def test_standalone_cli_without_sdl_or_translator(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -130,6 +164,7 @@ class NativeFighter(unittest.TestCase):
                 match = run("--versus", image, "--check")
                 self.assertEqual(match.returncode, 0, match.stderr)
                 self.assertIn(b"1936 costume pairings", match.stdout)
+                self.assertRegex(match.stdout, rb"\b[1-9]\d* power starts")
                 self.agent_checks(root, cli, image, run)
                 result = run(image, "--check")
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -186,7 +221,7 @@ class NativeFighter(unittest.TestCase):
         expected = json.loads((root/"both.json").read_bytes())
         frame_hash = hashlib.sha256((root/"both.ppm").read_bytes()).hexdigest()
         self.assertEqual(expected["players"][0]["input"], 16)
-        commands = (b"STEP 7201 0 0\nSTEP 1 256 0\nSTEP 0 0 0\nSTEP 2 1 0 extra\nSTATE\n"
+        commands = (b"STEP 7201 0 0\nSTEP 1 512 0\nSTEP 0 0 0\nSTEP 2 1 0 extra\nSTATE\n"
                     b"STEP 100 0 0\nSTEP 10 2 1\nSTEP 60 0 0\nSTEP 3 16 0\nPOSE\nSHOT\nSHOT\nSTOP\n")
         (root/"agent.ppm").write_bytes(b"keep")
         output = subprocess.check_output([cli, *args, "--agent"], input=commands, cwd=root, timeout=30)
@@ -253,6 +288,32 @@ class NativeFighter(unittest.TestCase):
         self.assertEqual(data(5)["players"][1]["damage"], 35)
         self.assertEqual([p["action"] for p in data(6)["players"]], [0x6b81, 0x5281])
         self.assertFalse(data(7)["running"])
+
+        # Circle draws a sword for Cloud and changes Jo's entire body.
+        # Verify the additional button bit and the first stable equipped poses.
+        for name, side, action, meter, angles in (
+                ("power-10", 0, 0x6382, 200, (7, 0, 0)),
+                ("power-9", 1, 0x6190, 159, (-3, -275, 0))):
+            with self.subTest(case=name):
+                calls = check_versus.mcp_replay(name, 1561)
+                replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                                 [("step", {"frames": 59}), ("pose", {}), ("stop", {})])
+                self.assertFalse(any(r["isError"] for r in replies))
+                self.assertEqual(data(1)["players"][side]["pressed"], 256)
+                fighter = data(3)["players"][side]
+                self.assertEqual((fighter["action"], fighter["meter"], fighter["form"]), (action, meter, 1))
+                self.assertEqual((fighter["equipped"], fighter["transformed"]), (side == 0, side == 1))
+                self.assertEqual((fighter["look_z"], fighter["look_y"], fighter["twist"]), angles)
+                self.assertIsNone(fighter["projectile"])
+
+        # The yo-yo has connected, but has not finished retracting.
+        calls = check_versus.mcp_replay("power-8", 1590)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("step", {"frames": 8}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual(data(1)["players"][0]["hp"], 180)
+        self.assertTrue(data(1)["players"][1]["projectile"]["caught"])
+        self.assertIsNone(data(3)["players"][1]["projectile"])
 
         # A specific half-turn that used to twist the upper body the wrong way.
         # US EZ00 observer ticks 2516 and 2533, including the turn into the kick.

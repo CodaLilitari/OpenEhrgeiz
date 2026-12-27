@@ -56,7 +56,7 @@ int match_camera(match_view *v, const ehr_duel *d, int cut) {
     float fit = 0, high = 0, low = 0;
     for (unsigned i=0; i<2; ++i) {
         const ehr_combatant *p = d->player+i;
-        const ehr_part *part = p->costume->mesh.part;
+        const ehr_part *part = p->costume->mesh.part+p->form;
         float xyz[EHR_VERTICES][3];
         if (!ehr_rig_vertices(&p->costume->rig,&p->pose,part,NULL,p->post,xyz,EHR_VERTICES))
             return 0;
@@ -92,7 +92,7 @@ static lens portrait(match_view *v, const ehr_combatant *p, unsigned side) {
 int match_preview(match_frame *f, match_assets *models, const ehr_duel *d) {
     for (unsigned i = 0; i < 2; ++i) {
         const ehr_combatant *p = d->player+i;
-        const ehr_part *part = p->costume->mesh.part;
+        const ehr_part *part = p->costume->mesh.part+p->form;
         match_view view;
         lens c = portrait(&view,p,i);
         if (!ehr_rig_vertices(&p->costume->rig,&p->pose,part,NULL,p->post,f->xyz,EHR_VERTICES))
@@ -221,7 +221,8 @@ static int shadows(match_frame *f, const lens *c, const ehr_combatant *p) {
 
 static int fighter(match_frame *f, const lens *c, const match_body *m, const ehr_combatant *p,
                    match_style style) {
-    const ehr_part *part = m->suit.mesh.part;
+    const ehr_part *part = m->suit.mesh.part+p->form;
+    const ehr_topology *seams = m->seams+p->form;
     ehr_pose *view = &f->pose;
     if (!ehr_rig_vertices(&m->suit.rig,&p->pose,part,NULL,p->post,f->xyz,EHR_VERTICES)) return 0;
     int clipped = 0;
@@ -233,8 +234,8 @@ static int fighter(match_frame *f, const lens *c, const match_body *m, const ehr
         else view->screen[j] = pixel(c,q);
     }
     if (style.lighting) ehr_normals(part,view);
-    int smooth = style.smooth && m->smooth && !clipped &&
-                 ehr_round_joints(part,&m->seams,view,(ehr_xy){c->focal,c->focal});
+    int smooth = style.smooth && m->smooth[p->form] && !clipped &&
+                 ehr_round_joints(part,seams,view,(ehr_xy){c->focal,c->focal});
     for (unsigned i = 0; i < part->triangles; ++i) {
         vertex v[3], mid[3];
         const ehr_face *face = part->face+i;
@@ -264,7 +265,7 @@ static int fighter(match_frame *f, const lens *c, const match_body *m, const ehr
             if (!emit(f,v[0],v[1],v[2])) return 0;
         } else {
             for (unsigned j = 0; j < 3; ++j) {
-                ehr_xy xy = view->middle[m->seams.links[i][j]];
+                ehr_xy xy = view->middle[seams->links[i][j]];
                 mid[j] = lerp(v[(j+1)%3],v[(j+2)%3],.5f);
                 mid[j].x = xy.x;
                 mid[j].y = xy.y;
@@ -274,6 +275,99 @@ static int fighter(match_frame *f, const lens *c, const match_body *m, const ehr
         }
     }
     return 1;
+}
+
+static vertex point(vec p, float x, float y, float z, vec tint) {
+    return (vertex){p.x+x,p.y+y,p.z+z,-1,0,tint};
+}
+
+/* A camera-facing ribbon, with independent depth at each end so that
+ * an arm can pass in front of the cord or the tail of a projectile. */
+static int ribbon(match_frame *f, const lens *c, vec from, vec to, float a, float b,
+                  vec start, vec end) {
+    float x = to.y-from.y, y = from.x-to.x;
+    float length = sqrtf(x*x+y*y);
+    if (length < 1) return 1;
+    x /= length;
+    y /= length;
+    vertex p = point(from,a*x,a*y,0,start), q = point(from,-a*x,-a*y,0,start);
+    vertex r = point(to,b*x,b*y,0,end), s = point(to,-b*x,-b*y,0,end);
+    return clip(f,c,(vertex[]){p,q,r}) && clip(f,c,(vertex[]){r,q,s});
+}
+
+static int radial(match_frame *f, const lens *c, vec at, float radius, float phase,
+                  unsigned count, float inset, vec center, vec edge) {
+    vertex p = point(at,0,0,-radius*.32f,center);
+    vertex q = point(at,cosf(phase)*radius,sinf(phase)*radius,0,edge);
+    for (unsigned k=1; k<=count; ++k) {
+        float angle = phase + 6.2831853f*k/count, r = k&1 ? radius*inset : radius;
+        vertex t = point(at,cosf(angle)*r,sinf(angle)*r,0,edge);
+        if (!clip(f,c,(vertex[]){p,q,t})) return 0;
+        q = t;
+    }
+    return 1;
+}
+
+/* Native effects use the simulation's emission and impact positions.
+ * Solid geometry writes depth. Light is added after the two fighters. */
+static int effect(match_frame *f, const lens *c, const ehr_duel *d, unsigned i, int light) {
+    const ehr_projectile *s = d->shot+i;
+    if (!s->duration && !s->flash) return 1;
+    ehr_vec v = s->origin;
+    vec at = project(c,v.x,v.y,v.z);
+    float phase = .27f*(float)(d->elapsed%120);
+    vec black = {0}, white = {1,.97f,.85f}, tint;
+    switch (s->source) {
+    case 8: { /* Yoko */
+        const ehr_combatant *p = d->player+i;
+        ehr_vec hand = p->pose.bone[44].origin;
+        vec wrist = project(c,hand.x+p->post.x,hand.y+p->post.y,hand.z+p->post.z);
+        if (light) {
+            /* A luminous fan follows the outward cast. Shorten it near
+             * the wrist and stop the sweep when the cord catches. */
+            float span = unit((float)s->age/6);
+            if (!s->returning && !s->caught && s->age > 1) {
+                vec tail = project(c,v.x-s->velocity.x*2.4f*span,v.y-s->velocity.y*2.4f*span,
+                                   v.z-s->velocity.z*2.4f*span);
+                vec along = {follow(at.x,wrist.x,.40f),follow(at.y,wrist.y,.40f),
+                             follow(at.z,wrist.z,.40f)};
+                vertex a = point(at,0,0,-3,(vec){.53f,.40f,.14f});
+                vertex b = point(along,0,0,-3,(vec){.04f,.33f,.16f});
+                vertex c1 = point(tail,0,0,-3,(vec){.31f,.07f,.06f});
+                if (!clip(f,c,(vertex[]){a,b,c1})) return 0;
+            }
+            at.z -= 105;
+            return radial(f,c,at,s->caught ? 225 : 173,phase,16,1,(vec){.87f,.64f,.30f},black);
+        }
+        if (!ribbon(f,c,wrist,at,5,4,white,white)) return 0;
+        if (!radial(f,c,at,89,phase,16,1,(vec){1,.38f,.14f},(vec){.51f,.04f,.10f})) return 0;
+        at.z -= 25;
+        return radial(f,c,at,53,phase,12,1,white,(vec){1,.59f,.13f});
+    }
+    case 6: case 16: tint = (vec){.26f,.63f,.95f}; break;
+    case 11: tint = (vec){.22f,.94f,.79f}; break;
+    case 12: tint = (vec){1,.22f,.11f}; break;
+    default: tint = (vec){1,.52f,.09f}; break;
+    }
+    if (s->flash) {
+        if (!light) return 1;
+        float t = s->flash/8.f;
+        at.z -= 126;
+        return radial(f,c,at,400-180*t,phase,20,1,
+                      (vec){t*tint.x,t*tint.y,t*tint.z},black) &&
+               radial(f,c,at,530-220*t,-phase,16,.16f,(vec){t,t,t},black);
+    }
+    int star = s->source == 6 || s->source == 16;
+    if (!light) {
+        if (star) return radial(f,c,at,172,phase,8,.34f,white,(vec){.22f,.35f,.55f});
+        return radial(f,c,at,73,phase,12,1,white,tint);
+    }
+    ehr_vec u = s->velocity;
+    float scale = fminf(1.6f,415.f/fmaxf(1,sqrtf((float)u.x*u.x+(float)u.y*u.y+(float)u.z*u.z)));
+    vec tail = project(c,v.x-u.x*scale,v.y-u.y*scale,v.z-u.z*scale);
+    at.z -= 48;
+    return radial(f,c,at,star ? 124 : 193,phase,20,1,tint,black) &&
+           ribbon(f,c,at,tail,star ? 27 : 65,1,tint,black);
 }
 
 int match_submit(match_frame *f, const match_view *v, const match_assets *models,
@@ -309,8 +403,12 @@ int match_submit(match_frame *f, const match_view *v, const match_assets *models
         } else if (layer <= MAT_LIGHT) {
             if (layer != MAT_PLAIN) f->surface[layer] = &models->stage;
             if (!ring(f,&c,&models->ring,layer)) return 0;
+            if (!style.preview && layer == MAT_PLAIN &&
+                (!effect(f,&c,d,0,0) || !effect(f,&c,d,1,0))) return 0;
         } else if (layer == MAT_SHADOW) {
             if (!shadows(f,&side[0],d->player) || !shadows(f,&side[1],d->player+1)) return 0;
+        } else if (layer == MAT_SPARK) {
+            if (!style.preview && (!effect(f,&c,d,0,1) || !effect(f,&c,d,1,1))) return 0;
         } else {
             const match_body *m = &models->fighter[layer-MAT_P1];
             const ehr_combatant *p = &d->player[layer-MAT_P1];

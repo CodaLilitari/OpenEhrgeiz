@@ -343,6 +343,12 @@ static axes facing_axes(int yaw) {
                    {(int16_t)-s, (int16_t)-(s > 0), (int16_t)c}}};
 }
 
+void ehr_rig_staff(ehr_skeleton *pose, int yaw, const int16_t rotation[3]) {
+    if (!pose || !rotation) return;
+    axes world = {{{4096,0,0},{0,4096,0},{0,0,4096}}};
+    pose->bone[44].axes = euler(angle(world,1,yaw),rotation);
+}
+
 static ehr_tracking tracking(int twist) {
     return (ehr_tracking){(int16_t)ehr_sine((unsigned)twist + 1024),
                           (int16_t)ehr_sine((unsigned)twist)};
@@ -393,6 +399,14 @@ int ehr_rig_face(const ehr_contact_table *table, const ehr_rig *rig, const ehr_t
         axes spine = euler(base, rot + 3*6);
         vec neck = add(pelvis, rotate(spine, rig->bind[11]));
         axes gaze = angle(euler(spine, rot + 3*7), 1, -430);
+        look_at(table, actor, gaze, sub(opponent->bone[2].origin, neck));
+        return 1;
+    }
+    if (actor->transformed) {
+        axes spine = aim(euler(base, rot + 3*6), sub(targets->point[3], root), NULL);
+        vec neck = add(pelvis, rotate(spine, (vec){rig->bind[11].x, 0, 0}));
+        axes gaze = angle(euler(swivel(spine, *cache), rot + 3*7), 1, -910);
+        actor->twist = 0;
         look_at(table, actor, gaze, sub(opponent->bone[2].origin, neck));
         return 1;
     }
@@ -511,11 +525,14 @@ int ehr_rig_track(const ehr_rig *rig, const ehr_targets *targets, const ehr_acto
     vec neck = add(pelvis, rotate(torso, (vec){b[11].x, 0, 0}));
     if (actor->twist) *cache = twist;
     axes head_base = locked ? (actor->twist ? torso : swivel(spine, *cache)) : spine;
-    axes head = look(euler(head_base, rot + 3*7), actor);
+    axes head = euler(head_base, rot + 3*7);
+    if (locked && actor->transformed) head = angle(head, 1, -910);
+    head = actor->transformed ? angle(angle(head, 2, actor->look_z), 1, actor->look_y)
+                              : look(head, actor);
     vec pivot = add(neck, rotate(head, b[28]));
     bone[46] = (joint){head_axes(head), neck};
     head = look(actor->aim == EHR_AUTHORED ? euler(head, rot + 3*14) : head, actor);
-    bone[47] = (joint){head_axes(head), pivot};
+    bone[47] = actor->transformed ? bone[46] : (joint){head_axes(head), pivot};
     bone[66] = (joint){euler(torso, rot + 3*15), neck};
     bone[65] = (joint){angle(euler(torso, rot + 3*16), 2, 2048), pelvis};
     bone[3] = seam(bone[2], bone[65], 0, 0);

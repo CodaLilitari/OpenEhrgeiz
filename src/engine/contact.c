@@ -4,8 +4,7 @@
 #include "numeric.h"
 #include <limits.h>
 
-static int read_body(ehr_bytes data, int animal, ehr_contact_rule *rule, unsigned *count) {
-    const uint8_t *p = data.data + ((animal ? 0xd7f3c : 0xd838c) - EHR_EZ_DATA_OFFSET);
+static int read_body(const uint8_t *p, int animal, ehr_contact_rule *rule, unsigned *count) {
     *count = animal ? EHR_MAX_CONTACTS : EHR_CONTACTS;
     for (unsigned i = 0; i < *count; ++i, p += 12) {
         ehr_contact_rule *r = rule+i;
@@ -15,43 +14,64 @@ static int read_body(ehr_bytes data, int animal, ehr_contact_rule *rule, unsigne
         int max = animal ? 24 : 17;
         if (r->first < 1 || r->first > max || r->second > max ||
             r->radius <= 0 || r->radius > 1024) return 0;
-        if (i == EHR_HEAD || (animal && (i == EHR_LEFT_HAND || i == EHR_RIGHT_HAND))) {
-            if (r->first != (i == EHR_HEAD ? 11 : i == EHR_LEFT_HAND ? 14 : 17) ||
-                r->second != -1) return 0;
+        if (i == EHR_HEAD || r->second == -1) {
+            if (r->second != -1 || (i == EHR_HEAD ? r->first != 11 :
+                (r->first != 14 && r->first != 17))) return 0;
             r->offset = (ehr_vec){ehr_s16(ehr_u16(p)), ehr_s16(ehr_u16(p+2)),
                                   ehr_s16(ehr_u16(p+4))};
         } else {
             if (r->second < 0) return 0;
             for (unsigned k = 0; k < 2; ++k) {
                 r->weight[k] = ehr_s32(ehr_u32(p + k*4));
-                if (r->weight[k] < -8192 || r->weight[k] > 8192) return 0;
+                if (r->weight[k] < -8192 || r->weight[k] > 9216) return 0;
             }
         }
     }
     return 1;
 }
 
-int ehr_contact_read(ehr_bytes data, const ehr_rig *one, const ehr_rig *two, ehr_contact_table *table) {
-    if (!table || !data.data || data.length < EHR_MATCH_DATA_BYTES || !one || !two ||
-        !read_body(data,one->quadruped,table->rule[0],&table->count[0]) ||
-        !read_body(data,two->quadruped,table->rule[1],&table->count[1])) return 0;
+/* Each fighter selects a family of four pairs of tables. All offsets
+ * below refer to the US EZ00.EXE. Validate both pointers before following
+ * either one, including the extra end points used by Django. */
+int ehr_contact_equip(ehr_bytes data, unsigned side, unsigned fighter, unsigned mode,
+                      ehr_contact_table *table) {
+    if (!data.data || data.length < EHR_MATCH_DATA_BYTES || !table || side > 1 ||
+        fighter > 17 || mode > 3) return 0;
+    unsigned family = ehr_u32(data.data + (0xd84a0 - EHR_EZ_DATA_OFFSET) + 4*fighter);
+    if (family >= 8) return 0;
+    size_t at = family*16 + 4*mode;
+    unsigned shape = ehr_u32(data.data + (0xd84ec - EHR_EZ_DATA_OFFSET) + at) - 0x8000f800u;
+    unsigned ids = ehr_u32(data.data + (0xd3d10 - EHR_EZ_DATA_OFFSET) + at) - 0x8000f800u;
+    unsigned count = fighter == 12 ? EHR_MAX_CONTACTS : EHR_CONTACTS;
+    if (shape < 0xd78c4 || shape > 0xd84a0 - 12*count || ids < 0xd3a84 ||
+        ids > 0xd3d10 - 4*count) return 0;
+    if (!read_body(data.data + (shape - EHR_EZ_DATA_OFFSET),fighter == 12,
+                   table->rule[side],&table->count[side])) return 0;
+    const uint8_t *joints = data.data + (ids - EHR_EZ_DATA_OFFSET);
     /* A strike selects joints, including every sphere on each selected
      * joint. The first endpoint in a contact rule need not be its joint. */
-    for (unsigned side = 0; side < 2; ++side) {
-        int animal = (side ? two : one)->quadruped;
-        const uint8_t *joints = data.data + ((animal ? 0xd3c64 : 0xd3a84) - EHR_EZ_DATA_OFFSET);
-        for (unsigned g = 0; g < EHR_GROUPS; ++g) {
-            uint32_t set = ehr_u32(data.data + (0xd3d90 - EHR_EZ_DATA_OFFSET) + g*4);
-            uint32_t mask = 0;
-            for (unsigned i = 0; i < table->count[side]; ++i) {
-                if (!(set & (1u<<i))) continue;
-                unsigned joint = ehr_u32(joints + i*4);
-                for (unsigned k = 0; k < table->count[side]; ++k)
-                    if (ehr_u32(joints+k*4) == joint) mask |= 1u<<k;
-            }
-            table->strikes[side][g] = mask;
-        }
+    for (unsigned i = 0; i < table->count[side]; ++i) {
+        unsigned id = ehr_u32(joints + i*4);
+        if (id > 31) return 0;
+        table->joint[side][i] = (unsigned char)id;
     }
+    for (unsigned g = 0; g < EHR_GROUPS; ++g) {
+        uint32_t set = ehr_u32(data.data + (0xd3d90 - EHR_EZ_DATA_OFFSET) + g*4);
+        uint32_t mask = 0;
+        for (unsigned i = 0; i < table->count[side]; ++i) {
+            if (!(set & (1u<<i))) continue;
+            unsigned joint = table->joint[side][i];
+            for (unsigned k = 0; k < table->count[side]; ++k)
+                if (table->joint[side][k] == joint) mask |= 1u<<k;
+        }
+        table->strikes[side][g] = mask;
+    }
+    return 1;
+}
+
+int ehr_contact_read(ehr_bytes data, const ehr_rig *one, const ehr_rig *two, ehr_contact_table *table) {
+    if (!one || !two || !ehr_contact_equip(data,0,one->quadruped ? 12 : 0,0,table) ||
+        !ehr_contact_equip(data,1,two->quadruped ? 12 : 0,0,table)) return 0;
     const uint8_t *p = data.data + (0xdde54 - EHR_EZ_DATA_OFFSET);
     for (unsigned i = 0; i <= 1024; ++i) {
         unsigned x = ehr_u16(p + 2*i);
@@ -141,18 +161,25 @@ static int crosses(ehr_ball from, ehr_ball to, ehr_ball target) {
 }
 
 int ehr_strike(const ehr_contact_table *table, const ehr_collision *before,
-               const ehr_collision *now, unsigned side, unsigned group) {
+               const ehr_collision *now, unsigned side, unsigned group, uint32_t ignore) {
     if (!table || !before || !now || side > 1 || group >= EHR_GROUPS ||
         table->count[0] > EHR_MAX_CONTACTS || table->count[1] > EHR_MAX_CONTACTS) return 0;
     unsigned mask = table->strikes[side][group];
+    int hit = 0;
     for (unsigned i = 0; i < table->count[side]; ++i) {
         if (!(mask & (1u<<i))) continue;
         ehr_ball a = before->body[side][i], b = now->body[side][i];
         if (!a.radius) a = b;
-        for (unsigned j = 0; j < table->count[1-side]; ++j)
-            if (crosses(a,b,now->body[1-side][j])) return 1;
+        /* US EZ00 0x800546a0. The landing solver uses the highest set
+         * joint bit, which can belong to a later sphere of the sweep. */
+        for (unsigned j = 0; j < table->count[1-side]; ++j) {
+            unsigned joint = table->joint[1-side][j];
+            if (joint > 31 || (ignore & (1u << joint))) continue;
+            int id = (int)joint + 1;
+            if (id > hit && crosses(a,b,now->body[1-side][j])) hit = id;
+        }
     }
-    return 0;
+    return hit;
 }
 
 int ehr_collide(const ehr_contact_table *table, const ehr_skeleton *one,

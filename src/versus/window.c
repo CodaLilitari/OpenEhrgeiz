@@ -24,7 +24,13 @@ int match_window(match *g) {
     controls c={0};
     sound s={0};
     int ok=0;
-    if (!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMEPAD) || !video_init(&v,op)) goto done;
+    if (!SDL_Init(SDL_INIT_VIDEO|(op->input ? 0 : SDL_INIT_GAMEPAD)) || !video_init(&v,op)) goto done;
+    /* The hidden replay already reached its final tick. Never sample the
+     * user's controls or send rumble during a scripted capture. */
+    if (op->input) {
+        ok=video_present(&v,g,op->shot);
+        goto report;
+    }
     c.focused=!!(SDL_GetWindowFlags(v.window)&SDL_WINDOW_INPUT_FOCUS);
     if (!op->frames) sound_begin(&s);
     control_scan(&c,g);
@@ -58,8 +64,9 @@ int match_window(match *g) {
         if (!video_present(&v,g,last ? op->shot : NULL)) goto done;
         if (last) break;
     }
-    ok=(!op->frames || frame==op->frames) &&
-       (!op->report || match_report(g,op->report,v.gl ? "opengl" : "software"));
+    ok=!op->frames || frame==op->frames;
+report:
+    if (ok && op->report) ok=match_report(g,op->report,v.gl ? "opengl" : "software");
 done:
     if (!ok) fprintf(stderr,"Cannot run the native match. %s\n",SDL_GetError());
     control_end(&c);

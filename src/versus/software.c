@@ -73,7 +73,7 @@ static void triangle(ehr_target dst, unsigned layer, const match_sheet *s, int f
             float gy = (a.color.y*p+b.color.y*q+c.color.y*h)*z;
             float gz = (a.color.z*p+b.color.z*q+c.color.z*h)*z;
             float red = (ink>>16 & 255)*gx, green = (ink>>8 & 255)*gy, blue = (ink & 255)*gz;
-            if (layer == MAT_LIGHT) {
+            if (layer == MAT_LIGHT || layer == MAT_SPARK) {
                 uint32_t old = dst.color[off];
                 red += old>>16 & 255;
                 green += old>>8 & 255;
