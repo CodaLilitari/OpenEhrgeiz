@@ -1,4 +1,4 @@
-OpenEhrgeiz   /   PlayStation + System 12   /   Linux x64   /   v0.6.0
+OpenEhrgeiz   /   PlayStation + System 12   /   Linux x64   /   v0.7.0
 
 Extract the entire archive to a writable folder. Open OpenEhrgeiz in your
 file manager or run ./OpenEhrgeiz. Use glibc 2.35 or newer.
@@ -20,11 +20,12 @@ Switch editions on the main screen. Each keeps its own files. Both
 PlayStation choices share your memory cards, Quest and minigames.
 
 For a native match, choose PlayStation or Enhanced and Native Versus.
-Use the same US image. No translation or memory card is needed. Play a
-friend or the CPU in The Ring with any of the 17 fighters and 44 outfits.
-Move to a player row, use left/right for the fighter, then Enter or the
-south button for the outfit. Select Start match. F1 shows the controls.
-Use Play (recompiled) for all moves, stages, Quest and online play.
+Use the same US image. No translation or memory card is needed.
+Play a friend or the CPU with 17 fighters, 44 outfits and 11 arenas.
+On a player row, use left/right for the fighter and Enter or the south
+button for the outfit. Move down to Arena and use left/right to preview
+the stage. Choose Start match. F1 shows the controls.
+Use Play (recompiled) for all moves, original audio, Quest and online play.
 
 To see Koji without building the game, choose PlayStation or Enhanced
 and click Native fighter. It reuses a selected or installed US image.
@@ -72,7 +73,8 @@ Add the printed entry only to a trusted client. It can receive game frames.
 No MCP service or client registration is enabled by default.
 
 Guide and source
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.6.0/docs/linux-launcher.md
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.6.0/docs/native-fighter.md
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/main/docs/native-versus.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.7.0/docs/linux-launcher.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.7.0/docs/native-fighter.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.7.0/docs/native-versus.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.7.0/docs/arenas.md
 Credits and licenses are under app/notices.
