@@ -15,6 +15,8 @@ Choose **PlayStation** in the launcher for the classic look. On the right, **Enh
 
 On the **Airship**, compare the pattern on Lee’s coat and the shape of Inoba’s shoulders. In **The Ring**, look at Koji’s bent knee and Cloud’s hair. Koji is a console exclusive, so Enhanced refines his original model. [Compare Zack and Cloud](#enhanced) · [Capture settings and timing](docs/screenshots/README.md#classic-vs-enhanced)
 
+**Drag to compare.** Open [compare.html](docs/screenshots/compare.html) from the source folder, or use GitHub’s **Download raw file** button, open the saved file and choose **Load screenshots from GitHub**. Slide across all three matchups, zoom to 1:1 or isolate the two fighter upgrades on Koji and Zack.
+
 ## Recomp tracker
 
 [Project manifest](.recomp.json) for [recomp.board](https://recomp.fyi/) · [Native port roadmap](docs/roadmap.md) · [Functions replaced in the full game](data/engine-boundary.tsv)

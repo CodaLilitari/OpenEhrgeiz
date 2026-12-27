@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https://raw.githubusercontent.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Classic vs Enhanced · OpenEhrgeiz</title>
+<style>
+  * { box-sizing: border-box }
+  :root {
+    color-scheme: dark;
+    --ice: #51f2d1; --gold: #ffba5d; --edge: #34424f; --dim: #b1bfce;
+    background: #080c13; color: #f8f8f4; font: 16px/1.45 system-ui, sans-serif;
+  }
+  body {
+    margin: 0; min-height: 100vh; padding: clamp(14px, 2.8vw, 42px);
+    background: radial-gradient(ellipse at 0 0, #112b32, transparent 53%),
+                linear-gradient(135deg, #0c1320, transparent 70%);
+  }
+  main { max-width: 1620px; margin: auto }
+  header, .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  header { padding-bottom: 14px; margin-bottom: 24px; border-bottom: 1px solid var(--edge) }
+  strong { font: 1000 italic clamp(18px,2.1vw,29px)/1.1 system-ui; letter-spacing: -.05em }
+  strong span { color: var(--ice) }
+  small, .tag { font: bold 12px/1.5 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .09em }
+  small { color: var(--dim) }
+  .tag { color: var(--gold) }
+  h1 { margin: 4px 0 20px; line-height: 1.03; font-size: clamp(28px,3.4vw,52px); letter-spacing: -.05em }
+  h1 i { color: var(--gold); font-size: .7em }
+  p { color: var(--dim); margin: 0; font-size: .95rem }
+  button {
+    color: inherit; background: #121c29; border: 1px solid var(--edge); border-radius: 5px;
+    padding: 10px; cursor: pointer; font: 650 14px/1.25 system-ui;
+  }
+  button:hover { border-color: currentColor }
+  button:focus-visible, #split:focus-visible { outline: 3px solid white; outline-offset: 3px }
+  button[aria-pressed=true] { color: #080e18; background: var(--ice); border-color: var(--ice) }
+  .layout { display: grid; grid-template-columns: clamp(232px,23vw,310px) minmax(0,1fr); gap: clamp(18px,3vw,44px) }
+  nav { display: grid; gap: 9px; margin-bottom: 20px }
+  nav button { display: grid; grid-template-columns: 30% 1fr; gap: 12px; align-items: center; text-align: left; padding: 6px }
+  nav img { width: 100%; aspect-ratio: 4/3; display: block; border-radius: 2px }
+  nav small { display: block; margin-bottom: 3px; font-size: .7rem }
+  nav [aria-pressed=true] small { color: #0e4644 }
+  label { display: flex; gap: 7px; align-items: center; font-weight: 650; font-size: .9rem; cursor: pointer; padding: 8px 0 }
+  input[type=checkbox] { accent-color: var(--ice); width: 19px; height: 19px; margin: 0 }
+  aside p { padding-top: 14px; border-top: 1px solid var(--edge); margin-top: 10px }
+  section { width: 100%; min-width: 0; max-width: clamp(580px, calc((100svh - 242px) * 4 / 3), 1280px); justify-self: center }
+  .bar { margin-bottom: 10px }
+  .bar button { min-height: 42px; font-size: .91rem; padding: 6px 12px }
+  #left, #right { flex: 1 }
+  #left[aria-pressed=false] { color: var(--ice) }
+  #right[aria-pressed=false] { color: var(--gold) }
+  #right[aria-pressed=true] { background: var(--gold); border-color: var(--gold) }
+  #viewport { overflow: auto; overscroll-behavior-x: contain; box-shadow: 0 12px 36px #0006; outline: 1px solid #56606b }
+  #scene { --at: 50%; width: 100%; aspect-ratio: 4/3; position: relative; overflow: hidden; background: #000 }
+  #scene img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none }
+  #before { clip-path: inset(0 calc(100% - var(--at)) 0 0) }
+  #seam { position: absolute; inset: 0 auto 0 var(--at); width: 2px; transform: translateX(-50%); background: white; box-shadow: 0 0 3px #000a }
+  #seam::after {
+    content: "‹  ›"; position: absolute; bottom: 7%; left: 50%; transform: translateX(-50%);
+    width: 42px; height: 32px; display: grid; place-content: center; border: 2px solid white;
+    border-radius: 18px; background: #080d18ed; font: 700 22px/1 system-ui; white-space: pre; box-shadow: 0 2px 8px #0009;
+  }
+  #split {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+    cursor: ew-resize; opacity: 0; touch-action: pan-y pinch-zoom;
+  }
+  #scene:focus-within { outline: 3px solid var(--ice); outline-offset: -3px }
+  #scene:focus-within #seam::after { border-color: var(--ice) }
+  .actual #viewport { max-height: max(54svh, 280px); cursor: grab }
+  .actual #scene { width: 1280px; height: 960px }
+  .actual #seam::after { display: none }
+  .actual #viewport:active { cursor: grabbing }
+  #extra { margin-top: 12px; width: 100%; accent-color: var(--ice); cursor: ew-resize }
+  #caption { margin: 14px 0 5px; color: #fff; font-weight: 550; line-height: 1.35 }
+  #frames { display: block; letter-spacing: .03em; font-size: .78rem }
+  #load { padding: 18px; background: #172334; border: 1px solid var(--gold); margin: 14px 0 }
+  #load button { margin-top: 10px }
+  [hidden] { display: none !important }
+  @media (max-width: 820px) {
+    header { margin-bottom: 14px; padding-bottom: 10px }
+    header small, .tag { font-size: 10px; letter-spacing: .03em }
+    h1 { margin: 0 0 14px }
+    .layout { display: block }
+    section { max-width: none }
+    nav { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px }
+    nav button { display: block; padding: 8px 2px; text-align: center; font-size: clamp(.71rem,3vw,.91rem) }
+    nav img, nav small { display: none }
+    nav button { min-height: 44px }
+    aside p { display: none }
+    .hint { font-size: .85rem; margin-top: 10px }
+    label { padding: 0 0 9px }
+    .bar { gap: 5px; margin-bottom: 7px }
+    .bar button { font-size: .8rem; padding: 5px 7px }
+    #seam::after { height: 25px; width: 34px; font-size: 18px }
+  }
+</style>
+<main>
+  <header>
+    <strong><span>OPEN</span>EHRGEIZ</strong>
+    <small>US disc &nbsp; / &nbsp; v0.6.0</small>
+  </header>
+  <noscript>This comparison needs JavaScript. The README also shows the screenshots side by side.</noscript>
+  <div id="load" role="alert" hidden>
+    <p id="message">The captures are missing. Open this file inside the source folder to use it offline, or load the PNGs from the OpenEhrgeiz repository.</p>
+    <button id="fetch">Load screenshots from GitHub</button>
+  </div>
+  <div class="layout">
+    <aside>
+      <div class="tag">Visual comparison</div>
+      <h1>Classic <i>vs</i> Enhanced</h1>
+      <nav aria-label="Match">
+        <button aria-pressed="true"><img alt=""><span><small>Airship</small>Lee vs Inoba</span></button>
+        <button aria-pressed="false"><img alt=""><span><small>The Ring</small>Koji vs Cloud</span></button>
+        <button aria-pressed="false"><img alt=""><span><small>The Ring</small>Zack vs Cloud</span></button>
+      </nav>
+      <label hidden><input id="detail" type="checkbox"> Isolate lighting and smoothing</label>
+      <p id="settings"></p>
+      <p>Drag the divider or use the arrow keys. Pick either side for an unobstructed view. Use 1:1 to inspect the original pixels.</p>
+    </aside>
+    <section aria-label="Screenshot comparison">
+      <div class="bar">
+        <button id="left">Classic</button><button id="middle">Split</button><button id="right">Enhanced</button>
+        <button id="zoom" aria-pressed="false" aria-label="Actual size">1:1</button>
+      </div>
+      <div id="viewport">
+        <div id="scene">
+          <img id="after" alt=""><img id="before" alt="">
+          <div id="seam" aria-hidden="true"></div>
+          <input type="range" id="split" min="0" max="100" value="50" aria-label="Move divider">
+        </div>
+      </div>
+      <input type="range" id="extra" min="0" max="100" value="50" aria-label="Move divider at actual size" hidden>
+      <div aria-live="polite">
+        <p id="caption"></p><small id="frames"></small>
+      </div>
+      <p class="hint" id="pan" hidden>Pan to inspect a detail. Move the slider below the image to compare.</p>
+    </section>
+  </div>
+</main>
+<script>
+  "use strict";
+  const embedded = {};
+  const pairs = [
+    { a: "classic-airship", b: "enhanced-airship", time: "1,770 / 1,791",
+      note: "Airship · Look at Lee’s coat and Inoba’s shoulder. The arcade models shift their stance slightly." },
+    { a: "classic-koji", b: "fighter-koji-after", extra: "fighter-koji-before", time: "1,569 / 1,569",
+      note: "The Ring · Compare Koji’s bent knee and Cloud’s hair. Only Cloud has an arcade model.",
+      detail: "The Ring · Look at the bend of Koji’s elbow and the contour of his knee." },
+    { a: "classic-zack", b: "fighter-zack-after", extra: "fighter-zack-before", time: "1,489 / 1,500",
+      note: "The Ring · Watch the highlights on Zack’s shoulder and the studs on Cloud’s gloves.",
+      detail: "The Ring · Compare the shading along Zack’s shoulder plate, straps and belt." }
+  ];
+  const $ = id => document.getElementById(id);
+  const choices = Array.from(document.querySelectorAll("nav button"));
+  let base = "", index = 0, generation = 0;
+  const src = name => embedded[name] || base + name + ".png";
+  const pressed = (element, on) => element.setAttribute("aria-pressed", String(on));
+
+  function divide(value) {
+    const n = Math.min(100, Math.max(0, Math.round(value)));
+    $("split").value = $("extra").value = n;
+    $("scene").style.setProperty("--at", n + "%");
+    $("seam").hidden = n === 0 || n === 100;
+    pressed($("left"), n === 100);
+    pressed($("right"), n === 0);
+    pressed($("middle"), n > 0 && n < 100);
+    const reading = n + "% " + $("left").textContent + ", " + (100 - n) + "% " + $("right").textContent;
+    for (const el of [$("split"), $("extra")]) el.setAttribute("aria-valuetext", reading);
+  }
+  function zoom(on) {
+    document.querySelector("section").classList.toggle("actual", on);
+    pressed($("zoom"), on);
+    $("extra").hidden = !on;
+    $("pan").hidden = !on;
+    $("split").hidden = on;
+    $("zoom").textContent = on ? "Fit" : "1:1";
+    $("zoom").setAttribute("aria-label", on ? "Fit to window" : "Actual size");
+    $("viewport").scrollLeft = (1280 - $("viewport").clientWidth) / 2;
+    $("viewport").scrollTop = (960 - $("viewport").clientHeight) / 2;
+  }
+  async function show(i) {
+    const item = pairs[i], request = ++generation;
+    if (index !== i) {
+      zoom(false);
+      if (!item.extra) $("detail").checked = false;
+    }
+    index = i;
+    choices.forEach((el, k) => {
+      pressed(el, i === k);
+      el.querySelector("img").src = src(pairs[k].b);
+    });
+    $("detail").parentElement.hidden = !item.extra;
+    const isolated = item.extra && $("detail").checked;
+    const fight = choices[i].querySelector("span").lastChild.textContent;
+    $("left").textContent = isolated ? "Both off" : "Classic";
+    $("right").textContent = isolated ? "Both on" : "Enhanced";
+    $("settings").textContent = isolated
+      ? "Both sides use Enhanced. Only Fighter detail and Smooth fighters change. HD textures and Restored geometry stay on."
+      : "Classic uses the PlayStation edition. Enhanced adds the World arcade archive and all four visual upgrades.";
+    $("caption").textContent = isolated ? item.detail : item.note;
+    $("frames").textContent = "1280 × 960  ·  " + (isolated ? "Enhanced · Fighter detail + Smooth fighters" : "Frames " + item.time);
+    $("scene").style.visibility = "hidden";
+    $("load").hidden = true;
+    $("before").alt = fight + " · " + $("left").textContent;
+    $("after").alt = fight + " · " + $("right").textContent;
+    $("before").src = src(isolated ? item.extra : item.a);
+    $("after").src = src(item.b);
+    divide($("split").value);
+    try {
+      await Promise.all([$("before").decode(), $("after").decode()]);
+      if (request === generation) $("scene").style.visibility = "visible";
+    } catch {
+      if (request !== generation) return;
+      $("load").hidden = false;
+      if (base) $("message").textContent = "Could not load the pair from GitHub. Check your connection or use the copy in the source download.";
+    }
+  }
+  choices.forEach((el, i) => el.onclick = () => show(i));
+  $("detail").onchange = () => show(index);
+  $("fetch").onclick = () => {
+    base = "https://raw.githubusercontent.com/CodaLilitari/OpenEhrgeiz/7a96364d5e866d47ef89ad49236023bda00f5693/docs/screenshots/";
+    show(index);
+  };
+  $("left").onclick = () => divide(100);
+  $("middle").onclick = () => divide(50);
+  $("right").onclick = () => divide(0);
+  $("zoom").onclick = () => zoom($("extra").hidden);
+  for (const id of ["split", "extra"]) $(id).oninput = e => divide(e.target.value);
+  const view = $("viewport");
+  let anchor;
+  view.onpointerdown = e => {
+    if ($("extra").hidden || e.pointerType !== "mouse" || e.button !== 0) return;
+    view.setPointerCapture(e.pointerId);
+    anchor = [view.scrollLeft + e.clientX, view.scrollTop + e.clientY];
+  };
+  view.onpointermove = e => {
+    if (!anchor || !view.hasPointerCapture(e.pointerId)) return;
+    view.scrollLeft = anchor[0] - e.clientX;
+    view.scrollTop = anchor[1] - e.clientY;
+  };
+  view.onlostpointercapture = () => { anchor = null; };
+  show(0);
+</script>
+</html>

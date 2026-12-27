@@ -115,6 +115,10 @@ The [standalone viewer](../native-fighter.md) drew these frames from a locally s
 
 ## Classic vs Enhanced
 
+**Try the [interactive comparison](compare.html).** Open `docs/screenshots/compare.html` in a browser from the source folder. It reads the PNGs beside it and works offline. If you download just the HTML file with GitHub’s **Download raw file** button, choose **Load screenshots from GitHub** to fetch the same [version of the captures](https://github.com/CodaLilitari/OpenEhrgeiz/tree/7a96364d5e866d47ef89ad49236023bda00f5693/docs/screenshots).
+
+Drag the divider, or focus it and use the arrow keys. The side buttons show an entire frame and **Split** resets the divider. At **1:1**, pan the image and use the slider below. For Koji and Zack, **Isolate lighting and smoothing** switches the left side to Enhanced with only **Fighter detail** and **Smooth fighters** off. This uses the [fighter comparisons](#fighter-comparisons) below.
+
 The [README comparisons](../../README.md#classic-vs-enhanced) use the [v0.6.0 Windows player](../releases/v0.6.0.sha256) offline. Both sides use the same US disc, Direct3D 12, 2× internal resolution and 4:3 display. The player captured the full 736 × 960 framebuffer. FFmpeg converted each capture to 1280 × 960 with the same bilinear scaling.
 
 | Match | Classic · PlayStation | Enhanced | What changes |
