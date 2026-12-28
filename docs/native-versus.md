@@ -207,7 +207,7 @@ Two more cases isolate the turns at the ropes. Use the same command above with t
 | `--case run --mcp-at 1617` | 196 | 704 | 198 | 512 |
 | `--case guard --mcp-at 2289` | 868 | 768 | 131 | 133 |
 
-For direct testing without Python, run `--versus --disc US.bin --agent` in a scratch directory. Read one JSON state on startup. Each subsequent line can be `STATE`, `STEP ticks mask1 mask2`, `POSE`, `SHOT` or `STOP`. Use the decimal masks above. `SHOT` requires a fresh `agent.ppm`. The [test](../tests/test_native_fighter.py) compares the scripted match, [stdio controls](../src/versus/agent.c) and MCP session on the same input.
+For direct testing without Python, run `--versus --disc US.bin --agent` in a scratch directory. Read one JSON state on startup. Each subsequent line can be `STATE`, `STEP ticks mask1 mask2`, `POSE`, `COMBAT`, `SHOT` or `STOP`. Use the decimal masks above. `SHOT` requires a fresh `agent.ppm`. The [test](../tests/test_native_fighter.py) compares the scripted match, [stdio controls](../src/versus/agent.c) and MCP session on the same input.
 
 ## Compare against the US player
 
@@ -217,7 +217,7 @@ For a fast regression check, use the original US BIN, Python and a C11 compiler.
 python3 -B tools/check_versus.py --disc US.bin --native-only --suite defense
 ~~~
 
-This builds just the native driver and checks [saved SHA-256 values](../data/versus-us.json). Each checksum includes the exact inputs, fighters, stage, frame range and full native trace hashes. The baseline uses the [published v0.7.0 traces](releases/v0.7.0-arenas.json). The other groups have one checksum per input sequence across the roster. No poses, original executable or game files are stored in that list.
+This builds just the native driver and checks [saved SHA-256 values](../data/versus-us.json). The test passes button inputs and poses through a binary pipe one match at a time. Only the small projectile traces use temporary files during `--native-only` checks. Each checksum includes the exact inputs, fighters, stage, frame range and full native trace hashes. The baseline uses the [published v0.7.0 traces](releases/v0.7.0-arenas.json). The other groups have one checksum per input sequence across the roster. No poses, original executable or game files are stored in that list.
 
 For a fresh comparison with the US player, omit `--native-only`. A difference identifies the first tick, player and field or joint. A successful run over a complete suite prints its checksums so you can compare them with the saved list. This comparison needs psyq-recomp and an external [headless reference build](native-fighter.md) of TOP00 and EZ00. Provide the raw BIN and the directory containing both US executables. Keep observations and builds outside the checkout.
 

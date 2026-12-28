@@ -6,6 +6,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 static ehr_duel fight;
 static ehr_costume fighter[2];
@@ -62,6 +66,8 @@ static int record_shots(FILE *out) {
 }
 
 int viewer_command(int argc, char **argv) {
+    int stream = argc > 1 && !strcmp(argv[argc-1],"--pipe");
+    if (stream) --argc;
     if (argc != 4 && argc != 5) return 1;
     viewer_disc *d = viewer_open_image(argv[1]);
     if (!d) return 2;
@@ -76,7 +82,14 @@ int viewer_command(int argc, char **argv) {
     }
     if (!ehr_duel_start(&fight,&d->assets,data,&d->tables,fighter,fighter+1,
                         argc == 5 ? (unsigned)atoi(argv[4]) : EHR_DOME)) return 4;
-    FILE *in = fopen("buttons.bin","rb"), *out = fopen("native.bin","wbx");
+    /* A whole suite sends gigabytes of poses. Pipe one match at a
+     * time so checksum checks need no temporary button or pose files. */
+#ifdef _WIN32
+    if (stream && (_setmode(_fileno(stdin),_O_BINARY) < 0 ||
+                   _setmode(_fileno(stdout),_O_BINARY) < 0)) return 5;
+#endif
+    FILE *in = stream ? stdin : fopen("buttons.bin","rb");
+    FILE *out = stream ? stdout : fopen("native.bin","wbx");
     FILE *shots = NULL;
     if (!in || !out || (getenv("EHR_TRIAL_SHOTS") &&
         !(shots = fopen("native-shots.bin","wbx")))) return 5;

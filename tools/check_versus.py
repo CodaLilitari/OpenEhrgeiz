@@ -684,18 +684,19 @@ def check_shots(name: str, folder: Path, start: int, last: int, *, live: bool) -
             raise SystemExit(f"{name} changed projectile path. Repeat --case {name} against the US player.")
 
 
-def run_native(name: str, native: Path, disc: Path, folder: Path) -> None:
+def run_native(name: str, native: Path, disc: Path, folder: Path) -> bytes:
     _, _, last, p1, p2 = CASES[name]
     start, _, records = selection(name)
-    with (folder / "buttons.bin").open("xb") as out:
-        for x, y in zip(pads(p1, start, last), pads(p2, start, last)):
-            out.write(struct.pack("<HH", x, y))
+    buttons = b"".join(struct.pack("<HH", x, y)
+                       for x, y in zip(pads(p1, start, last), pads(p2, start, last)))
     run = [native, disc, *map(str, records)]
     if name in ARENAS:
         run.append(str(ARENAS[name][0] - 1))
-    subprocess.run(run, cwd=folder, env=trial_env(name), check=True, timeout=60)
-    if (folder / "native.bin").stat().st_size != 2*(last-start)*RECORD:
+    result = subprocess.run([*run, "--pipe"], cwd=folder, env=trial_env(name), check=True,
+                            input=buttons, stdout=subprocess.PIPE, timeout=60)
+    if len(result.stdout) != 2*(last-start)*RECORD:
         raise SystemExit(f"{name} incomplete native trace")
+    return result.stdout
 
 
 def fingerprints(traces: dict[str, str]) -> dict[str, str]:
@@ -721,9 +722,8 @@ def native_check(cc: str, disc: Path, root: Path, suite: str | None) -> None:
         for name in SUITES[group]:
             with tempfile.TemporaryDirectory(dir=root) as work:
                 folder = Path(work)
-                run_native(name, native, disc, folder)
+                traces[name] = hashlib.sha256(run_native(name, native, disc, folder)).hexdigest()
                 check_shots(name, folder, selection(name)[0], CASES[name][2], live=False)
-                traces[name] = trial.arcade_cache.digest(folder / "native.bin")
         actual = fingerprints(traces)
         wanted = {k: v for k, v in expected.items() if k.split("/")[0] == group}
         if actual != wanted:
@@ -733,8 +733,8 @@ def native_check(cc: str, disc: Path, root: Path, suite: str | None) -> None:
         print(f"{group}  {len(traces)} native traces matched the saved checksums", flush=True)
 
 
-def compare(name: str, folder: Path, start: int, last: int) -> tuple[int, int, str]:
-    actual = memoryview((folder / "native.bin").read_bytes())
+def compare(name: str, folder: Path, start: int, last: int, trace: bytes) -> tuple[int, int, str]:
+    actual = memoryview(trace)
     reference = memoryview((folder / "reference.bin").read_bytes())
     ticks = last - start
     if len(actual) != len(reference) or len(actual) != 2*ticks*RECORD:
@@ -832,7 +832,7 @@ def main():
             folder = root / name
             folder.mkdir()
             # Run independently, before reference.bin even exists.
-            run_native(name, native, disc, folder)
+            trace = run_native(name, native, disc, folder)
             select = []
             variant = 26
             if name in ARENAS:
@@ -855,10 +855,8 @@ def main():
             if result.returncode != trial.launch.PSX_STOP_BUDGET:
                 raise SystemExit(f"{name} observer stopped {result.returncode}, {result.stderr[-300:]!r}")
             check_shots(name, folder, start, last, live=True)
-            ticks, poses, traces[name] = compare(name, folder, start, last)
-            # Reclaim each pair of temporary pose traces before recording
-            # the next bout. A full run only needs one pair at a time.
-            (folder/"native.bin").unlink()
+            ticks, poses, traces[name] = compare(name, folder, start, last, trace)
+            del trace
             (folder/"reference.bin").unlink()
             if name in FLIGHTS:
                 (folder/"native-shots.bin").unlink()
