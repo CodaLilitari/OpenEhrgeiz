@@ -70,6 +70,7 @@ Tap **Power** while standing. In the development build, try holding it and relea
 | Yoko | Cast the yo-yo from a few steps away. A catch can pull the other fighter toward her. |
 | Lee | Watch the staff turn in his hand as he strikes. |
 | Koji or Inoba | Face a human opponent and try the power throw. |
+| Godhand | In the development build, hold a direction and tap Power to plant up to three mines. Tap Guard to set off the one closest to exploding. Stand clear of the chain reaction. With three mines down, another directional Power charges a shot. |
 | Tifa, Han, Doza, Godhand, Sasuke, Yuffie, Vincent or Django | Try Power at the opening distance. Watch the projectile travel, the impact and the landing. Some fighters use a different attack up close. |
 | Clair | Close in and watch the impact carry the opponent into the ropes. |
 
@@ -180,6 +181,7 @@ The development build adds `combat`. Use the adapter and player from the same ch
 - Run `python3 -B tools/check_versus.py --case max-1 --mcp-at 1661` and send the printed calls. Call `combat` with `{}`. P2 Han has three reserved projectile slots with `launched` false. Send `step` with `{"frames":1,"p2":["circle"]}` and call `combat` again. All three launched missiles have position `[695,1114,-41]`. Count slots, even when positions coincide. The list omits expired effects. `velocity` and `step` are raw motion fields. Guidance, collisions and tethers can change the next position.
 - Try `--case drivestep-8 --mcp-at 1628`. The P2 yo-yo tip is at `[675,204,-3931]`. Step once. The tip reaches the wall at `[654,229,-4028]` and `returning` becomes true. The next tick puts it at `[715,458,-4028]`.
 - Run `--case slipm1-3 --mcp-at 1513` and call `combat`. Lee has two ticks left to change his running Heavy (`opening_time` is 2 and `opening_run` is true). `opening_key` is 48, the High and Low button mask. Step one tick holding just those two buttons. Lee switches to standing Heavy and `damage` drops from 30 to 20. This is the move's damage before guarding, counters or combo scaling.
+- In `--case forwardpower-2 --mcp-at 1650`, inspect Godhand’s mine with `combat`. Step one frame with P2 holding `r2`. The mine stops counting as launched. On the next step both fighters fall from 184 to 174 HP.
 - In `--case shortair-8 --mcp-at 1588`, P2 Yoko has three reserved charges. Step once and call `combat` to see them separate. Two are still bouncing at tick 1907 and disappear at 1908. `launched` means the projectile is active on this tick. Godhand’s grenade can occupy a slot for one more tick while waiting to detonate.
 - Use `--case drivelow-16 --mcp-at 1598` and call `combat`. Yuffie has three launched stars at `[306,1185,-143]` with `aim` set to `low`. Step 12 ticks holding P1 Power. The three heights are now 204, 352 and 453. `aim` describes the release (`level`, `high` or `low`). The actual trajectory can change in flight.
 - In `--case driveguard-3 --mcp-at 1586`, Lee still has `weapon` set with `weapon_mode` zero. His `cast_pending` is 0x5745. Step six ticks holding P1 Guard and Power. His staff is still visible and its contact mode is now 1.
@@ -294,15 +296,16 @@ The [92 values per fighter](../tools/versus_trial.h) include motion, facing, pos
 
 ### Projectile paths
 
-The test also compares every active projectile position in [119 single-caster recordings](../data/versus-shots-us.json) across 12 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). Thrown explosives use `0xad8` while airborne. Yoko's charges keep moving there after arming, with contact one tick behind. Yoko’s cord uses its moving tip at `0xad8` through extension, catch and return. The renderer, match report and MCP read the same point. The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
+The test also compares every active projectile position in [124 single-caster recordings](../data/versus-shots-us.json) across 12 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). Thrown explosives use `0xad8` while airborne. Yoko's charges keep moving there after arming, with contact one tick behind. Yoko’s cord uses its moving tip at `0xad8` through extension, catch and return. The renderer, match report and MCP read the same point. Planted mines have a separate list at `0x801ea240`. Each live entry indexes a world object at `0x801e631c` with a stride of 100 bytes. The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
 
-These 77,663 ticks contain 11,321 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters, impact art and planted mines. The fighter and joint checks still run on all of these attacks.
+These 80,488 ticks contain 12,916 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters and impact art. The fighter and joint checks still run on all of these attacks.
 
 | Replay | What to check |
 | --- | --- |
 | `ptap-16` | Yuffie’s second star falls along its arc and embeds at the ropes at US tick 1635. It stays there through tick 1731. |
 | `max-6` | Sasuke’s second charged blade clears the ropes. The remaining timer drops to 20 and the blade can come back toward the ring. |
 | `driveheavy-2` | Godhand launches the low shot. Holding both buttons steers it upward. Compare the flight with `drivelow-2` from tick 1592 (US `EZ00.EXE` at `0x800727a4`). |
+| `forwardpower-2` | Godhand plants a mine at tick 1579. It rises 30 units on the next tick, disappears at 1898 and hits both fighters at 1899. See US `EZ00.EXE` at `0x8008c3b8` for manual detonation, `0x8008c6d8` for the chain timer and `0x8008c9b8` for the position used to launch each fighter. |
 | `ptap-2` | Godhand’s shot skims a wall and disappears on its third hard contact. |
 | `doublepower-11` | Tifa’s second shot stops steering and continues along the wall. |
 | `airpower-11` | Tifa’s fireball hits the floor at tick 1625, rises and reflects from the wall at tick 1646 (US `EZ00.EXE` at `0x80071b50`). |

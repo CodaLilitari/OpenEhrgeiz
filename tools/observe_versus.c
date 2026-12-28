@@ -77,6 +77,17 @@ static void record_shots(void) {
         for (unsigned k = 0; k < 3; ++k) f.position[f.count][k] = word(at+point+4*k);
         ++f.count;
     }
+    /* US EZ00 0x8008cb70, 0x8008d184. The first ten mine records
+     * reference separate world objects, outside the emitter list. */
+    for (unsigned i = 0; i < 10; ++i) {
+        unsigned mine = 0x1ea240 + i*0x24;
+        if (half(mine) != 1) continue;
+        unsigned index = psx_ram[mine+2];
+        if (index >= 128 || f.count >= TRIAL_SHOTS) exit(38);
+        unsigned object = 0x1e631c + index*100;
+        for (unsigned k = 0; k < 3; ++k) f.position[f.count][k] = word(object+8+4*k);
+        ++f.count;
+    }
     if (fwrite(&f,sizeof f,1,shots) != 1) exit(37);
 }
 

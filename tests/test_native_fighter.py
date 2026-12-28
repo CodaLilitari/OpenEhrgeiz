@@ -488,6 +488,34 @@ class NativeFighter(unittest.TestCase):
                           (data(3)["players"][0], data(5)["players"][0])],
                          [(True, 0, 0x5745), (True, 1, 0)])
 
+        # US EZ00 0x8008c3b8. At tick 1785 all three of Godhand's
+        # mines are live. Guard selects one, then the others chain.
+        calls = check_versus.mcp_replay("forwardpower-2", 1566)
+        repeat = [{"frames": 69}, {"frames": 6, "p2": ["left", "circle"]}]
+        sequence = repeat*2 + [{"frames": 69}]
+        lead = [(r["name"], r["arguments"]) for r in calls] + [("step", {"sequence": sequence})]
+        replies = client(root, cli, image, lead +
+                         [("combat", {}), ("step", {"frames": 1, "p2": ["r2"]}),
+                          ("combat", {}), ("step", {"frames": 1, "p2": ["r2"]}),
+                          ("combat", {}), ("step", {"frames": 7}), ("combat", {}),
+                          ("step", {"frames": 1}), ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        samples = [data(i)["players"] for i in (4, 6, 8, 10, 12)]
+        mines = [[s["position"] for s in p["projectiles"] if s["mode"] == "mine" and s["launched"]]
+                 for _, p in samples]
+        self.assertEqual(mines[0], [[412, 30, 317], [414, 30, 316], [416, 30, 315]])
+        self.assertEqual(mines[1:], [mines[0][1:]]*3 + [[]])
+        self.assertEqual([[p["hp"] for p in pair] for pair in samples], [[184]*2]*2 + [[174]*2]*3)
+
+        # With the same three mines live, moving Power starts the
+        # normal charge instead of trying to plant a fourth.
+        replies = client(root, cli, image, lead +
+                         [("step", {"frames": 1, "p2": ["left", "circle"]}),
+                          ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        player = data(5)["players"][1]
+        self.assertEqual((player["action"], player["meter"], len(player["projectiles"])), (0x5518, 103, 3))
+
         # Keep Yoko's charges through their last live tick. One explodes
         # early, while the two others are still bouncing after tick 1684.
         calls = check_versus.mcp_replay("shortair-8", 1588)

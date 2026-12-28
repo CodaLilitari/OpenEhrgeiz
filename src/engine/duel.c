@@ -1107,6 +1107,15 @@ static int floor_link(ehr_duel *d, unsigned i, int dir) {
     return 1;
 }
 
+static unsigned planted(const ehr_duel *d, unsigned i) {
+    unsigned count = 0;
+    for (unsigned j = 0; j < EHR_SHOTS; ++j) {
+        const ehr_projectile *s = &d->shot[i][j];
+        if (s->mode == EHR_MINE && ehr_projectile_launched(s)) ++count;
+    }
+    return count;
+}
+
 static int ground_attack(ehr_duel *d, unsigned i, unsigned key, int dir, int running,
                          int low, unsigned window) {
     ehr_combatant *p = &d->player[i];
@@ -1132,7 +1141,9 @@ static int ground_attack(ehr_duel *d, unsigned i, unsigned key, int dir, int run
     if (!slot(p,act)) act = key&EHR_LOW ? EHR_KICK : EHR_PUNCH;
     if ((key&EHR_POWER) && !(key&(EHR_HIGH|EHR_LOW))) {
         if (p->meter >= p->cost && slot(p,EHR_CHARGE))
-            act = dir >= 0 && slot(p,EHR_MOVE_POWER) ? EHR_MOVE_POWER : EHR_CHARGE;
+            act = dir >= 0 && slot(p,EHR_MOVE_POWER) &&
+                  (p->costume->mesh.character != GODHAND || planted(d,i) < 3) ?
+                  EHR_MOVE_POWER : EHR_CHARGE;
         else {
             p->buffered = p->buffer_time = 0;
             return load(d,p,p->stance,EHR_STANDING);
@@ -3245,7 +3256,7 @@ static void flight_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
     if (rocket && time == 91) s->radius = 1024;
 }
 
-static void detonate(ehr_duel *d, ehr_projectile *s);
+static void detonate(ehr_duel *d, ehr_projectile *s, const ehr_vec *targets);
 
 /* US EZ00 0x80078f88, 0x8007f410. Yoko's bouncing charges arm at
  * ground contact. The hit test uses the last published ball position
@@ -3336,7 +3347,7 @@ static void bomb(ehr_duel *d, unsigned i, ehr_projectile *s) {
     const ehr_combatant *p = &d->player[i];
     ehr_combatant *q = &d->player[1-i];
     if (++s->age > s->duration) {
-        if (s->source == GODHAND) detonate(d,s);
+        if (s->source == GODHAND) detonate(d,s,NULL);
         else s->duration = 0;
         return;
     }
@@ -3413,12 +3424,12 @@ static void air_power(const ehr_duel *d, const ehr_combatant *p, ehr_projectile 
 
 /* The timed blast belongs to the arena once planted. An opponent
  * can move out of its radius, and the owner can be caught by it too. */
-static void detonate(ehr_duel *d, ehr_projectile *s) {
+static void detonate(ehr_duel *d, ehr_projectile *s, const ehr_vec *targets) {
     s->duration = 0;
     s->flash = 8;
     for (unsigned k = 0; k < 2; ++k) {
         ehr_combatant *q = &d->player[k];
-        ehr_vec delta = minus(q->pelvis,s->origin);
+        ehr_vec delta = minus(targets ? targets[k] : q->pelvis,s->origin);
         if (q->state == EHR_GRAPPLING ||
             delta.y <= -409 || (int64_t)delta.x*delta.x+(int64_t)delta.z*delta.z+
             (int64_t)delta.y*delta.y/2 >= 1536*1536) continue;
@@ -3443,11 +3454,78 @@ int ehr_projectile_launched(const ehr_projectile *s) {
     /* Several casts reserve an emitter one tick before detachment.
      * Its initial position still belongs to the release pose. */
     if (!s->duration) return 0;
+    if (s->mode == EHR_MINE) return s->age+1 < s->duration;
     if (s->mode == EHR_BOMB)
         return s->age && (s->source != GODHAND || s->age < s->duration);
     if (s->mode == EHR_AIR_SHOT) return s->age || s->source == TIFA;
     return s->age || s->mode != EHR_NORMAL_SHOT || s->source == TIFA ||
            s->source == DJANGO || sword(s->source);
+}
+
+/* US EZ00 0x8008cb5c and 0x8008cd34. The mine pool is shared.
+ * Slot order matters when one blast shortens another fuse. */
+static void plant_mine(ehr_duel *d, unsigned i) {
+    ehr_combatant *p = d->player+i;
+    ehr_vec at = emission(p);
+    /* 0x800925fc searches up to 512 units above each sample. A
+     * hand reaching over a ledge must not leave a floating mine. */
+    ehr_vec hip = p->pelvis;
+    int floor = ehr_stage_floor(&d->stage,at.x,at.z,at.y+512,INT32_MIN);
+    if (planted(d,i) >= 3 || floor == INT32_MIN ||
+        floor != ehr_stage_floor(&d->stage,hip.x,hip.z,hip.y+512,INT32_MIN)) return;
+    at.y = floor;
+    unsigned used = 0;
+    for (unsigned k = 0; k < 2; ++k) for (unsigned j = 0; j < EHR_SHOTS; ++j) {
+        ehr_projectile *s = &d->shot[k][j];
+        if (s->mode == EHR_MINE && ehr_projectile_launched(s)) used |= 1u<<s->index;
+    }
+    unsigned slot_id = 0;
+    while (used & (1u<<slot_id)) ++slot_id;
+    for (unsigned j = 0; j < EHR_SHOTS; ++j) {
+        ehr_projectile *s = &d->shot[i][j];
+        if (s->duration) continue;
+        *s = (ehr_projectile){.source=GODHAND,.mode=EHR_MINE,.origin=at,.index=slot_id,
+                              .duration=320,.damage=10,.radius=1536};
+        return;
+    }
+}
+
+/* US 0x8008c3b8, 0x8008c468, 0x8008c6d8. Guard picks the owner's
+ * shortest fuse. Unlink on expiry and apply the hit one tick later.
+ * A chain gives nearby mines ten ticks, including this one for slots
+ * the update loop has yet to visit. */
+static void mines(ehr_duel *d, const ehr_vec targets[2]) {
+    ehr_projectile *pool[2*EHR_SHOTS] = {0};
+    for (unsigned i = 0; i < 2; ++i) {
+        ehr_projectile *first = NULL;
+        for (unsigned j = 0; j < EHR_SHOTS; ++j) {
+            ehr_projectile *s = &d->shot[i][j];
+            if (s->mode != EHR_MINE || !s->duration) continue;
+            if (!ehr_projectile_launched(s)) {
+                detonate(d,s,targets);
+                continue;
+            }
+            pool[s->index] = s;
+            if (!first || s->duration-s->age < first->duration-first->age ||
+                (s->duration-s->age == first->duration-first->age && s->index < first->index))
+                first = s;
+        }
+        if (first && (d->player[i].pressed&EHR_GUARD)) first->duration = first->age+2;
+    }
+    for (unsigned j = 0; j < 2*EHR_SHOTS; ++j) {
+        ehr_projectile *s = pool[j];
+        if (!s) continue;
+        if (!s->age) s->origin.y += 30;
+        ++s->age;
+        if (ehr_projectile_launched(s)) continue;
+        for (unsigned k = 0; k < 2*EHR_SHOTS; ++k) {
+            ehr_projectile *other = pool[k];
+            if (!other || other->duration <= other->age+11) continue;
+            ehr_vec v = minus(other->origin,s->origin);
+            int64_t distance = (int64_t)v.x*v.x + (int64_t)v.y*v.y + (int64_t)v.z*v.z;
+            if ((distance>>10) < 0xa3c) other->duration = other->age+11;
+        }
+    }
 }
 
 static int can_clash(const ehr_projectile *s) {
@@ -3492,10 +3570,7 @@ static int power(ehr_duel *d, unsigned i) {
     for (unsigned j = 0; j < EHR_SHOTS; ++j) {
         ehr_projectile *s = &d->shot[i][j];
         if (!s->duration) continue;
-        if (s->mode == EHR_MINE) {
-            if (++s->age >= s->duration) detonate(d,s);
-            continue;
-        }
+        if (s->mode == EHR_MINE) continue;
         if (s->mode == EHR_BOMB || s->mode == EHR_SMOKE) {
             bomb(d,i,s);
             continue;
@@ -3552,16 +3627,7 @@ static int power(ehr_duel *d, unsigned i) {
         spend(p,p->cost);
     if (p->action.drain_tick && p->tick+1 == p->action.drain_tick) {
         spend(p,d->data.data[0xcedb8 - EHR_EZ_DATA_OFFSET + fighter_bank(type)]);
-        if (type == GODHAND && p->action.id == slot(p,EHR_MOVE_POWER)) {
-            for (unsigned j = 0; j < EHR_SHOTS; ++j) {
-                ehr_projectile *s = &d->shot[i][j];
-                if (s->duration) continue;
-                *s = (ehr_projectile){.source=type,.mode=EHR_MINE,.origin=emission(p),
-                                      .duration=320,.damage=10,.radius=1536};
-                s->origin.y = p->ground+30;
-                break;
-            }
-        }
+        if (type == GODHAND && p->action.id == slot(p,EHR_MOVE_POWER)) plant_mine(d,i);
     }
     if (sword(type)) {
         unsigned spacing = type == SEPHIROTH ? 10 : 20;
@@ -3869,6 +3935,8 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
     if (d->finish >= 132) return 1;
     int coupled[2];
     unsigned last[2], plant[2];
+    /* 0x8008c9b8 samples the pelvis before the next animation step. */
+    const ehr_vec targets[2] = {d->player[0].pelvis,d->player[1].pelvis};
     int old_yaw[2], was_low[2], relative[2];
     for (unsigned i = 0; i < 2; ++i) {
         ehr_combatant *p = &d->player[i];
@@ -3998,6 +4066,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         }
         for (unsigned i = 0; i < 2; ++i) for (unsigned j = 0; j < EHR_SHOTS; ++j)
             if (d->shot[i][j].flash) --d->shot[i][j].flash;
+        mines(d,targets);
         clash(d);
         for (unsigned i = 0; i < 2; ++i) {
             if (d->player[i].frozen) continue;
