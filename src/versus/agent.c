@@ -108,6 +108,9 @@ static void combat(const match *g) {
                    s->impacts,s->damage,boolean_text(s->guided),boolean_text(s->returning),boolean_text(s->caught));
             first=0;
         }
+        printf("],\"run_window\":%u,\"directions\":[",p->run_window);
+        for (unsigned k=0; k<sizeof p->pad_history/sizeof p->pad_history[0]; ++k)
+            printf("%s%u",k ? "," : "",(unsigned)p->pad_history[k]);
         fputs("]}",stdout);
     }
     puts("]}");

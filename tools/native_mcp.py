@@ -48,7 +48,8 @@ def tools():
                                     "actions, inputs, health, head/torso angles, "
                                     "arena, floor heights, power meter, equipment and the first occupied projectile slot.")
     tool["combat"] = dict(name="combat", description="Read the paused tracking camera, both players' head and torso angles, "
-                          "buffered inputs, queued actions, opening button window, attack damage, melee hit counts, charge timing, "
+                          "direction history (newest first), reversal timer, buffered inputs, queued actions, opening button window, "
+                          "attack damage, melee hit counts, charge timing, "
                           "weapon mode, hit protection and pause counters. Includes projectile aim and attached emitters. "
                           "Does not advance the match.",
                           inputSchema=psxmcp.object_schema({}))

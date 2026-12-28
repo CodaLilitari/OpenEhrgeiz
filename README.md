@@ -39,7 +39,9 @@ Select **PlayStation** or **Enhanced** and choose **Native Versus**. On **Arena*
 
 **Native Versus** includes basic attacks, standing throws and [fighter powers](docs/native-versus.md#fighter-powers). Try **X** for P1, **M** for P2 or click the **right stick** to draw Cloud’s sword or transform as Jo. For a standing grab, get close and press **F**, **H** or the **east face button**. Django strikes instead.
 
-**In the development build**, try tapping a direction and holding it on the second press to jump. Press Leap with High or Low for a jumping attack. With Koji, try High, High, Low, High, then have a second player try to interrupt the string. You can also charge Power, steer a throw, tap Guard before you land and attack as you get up. [See the new moves and controls](docs/native-versus.md#play-a-match) and [the comparisons with the US game](docs/native-versus.md#development-comparisons). Six matches can also be [replayed from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator). The downloads below are still v0.7.0.
+**In the development build**, tap a direction and hold it on the second press to jump. Try the same double tap with Guard held to roll. Press Leap with High or Low for a jumping attack. With Koji, try High, High, Low, High, then have a second player try to interrupt the string. You can also charge Power, steer a throw, tap Guard before you land and attack as you get up.
+
+[See the controls](docs/native-versus.md#play-a-match), [compare native fights with the US game](docs/native-versus.md#development-comparisons) or [replay specific moves from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator), including Yoko's roll and a one-tick difference between blocking a punch and taking damage. The downloads below are still v0.7.0.
 
 ## Play on Windows or Linux
 

@@ -654,6 +654,18 @@ class NativeFighter(unittest.TestCase):
                 body = players[side]
                 self.assertEqual((body["action"], body["tick"], body["yaw"]), (action, 0, yaw))
                 self.assertEqual((body["look_z"], body["look_y"], body["twist"]), angles)
+                if case == "guardroll-8":
+                    self.assertEqual(body["directions"], [4, 0, 0] + [4] * 4 + [0] * 15)
+                    self.assertEqual(players[0]["directions"], [0] * 22)
+
+        # Pause just before the left press. Both traces are neutral, but
+        # only the shorter gap still permits the run reversal.
+        for case, tick, gap, window in (("tapdodge-14", 1507, 3, 1), ("latereverse-14", 1508, 4, 0)):
+            _, players = sample(case, tick)
+            p1 = players[0]
+            self.assertEqual(p1["input"], 0)
+            self.assertEqual(p1["directions"], [0] * gap + [2] * 4 + [0] * (18 - gap))
+            self.assertEqual(p1["run_window"], window)
 
         # A one-tick shift lets Doza start a jab that Godhand interrupts.
         # The US disc boot and the separate observer agree on both paths.

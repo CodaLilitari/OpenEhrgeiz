@@ -181,12 +181,14 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 | `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. Development builds also accept `wins` from 1 to 3 (default 2). |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
 | `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and the first occupied projectile slot. One revolution is 4,096 units. |
-| `combat` | `{}` | Development build only. Reads both players’ queues, charge counters, timing, hit protection, hit pause, tracking camera, head and torso angles and all occupied projectile slots. |
+| `combat` | `{}` | Development build only. Reads both players’ direction histories, reversal timers, queues, charge counters, timing, hit protection, hit pause, tracking camera, head and torso angles and all occupied projectile slots. |
 | `pose` | `{}` | Reads pelvis, torso and head on that tick. Pass `{"bones":[47,51]}` to inspect the skull and Django's jaw. Only bound joints are returned. Axes are row-major with 4,096 representing 1. Positions are in world space before the separate `post` displacement. |
 | `screenshot` | `{}` | Returns a PNG and the SHA-256 of its source PPM without advancing. |
 | `stop` | `{}` | Closes the test process and removes the temporary session directory. |
 
 Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard, `l2` for jump and `circle` for Power. A step can include up to 128 holds with at most 7,200 ticks total. The result screen ends the simulation. Stop before changing the pair or arena. [Reproduce a vault, a drop and an Airship throw](arenas.md#reproduce-a-checkpoint).
+
+In the development build, each player in `combat` has a `directions` list of the last 22 direction samples, newest first. Add Left (1), Right (2), Up (4) and Down (8) for diagonals. Zero means neutral. `run_window` counts how many polls remain to try a run reversal. The move still depends on the fighter, direction and action. Try `--case tapdodge-14 --mcp-at 1507` and `--case latereverse-14 --mcp-at 1508`. The first has three neutral samples and one poll left. In the second the fourth neutral sample has closed the window.
 
 In the development build, add `until` to a `step` request to pause at the first matching tick. For example, run `python3 -B tools/check_versus.py --case grab-4 --mcp-at 1740`, send the printed `start`, then add `"until":"damage"` alongside `sequence` in the printed `step` arguments. Inoba's throw stops the replay at native tick 260 (US tick 1681), with Koji at 149 HP. You can now call `pose`, `combat` or `screenshot` on the impact frame.
 
