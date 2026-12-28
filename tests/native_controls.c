@@ -84,6 +84,12 @@ static void crossing(const viewer_disc *disc, unsigned stage, unsigned runner) {
     match_release(&g);
 }
 
+static void approach(SDL_Joystick *pad, unsigned t) {
+    if (t==1500 || t==1510) key(SDL_SCANCODE_RIGHT,t==1500);
+    if (t==1500 || t==1508)
+        REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_DPAD_LEFT,t==1500));
+}
+
 /* Replay claspgrip-11 from the keyboard and clasplow-8 from a
  * virtual controller. The throw choice lasts only one sampled tick.
  * Use the real event path, including the Grab shortcut and its release. */
@@ -95,9 +101,7 @@ static void front_throw(const viewer_disc *disc, SDL_Joystick *pad, unsigned lea
     REQUIRE(g.pads==1);
     unsigned hit=lead ? 1657 : 1671;
     for (unsigned t=lead ? 1414 : 1400; t<hit; ++t) {
-        if (t==1500 || t==1510) key(SDL_SCANCODE_RIGHT,t==1500);
-        if (t==1500 || t==1508)
-            REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_DPAD_LEFT,t==1500));
+        approach(pad,t);
         if (!lead && (t==1560 || t==1622)) key(SDL_SCANCODE_F,t==1560);
         if (lead && (t==1560 || t==1565))
             REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_EAST,t==1560));
@@ -127,9 +131,7 @@ static void guard_throw(const viewer_disc *disc, SDL_Joystick *pad,
     control_scan(&c,&g);
     REQUIRE(g.pads==1);
     for (unsigned t=1400; t<1690; ++t) {
-        if (t==1500 || t==1510) key(SDL_SCANCODE_RIGHT,t==1500);
-        if (t==1500 || t==1508)
-            REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_DPAD_LEFT,t==1500));
+        approach(pad,t);
         if (t==start || t==end) key(SDL_SCANCODE_3,t==start);
         if (t==1560 || t==1565)
             REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_EAST,t==1560));
@@ -145,6 +147,35 @@ static void guard_throw(const viewer_disc *disc, SDL_Joystick *pad,
         if (t==1560) REQUIRE(g.duel.player[1].action.id==grab);
     }
     REQUIRE(g.duel.player[0].life==hp && g.duel.player[1].life==184);
+    match_release(&g);
+}
+
+/* Tifa grabs on the keyboard. Han tries a High or Low on the pad. */
+static void counter_throw(const viewer_disc *disc, SDL_Joystick *pad,
+                          SDL_GamepadButton button, unsigned start, unsigned impact) {
+    match_options options={.record={186,126},.mode=LOCAL,.single_pad=1,.wins=1,.quick=1};
+    REQUIRE(match_init(&g,disc,&options));
+    control_scan(&c,&g);
+    unsigned response=button==SDL_GAMEPAD_BUTTON_SOUTH ? EHR_LOW : EHR_HIGH;
+    for (unsigned t=1400; t<impact; ++t) {
+        approach(pad,t);
+        if (t==1560 || t==1565) key(SDL_SCANCODE_F,t==1560);
+        if (t==start || t==start+5)
+            REQUIRE(SDL_SetJoystickVirtualButton(pad,button,t==start));
+        pump();
+        unsigned held[2];
+        control_sample(&c,&g,held);
+        if (t==1560) REQUIRE(held[0]==EHR_THROW_INPUT);
+        if (t==start) REQUIRE(held[1]==response);
+        REQUIRE(g.duel.player[0].life==184 && g.duel.player[1].life==184);
+        REQUIRE(match_tick(&g,held[0],held[1]));
+    }
+    if (impact==1686) {
+        REQUIRE(g.duel.player[0].life==184 && g.duel.player[1].life==144);
+    } else {
+        REQUIRE(g.duel.player[0].life==(response==EHR_LOW ? 173 : 174));
+        REQUIRE(g.duel.player[1].life==184);
+    }
     match_release(&g);
 }
 
@@ -298,6 +329,12 @@ static void selector(const char *path) {
     guard_throw(disc,pad,1525,1565,0x5077,184);
     guard_throw(disc,pad,1525,1566,0x5077,144);
     puts("Keyboard guard and virtual pad grab timing passed.");
+    counter_throw(disc,pad,SDL_GAMEPAD_BUTTON_WEST,1564,1575);
+    counter_throw(disc,pad,SDL_GAMEPAD_BUTTON_WEST,1565,1686);
+    counter_throw(disc,pad,SDL_GAMEPAD_BUTTON_SOUTH,1561,1686);
+    counter_throw(disc,pad,SDL_GAMEPAD_BUTTON_SOUTH,1562,1578);
+    counter_throw(disc,pad,SDL_GAMEPAD_BUTTON_SOUTH,1563,1686);
+    puts("Keyboard grab and virtual pad counter strikes passed.");
     control_end(&c);
     REQUIRE(SDL_DetachVirtualJoystick(id));
     puts("Keyboard and virtual pad throw choices and impact ticks passed.");

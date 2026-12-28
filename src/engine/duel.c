@@ -3065,9 +3065,13 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             }
         }
         if (foot < 0 && p->state == EHR_GETTING_UP && a->kind == 38) settle(p,&q);
-        if (a->id == DJANGO_HURT) settle_target(p,&q,0,2);
-        if (a->id == DJANGO_FALL) {
-            unsigned shift = p->hit_joint < 2 ? 1 : 4;
+        if (a->id == DJANGO_HURT || a->id == DJANGO_FALL) {
+            /* US EZ00.EXE 0x8004ab14..0x8004ab84. Django has one
+             * position target. A hit below joint 2 quarters the shift,
+             * so his hips move immediately on hurt and in two ticks
+             * on a fall. His joint rotations keep their own timing. */
+            unsigned shift = a->id == DJANGO_HURT ? 2 : 4;
+            if (p->hit_joint < 2) shift >>= 2;
             settle_target(p,&q,0,shift);
             p->transition.point_time[0] = (unsigned char)(1u<<shift);
         }
@@ -3275,6 +3279,11 @@ static int separate(ehr_duel *d) {
     return 1;
 }
 
+/* US EZ00.EXE 0x80033c34. Zero faces the defender head on. */
+static unsigned grab_quadrant(const ehr_combatant *p, const ehr_combatant *other) {
+    return ((unsigned)(p->heading-facing_yaw(other)+2560)>>10)&3;
+}
+
 static int touch(ehr_duel *d, const ehr_collision *before, unsigned i) {
     ehr_combatant *p = &d->player[i];
     ehr_combatant *q = &d->player[1-i];
@@ -3297,10 +3306,19 @@ static int touch(ehr_duel *d, const ehr_collision *before, unsigned i) {
      * A low sweep can brush a body without starting a second launch. */
     if (a->skip_prone && (q->action.id == slot(q,EHR_FLOOR) ||
                           q->action.id == slot(q,EHR_FLOOR+1))) return 0;
-    if (reaching(p)) {
-        /* US EZ00.EXE 0x8004e998. A grab rechecks the opponent at contact.
-         * Guard entry immediately beats a standing grab. During a rise
-         * use the bit sampled before this tick's animation advance. */
+    int grab = reaching(p);
+    if (grab && (ehr_u16(q->action.commands.data)&0x200)) {
+        /* US EZ00.EXE 0x8004e940. A frontal grab loses to a live
+         * strike up to five ticks before its first active frame.
+         * The command bit at +50 allows a catch on any joint and
+         * at either height outside that window (0x8004e9f8). */
+        unsigned frame = q->tick+1;
+        if (!q->contact && frame < q->action.finish && frame+5 >= q->action.start &&
+            !grab_quadrant(p,q)) return 0;
+    } else if (grab) {
+        /* US EZ00.EXE 0x8004e998. Guard entry immediately beats a
+         * standing grab. During a rise use the bit sampled before
+         * this tick's animation advance. */
         int low = q->was_crouched;
         if ((a->id == slot(p,EHR_LOW_GRAB)) != (q->state == EHR_BLOCKING || low)) return 0;
         mask &= low ? 0x8001bccfu : 0x8001bc47u;
@@ -3308,7 +3326,7 @@ static int touch(ehr_duel *d, const ehr_collision *before, unsigned i) {
     /* 0x8004ec10, 0x80050070. A contact can still identify a limb
      * during protection, but neither a grab nor a hit can latch. */
     if (ehr_action_protected(&q->action,q->tick+1)) {
-        if (mask && !reaching(p)) p->contact = 1;
+        if (mask && !grab) p->contact = 1;
         return 0;
     }
     return mask != 0;
@@ -3359,7 +3377,7 @@ static void impact(ehr_duel *d, unsigned i) {
          * throw for this side and held strike, then the shared catch. */
         static const unsigned direct[] = {3,0,2,1};
         static const ehr_hold shared[] = {EHR_FRONT_HOLD,EHR_ELBOW_HOLD,EHR_REAR_HOLD,EHR_NECK_HOLD};
-        unsigned quadrant = ((unsigned)(p->heading-facing_yaw(other)+2560)>>10)&3;
+        unsigned quadrant = grab_quadrant(p,other);
         unsigned variant = p->input&EHR_LOW ? 8 : p->input&EHR_HIGH ? 4 : 0;
         unsigned grab = EHR_DIRECT_THROW + direct[quadrant] + variant;
         if (!slot(p,grab)) {

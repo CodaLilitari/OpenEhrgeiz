@@ -45,7 +45,7 @@ The downloads below are still **v0.7.0**. To try these additions, use a build fr
 
 - **Jump or roll.** Tap a direction, then hold it on the second press to jump. Hold Guard during the double tap to roll, then tap High or Low to [attack out of the roll](docs/native-versus.md#attacking-from-a-dodge). For a jumping attack, press Leap with High or Low.
 - **Change Tifa’s throw.** Face Han and tap Grab for the usual throw. Hold Grab through the catch to [choose High](docs/native-versus.md#choosing-a-front-throw), or hold a direction to shove him away.
-- **[Duck a grab](docs/native-versus.md#ducking-a-grab).** As Tifa, tap **3** or the **right shoulder** when Han reaches for you. Crouch too early and he can grab you low.
+- **[Duck a grab](docs/native-versus.md#ducking-a-grab).** As Tifa, tap **3** or the **right shoulder** when Han reaches for you. Crouch too early and he can grab you low. Switch sides and try [interrupting Tifa’s grab](docs/native-versus.md#interrupting-a-grab) with High.
 - **Fight near the ropes.** Run toward the ropes and press Low for a [wall attack](docs/native-versus.md#running-attacks-at-the-wall). With Tifa, [grab Han from behind](docs/native-versus.md#grabs-from-the-side-and-behind) and tap Low early to drop him sooner.
 - **Try Koji against Inoba.** Press High, High, Low, High and have a second player try to interrupt. After throwing Inoba, press Power while he’s down to [catch his leg](docs/native-versus.md#attacks-on-the-floor).
 

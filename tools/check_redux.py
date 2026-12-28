@@ -26,7 +26,9 @@ CASES = ('taprun-7', 'volleymax-3', 'jumplow-2', 'liftlow-3', 'earlyreply-2', 'r
          'claspright-11', 'clasphigh-2', 'clasplow-8',
          'victory-10', 'victory-2', 'victory-11', 'victory-8',
          'sameduck-1', 'lowered-11', 'lowering-11', 'risen-2', 'rising-2', 'slip-11', 'sliplate-11',
-         'riseescape-1', 'riselast-1', 'decider-10', 'decider-2', 'decider-11')
+         'riseescape-1', 'riselast-1', 'decider-10', 'decider-2', 'decider-11',
+         'cuthigh-11', 'laterhigh-11', 'kickearly-11', 'kickgap-11', 'kicklate-11', 'lowescape-8',
+         'cutlow-2', 'laterlow-2')
 
 
 def schedule(name: str) -> str:

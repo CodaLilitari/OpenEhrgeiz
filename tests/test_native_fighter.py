@@ -123,6 +123,24 @@ class Replay(unittest.TestCase):
                         self.assertEqual(edge[3], check_versus.CASES["ropethrow-14"][3] +
                                          f"\n{tick} {button} 12")
                 continue
+            if suite == "grabcounters":
+                replies = {"jabescape-9", "lowescape-8", "slowkick-14",
+                           "kickearly-11", "kickgap-11", "kicklate-11"}
+                for move, button in (("high", "triangle"), ("low", "cross")):
+                    for who in roster:
+                        first = f"cut{move}-{who}"
+                        late = f"later{move}-{who}"
+                        replies.update((first, late))
+                        pair = check_versus.CASES[first]
+                        other = check_versus.CASES[late]
+                        side = sides[who]
+                        self.assertEqual(pair[side], who)
+                        self.assertEqual(pair[3+side], other[3+side])
+                        tick, key, length = pair[4-side].splitlines()[-1].split()
+                        self.assertEqual((key, length), (button, "5"))
+                        self.assertEqual(other[4-side].splitlines()[-1], f"{int(tick)+1} {key} 5")
+                self.assertEqual(set(names), replies)
+                continue
             if suite == "deciders":
                 self.assertEqual(set(names), {f"decider-{who}" for who in roster})
                 self.assertEqual(set(check_versus.DECIDERS), roster)
@@ -677,6 +695,12 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual((actual, paused, readback), (expected, pose, state))
                 self.assertEqual(actual["frame"], tick-1421)
 
+        def combat_pair(case, tick):
+            calls = replay(case, tick) + [("combat", {}), ("stop", {})]
+            replies = client(root, cli, image, calls)
+            self.assertFalse(any(r["isError"] for r in replies))
+            return json.loads(replies[-2]["content"][0]["text"])["players"]
+
         # The grab samples both poses before stepping either player.
         # Guard can cross the crouch threshold during that same tick.
         for case, tick, defender, before, after, grab in (
@@ -688,13 +712,31 @@ class NativeFighter(unittest.TestCase):
                 ("riseescape-1", 1572, 0, False, False, 0x5077),
                 ("riselast-1", 1572, 0, True, False, 0x5077)):
             with self.subTest(case=case):
-                calls = replay(case, tick) + [("combat", {}), ("stop", {})]
-                replies = client(root, cli, image, calls)
-                self.assertFalse(any(r["isError"] for r in replies))
-                pair = json.loads(replies[-2]["content"][0]["text"])["players"]
+                pair = combat_pair(case, tick)
                 self.assertIs(pair[defender]["was_crouched"], before)
                 self.assertIs(pair[defender]["crouched"], after)
                 self.assertEqual(pair[1-defender]["action"], grab)
+
+        # A punch five ticks from active can stop Tifa's grab. At six
+        # ticks she gets the same joint and the grab latches. Han's
+        # kick at 1562 avoids contact altogether.
+        for case, wait, joint, contact in (
+                ("cuthigh-11", 5, 15, 0), ("laterhigh-11", 6, 15, 1),
+                ("kickearly-11", 7, 7, 1), ("kickgap-11", 8, 0, 0), ("kicklate-11", 9, 17, 1)):
+            with self.subTest(case=case):
+                tifa, han = combat_pair(case, 1570)
+                self.assertEqual(han["start"]-han["tick"]-1, wait)
+                self.assertEqual((han["hit_joint"], tifa["contact"]), (joint, contact))
+
+        # A hit on Django's first joint moves his hips immediately.
+        # The same reaction after a hit on joint 11 still blends.
+        for case, tick, joint, position in (("cutlow-12", 1575, 1, [-856, 639, -15]),
+                                            ("django-koji", 1697, 11, [-487, 626, 12])):
+            with self.subTest(case=case):
+                sample, _, _ = play(replay(case, tick))
+                django = sample["players"][0]
+                self.assertEqual((django["action"], django["tick"], django["position"]), (0x67b7, 0, position))
+                self.assertEqual(combat_pair(case, tick)[0]["hit_joint"], joint)
 
         # Pause on the actual choice. The next tick must use the
         # reported action for that fighter, on either controller.

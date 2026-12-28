@@ -1010,6 +1010,39 @@ def angle_trials() -> dict:
     return cases
 
 
+def counter_trials() -> dict:
+    """Move a reply by one tick while the other player reaches for a grab."""
+    cases = {}
+    roles = {who: (one, two, side) for one, two, side, who in ROSTER}
+
+    def reply(name, who, key, start):
+        one, two, side = roles[who]
+        pads = list(close_range(GRAB, side))
+        pads[1-side] += "\n" + chord(key, start, 5)
+        cases[f"{name}-{who}"] = (one, two, 2120, *pads)
+
+    for who in roles:
+        # US EZ00.EXE 0x8004e940. Try the last interruption and one
+        # tick later for each pairing. Django strikes on Grab, so his
+        # cases check the actual strike against Koji's High and Low.
+        high = {14: 1562, 15: 1562, 9: 1565, 12: 1541}.get(who, 1564)
+        if who in (1, 2, 4, 7, 8, 19):
+            high = 1563
+        low = {14: 1557, 8: 1560, 12: 1558}.get(who, 1559)
+        for label, delay in (("cut", 0), ("later", 1)):
+            reply(label+"high", who, "triangle", high+delay)
+            reply(label+"low", who, "cross", low+delay)
+
+    # Check the height exception, then vary Han's Low across the
+    # single tick when Tifa's hands miss him.
+    reply("jabescape", 9, "triangle", 1561)
+    reply("lowescape", 8, "cross", 1559)
+    reply("slowkick", 14, "cross", 1560)
+    for name, tick in (("kickearly", 1561), ("kickgap", 1562), ("kicklate", 1563)):
+        reply(name, 11, "cross", tick)
+    return cases
+
+
 def grab_defense_trials() -> dict:
     """Move through both halves of a duck when the opponent presses Grab."""
     cases = {}
@@ -1251,6 +1284,7 @@ def match_trials(decider: bool) -> dict:
 add_suite("victories", match_trials(False))
 add_suite("grabdefense", grab_defense_trials())
 add_suite("deciders", match_trials(True))
+add_suite("grabcounters", counter_trials())
 
 
 def mcp_replay(name: str, tick: int) -> list[dict]:

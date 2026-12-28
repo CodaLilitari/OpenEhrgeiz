@@ -147,7 +147,9 @@ Use `--versus --stages` to list the choices without loading any media. Both exam
 
 Run `ehrgeiz-fighter --versus --disc US.bin --stage 1 --check` for all 1,936 ordered outfit pairs, including mirrors. Repeat for numbers 2 through 11 to cover 21,296 matches. The [test](../src/versus/main.c) cycles through the real selector and runs seeded CPU matches with pause, score and rematch. For each outfit it also checks both previews through tick 360, runs to opposite sides of the arena and charges a jump on each side. It checks the projected fighter vertices against the screen edges and HUD during those exercises and every 96 ticks in the CPU matches. Rebuild with `--test-controls` to run [keyboard, virtual controller and sound tests](../tests/native_controls.c). They exercise disconnect and reconnect without a physical controller.
 
-For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then restarts for a guarded sidestep and roll on both devices. It queues a High and a Low during the rolls, releases all buttons and checks that each attack comes out once before pausing and returning to setup. It checks the exact throw and impact tick for Tifa on the keyboard and Yoko on a virtual gamepad. It also puts the CPU above and below its opponent and checks that it can close the gap and hit. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
+For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then restarts for a guarded sidestep and roll on both devices. It queues a High and a Low during the rolls, releases all buttons and checks that each attack comes out once before pausing and returning to setup. It also puts the CPU above and below its opponent and checks that it can close the gap and hit.
+
+For throws, the test checks the impact tick for Tifa on the keyboard and Yoko on a virtual gamepad. It shifts Tifa’s [Guard](#ducking-a-grab) on the keyboard and Han’s [High and Low](#interrupting-a-grab) on the pad by a tick at a time. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
 
 For an offline run, add `--headless` to the build command. The resulting `ehrgeiz-fighter-cli` needs no SDL. For example, put these held inputs into `input.txt` outside the checkout.
 
@@ -345,8 +347,16 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `decider-10` | Sephiroth ties the score at 3628. Cloud [wins round three](#deciding-round-three). | 3,526 | 183,352 |
 | `decider-2` | P2 Godhand loses the second round and wins the third at 6977. | 5,567 | 289,484 |
 | `decider-11` | Tifa wins 2–1 after Han knocks her out at 4486. | 5,107 | 260,457 |
+| `cuthigh-11` | Han interrupts Tifa’s grab. Her HP drops to 174 at 1575. | 720 | 36,720 |
+| `laterhigh-11` | Han presses High one tick later and gets thrown at 1686. | 720 | 36,720 |
+| `kickearly-11` | Tifa catches Han’s Low and lands a throw. | 720 | 36,720 |
+| `kickgap-11` | Han [avoids Tifa’s reach](#interrupting-a-grab) and kicks her at 1578. | 720 | 36,720 |
+| `kicklate-11` | Han presses Low one tick later and takes the same throw as in `kickearly-11`. | 720 | 36,720 |
+| `lowescape-8` | Lee’s Low interrupts Yoko’s low grab. She loses 15 HP at 1575. | 706 | 36,006 |
+| `cutlow-2` | Doza interrupts P2 Godhand with Low and hits at 1575. | 710 | 36,920 |
+| `laterlow-2` | Press Low one tick later. Godhand throws Doza at 1665. | 710 | 36,920 |
 
-All 53 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 64,007 paired ticks and 3,292,069 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All 61 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 69,733 paired ticks and 3,585,515 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -365,7 +375,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 4,171 recordings. The two players match across 2,737,427 paired ticks and 140,864,170 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 4,245 recordings. The two players match across 2,789,800 paired ticks and 143,557,193 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -403,6 +413,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `grips` | 34 | Interrupt twelve catches with High and Low, move Koji’s press by a tick and vary the held buttons for Lee and Inoba. |
 | `angles` | 31 | Approach from the other sides. Together with `ropes` and `gripbackhold-4`, each of the 16 human fighters initiates a grab from both sides and from behind. |
 | `rearchain` | 5 | Follow Koji’s rear throw through the automatic leg hold, an early High or Guard, and a Guard tap on either side of the last accepted tick. |
+| `grabcounters` | 74 | [Try High or Low against a grab](#interrupting-a-grab) one tick apart on both pads. Check six more interruptions and misses. |
 | `grabdefense` | 153 | [Duck or rise during a grab](#ducking-a-grab) and vary Guard by one tick, including a simultaneous press on both pads. |
 | `clasp` | 34 | Hold High or Low at the front throw choice across the roster, including the direct throw and strike exceptions. |
 | `variants` | 15 | Check button priority, holding Grab, early and late taps and alternative inputs from the side and behind. |
@@ -447,6 +458,24 @@ Try `python3 -B tools/check_versus.py --case lowering-1 --mcp-at 1561` and send 
 US `EZ00.EXE` sets the crouch bit halfway through the duck and clears it halfway through the rise at `0x80032d44`. Both sides read the previous sample at `0x80037be4` and `0x80038310`. Contact checks the defender again at `0x8004e998`. Guard entry already stops a standing grab. At 1572 in `riselast-1`, Tifa has just stood up. The grab still sees her crouch at 1571, so she gets caught at 1573. In `riseescape-1` she is already upright at 1571.
 
 At tick 1526 of `rising-1`, Tifa interrupts her stop with Guard. She uses the far guard animation even at close range. See `0x80033a24` and `0x8002d018`.
+
+### Interrupting a grab
+
+Face Tifa as Han at close range. **Try High as Tifa reaches for you.** In `cuthigh-11`, Han’s punch is five ticks away from landing when Tifa reaches him. The punch interrupts her grab. Start the punch one tick later and she catches him. Low is slower, but the movement itself can carry Han out of reach for one tick.
+
+| Han’s input against Tifa’s Grab at 1560 | First damage |
+| --- | --- |
+| High at 1564 in `cuthigh-11` | Tifa loses 10 HP at 1575. |
+| High at 1565 in `laterhigh-11` | Han loses 40 HP at 1686. |
+| Low at 1561 in `kickearly-11` | Han loses 40 HP at 1686. |
+| Low at 1562 in `kickgap-11` | Tifa loses 11 HP at 1578. |
+| Low at 1563 in `kicklate-11` | Han loses 40 HP at 1686. |
+
+To inspect the punch, run `python3 -B tools/check_versus.py --case cuthigh-11 --mcp-at 1570` and send the printed calls to [MCP](#offline-test-controls). Call `combat`. Han’s `tick` starts at zero, so subtract `tick + 1` from `start` to count the ticks left. Repeat with `laterhigh-11` to see the difference between five and six. To check the Low, compare Han’s `hit_joint` at 1570. It reads 7, 0 and 17 for the early, middle and late press. Only the middle press avoids the grab.
+
+The [grab check](../src/engine/duel.c) uses the direction of the defender at US `EZ00.EXE` `0x80033c34`. A frontal grab gives way to an incoming strike at `0x8004e940`. The extra rule for an attack at `0x8004e9f8` lets a grab catch a slower strike at either height. In `slowkick-14`, Inoba’s slow Low starts on the same tick as Koji’s standing grab. Koji catches him and takes 73 HP over two holds.
+
+Django strikes on the Grab input. In `cutlow-12`, Koji interrupts that attack with Low and hits joint 1. At 1575 Django enters `67b7`. His hips move immediately while the joints finish turning. US `EZ00.EXE` `0x8004ab14` through `0x8004ab84` shortens the transition for the struck region. Compare `django-koji` at 1697 for a hit on joint 11.
 
 ### Choosing a front throw
 
