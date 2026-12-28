@@ -53,9 +53,9 @@ typedef struct ehr_combatant {
     unsigned next, recover, contact, hit_joint, impact, stun, align_hit, charge, wall_ticks;
     int ground, last_ground, landing;   /* current and previous footing, surface below */
     unsigned drop, slide, running_jump, touchdown;  /* unsupported ticks and landing inertia */
-    int lift, fraction, wall, bounced, grounded, jump_ticks, jump_yaw, skip_recovery, low_bounce;
+    int lift, fraction, wall, bounced, grounded, jump_ticks, jump_yaw, skip_recovery, floor_delay, low_bounce;
     ehr_vec flight, remainder, knockback, aim_point;
-    unsigned elevation, landing_damage, juggled, side_hit, windup, downward;
+    unsigned elevation, landing_damage, juggled, was_airborne, side_hit, windup, downward;
     int direction, cast_yaw, impulse_yaw, heading, run_yaw, turn_yaw;
     ehr_state state, response;
 } ehr_combatant;

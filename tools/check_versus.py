@@ -275,6 +275,9 @@ def combat_suites() -> None:
             pad = list(close_range("l2", side, 13))
             pad[side] += "\n" + chord(key, 1575)
             jump[f"{tag}-{who}"] = (one, two, end, *pad)
+        pad = list(close_range("l2", side, 13))
+        pad[side] += "\n" + chord("cross", 1600, 6)
+        jump[f"landinglow-{who}"] = (one, two, 1950, *pad)
         for tag, near, hold, when, duration, end in (
                 ("shortair", True, 3, 1574, 6, 1960),
                 ("heldair", True, 13, 1575, 36, 1975), ("farair", False, 13, 1575, 5, 1960)):
@@ -288,6 +291,10 @@ def combat_suites() -> None:
                                chord("triangle", 1532, 4)))
         jump[f"runjump-{who}"] = (one, two, 1840, *pad)
         jump[f"powerjump-{who}"] = (one, two, 1975, *close_range("circle l2", side, 6))
+        pad = list(close_range("r2", side, 40))
+        pad[side] += "\n" + chord("circle", 1578, 12)
+        jump[f"latechord-{who}"] = (one, two, 1940, *pad)
+        jump[f"chordhold-{who}"] = (one, two, 1870, *close_range("r2 circle", side, 18))
         jump[f"guardjump-{who}"] = (one, two, 1950, *close_range("r2 circle", side, 6))
         grab[f"forwardgrab-{who}"] = (one, two, 2060, *close_range(GRAB + " " + forward, side, 6))
         grab[f"backgrab-{who}"] = (one, two, 2020, *close_range(GRAB + " " + back, side, 8))
@@ -318,7 +325,11 @@ def pressure_trials() -> dict:
     for one, two, side, who in ROSTER:
         cases[f"heavy-{who}"] = (one, two, 1980, *close_range("triangle cross", side, 6))
         for tag, attack, hold, response, end in (
+                ("highblock", "triangle", 5, chord("r2", 1563, 55), 1920),
                 ("highguard", "triangle", 4, chord("r2", 1540, 70), 1880),
+                ("intercept", "triangle", 5, chord("l2", 1560, 14), 1940),
+                ("highcounter", "triangle", 4, chord("triangle", 1579, 5), 1940),
+                ("powerguard", "circle", 6, chord("r2", 1545, 128), 1960),
                 ("crouch", "cross", 6, chord("r2", 1540, 70), 1900),
                 ("interrupt", "triangle", 6, chord("cross", 1566, 7), 1900),
                 ("trade", "triangle", 6, chord("triangle", 1560, 6), 1910),

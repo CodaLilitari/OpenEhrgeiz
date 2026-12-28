@@ -215,8 +215,8 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->start = out->finish = out->recovery = out->level = out->damage = out->group = 0;
     out->recoil = out->response = out->counter = out->prepare = out->loop_end = out->fire = out->lock = 0;
     out->force = out->force_counter = out->on_hit = out->on_contact = 0;
-    out->height[0] = out->height[1] = 100;
-    out->distance[0] = out->distance[1] = 30;
+    out->height[0] = out->height[1] = out->height[2] = 100;
+    out->distance[0] = out->distance[1] = out->distance[2] = 30;
     out->pause_delay = out->pause_length = 0;
     out->drain_tick = out->debit = out->cycles = out->change = out->emitter = 0;
     /* US EZ00 0x8002ec48, 0x8002f0a8. Nonattack branches can read
@@ -288,6 +288,8 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
             out->height[1] = c[2];
             out->distance[0] = c[8];
             out->distance[1] = c[9];
+            out->height[2] = c[13];
+            out->distance[2] = c[11];
             if (c[4] < 86) out->response = c[4];
             if (c[6] < 86) out->counter = c[6];
             if (c[5] < 86) out->force = c[5];
