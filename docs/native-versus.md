@@ -249,7 +249,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,148 recordings. The two players match across 1,856,073 paired ticks and 95,605,023 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,199 recordings. The two players match across 1,891,269 paired ticks and 97,417,440 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. Each additional group repeats the same input patterns for all 17 combatants, including Django and Zack. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -275,6 +275,9 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `interrupt` | 119 | Opposing grab at five offsets, or a simultaneous High or Low against Power |
 | `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
+| `rolls` | 51 | Hold Back, Forward or Up through a knockdown, repeated rolls, a run and a stop |
+
+In `backroll-14`, Koji restarts the same roll at US tick 1849. His pelvis continues to X = −3255. The wake timer keeps running, so he starts a run at tick 1934. In `sideroll-11`, Tifa resumes her side roll at frame 16 at tick 1783. The re-entry frame comes from command `0x33`. See `0x8002eac8` and `0x8003a4f4` in US `EZ00.EXE`. For the Colosseum regression, use `--versus --disc US.bin --quick --demo --stage 6 --p1 222 --p2 204 --seed 71 --frames 3345 --report roll.json`. Vincent and Koji should have finished the first round by then.
 
 The standalone software renderer test also runs Zack (234) against Cloud (183) on Elevator. Replay US ticks 1360–1519, with P1 Left and P2 Right for 11 ticks from 1389, then Power on both pads for five ticks from 1437. They turn at 1438 and draw at 1453. Each has 199 units left by 1519. Neutral Power follows the turn path at `0x800383cc`. Directional Power can skip it at `0x80037f74`, even when the two actions use the same sword draw.
 

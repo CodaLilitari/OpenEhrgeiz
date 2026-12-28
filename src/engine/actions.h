@@ -45,7 +45,7 @@ typedef struct ehr_action {
     unsigned start, finish, recovery, level, damage, group, impulse, profile;
     unsigned recoil, release, response, counter, kind;
     unsigned stop, early_stop, stop_tick;
-    unsigned prepare, moving_charge, loop_end, cycles, fire, emitter, lock, pursue, free_aim, aim_lock, turn_after, lighten, face_after;
+    unsigned prepare, moving_charge, loop_end, cycles, fire, emitter, lock, pursue, free_aim, aim_lock, roll_start, turn_after, lighten, face_from, face_after;
     unsigned force, force_counter, height[3], on_hit, on_contact;
     int distance[3];
     unsigned ground_response, ground_height;

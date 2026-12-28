@@ -352,7 +352,8 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->release = bank->commands.data[7+4*index];
     for (unsigned i = 0; i < 4; ++i) out->reaction[i] = 0;
     out->range_link = out->range_damage = NULL;
-    out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->aim_lock = out->turn_after = out->lighten = out->face_after = 0;
+    out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->aim_lock = 0;
+    out->roll_start = out->turn_after = out->lighten = out->face_from = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
     out->wall_start = out->wall_end = 0;
@@ -380,11 +381,13 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     }
     size_t pos = options(out);
     while ((c = next_option(out,&pos))) {
+        if (c[0] == 0x33) out->roll_start = c[2];
         if (c[0] == 0x27 && c[1] == 19) out->turn_after = ~0u;
         /* Both a single-bit clear and a full mask can release the
          * floor weight. The latter also clears reverse prone facing. */
         if ((c[0] == 0xa2 && c[1] == 28) ||
             (c[0] == 0x82 && (ehr_u32(c+4)&0x10000000))) out->lighten = c[2];
+        if (c[0] == 0xa3 && c[1] == 17) out->face_from = c[2];
         if (c[0] == 0xa4 && c[1] == 17) out->face_after = c[2];
         if (c[0] == 0xa4 && c[1] == 19) out->turn_after = c[2];
         if (c[0] == 0xa1 && !c[1]) out->free_aim = c[2];

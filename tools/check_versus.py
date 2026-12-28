@@ -505,7 +505,7 @@ def footwork_trials() -> dict:
 
 
 
-def wake_trials() -> dict:
+def wake_trials(rolls: bool = False) -> dict:
     # First prone tick after a recorded throw or power. Anchor the pads to
     # those US ticks, independent of when the native engine hits the floor.
     floor = {14: 1716, 4: 1855, 11: 1653, 1: 1722, 7: 1705, 2: 1641, 10: 1688,
@@ -517,6 +517,14 @@ def wake_trials() -> dict:
         base = "volley-12" if who == 12 else f"{attack}-{(one, two)[1-side]}"
         start = floor[who]
         forward, back = ("left", "right") if side else ("right", "left")
+        if rolls:
+            # Hold past several links and the automatic wake-up. Include
+            # the transition to running and the stop after releasing it.
+            for tag, key in (("backroll", back), ("frontroll", forward), ("sideroll", "up")):
+                pad = list(CASES[base][3:])
+                pad[side] += "\n" + chord(key, start+67, 228)
+                cases[f"{tag}-{who}"] = (one, two, start+403, *pad)
+            continue
         for tag, key, hold in (("wakeroll", "up", 32), ("wakeback", back, 32),
                                ("wakeforward", forward, 32), ("wakeguard", "r2", 32), ("wakejump", "l2", 7),
                                ("wakehigh", "triangle", 7), ("wakelow", "cross", 7),
@@ -641,6 +649,7 @@ add_suite("recovery", recovery_trials())
 add_suite("clinch", clinch_trials())
 add_suite("footwork", footwork_trials())
 add_suite("wake", wake_trials())
+add_suite("rolls", wake_trials(rolls=True))
 add_suite("drive", drive_trials())
 add_suite("release", release_trials())
 add_suite("chords", chord_trials())

@@ -275,6 +275,16 @@ class NativeFighter(unittest.TestCase):
                 if platform.machine().lower() in ("x86_64", "amd64") and sys.platform in ("win32", "linux"):
                     self.assertEqual(hashlib.sha256((root / "lift.ppm").read_bytes()).hexdigest(),
                                      "9264513f9ca2834c0cc4ed5149363cba8f1a2e4603fa3ec44e131cfba3f237bc")
+                # Vincent vs Koji used to loop the same wake roll until
+                # Koji sank through the Colosseum floor to Y = -10010.
+                roll = run("--versus", image, "--stage", "6", "--quick", "--demo",
+                           "--p1", "222", "--p2", "204", "--seed", "71", "--frames", "3345",
+                           "--report", "roll.json")
+                self.assertEqual(roll.returncode, 0, roll.stderr)
+                state = json.loads((root / "roll.json").read_bytes())
+                self.assertGreater(state["round"], 1)
+                for player in state["players"]:
+                    self.assertGreaterEqual(player["position"][1], player["floor"])
                 match = run("--versus", image, "--check")
                 self.assertEqual(match.returncode, 0, match.stderr)
                 self.assertIn(b"1936 costume pairings", match.stdout)
