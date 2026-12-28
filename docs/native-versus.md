@@ -55,7 +55,7 @@ Low guard can speed up a duck under a high attack. A hit during startup can deal
 
 ## Fighter powers
 
-Tap **Power** while standing. In the development build, try holding it and releasing at different times. A full charge can start automatically. Try it both up close and across the ring. Each fighter starts the round with 208 units in the thin gauge under the life bar. The gauge turns red when it falls below the cost of starting another power. The cost and follow-ups depend on the fighter.
+Tap **Power** while standing. In the development build, try holding it and releasing at different times. While charging, tap **High** or **Low** for an alternate release, **Guard** to cancel or **Up** to step. Each fighter has their own options. For example, Yoko can throw the yo-yo high to pull an opponent in or drop it low to knock them away. Pressing Guard and Power together from rest still jumps. A full charge can start automatically. Try it both up close and across the ring. Each fighter starts the round with 208 units in the thin gauge under the life bar. The gauge turns red when it falls below the cost of starting another power. The cost and follow-ups depend on the fighter.
 
 | Cloud draws his sword | Jo changes into a wolf |
 | --- | --- |
@@ -178,6 +178,8 @@ Run `python3 -B tools/check_versus.py --case power-9 --mcp-at 1620` for Jo's tra
 The development build adds `combat`. Use the adapter and player from the same checkout. Like `pose`, it reads the paused tick. No extra setup, port or write access is needed.
 
 - Run `python3 -B tools/check_versus.py --case max-1 --mcp-at 1661` and send the printed calls. Call `combat` with `{}`. P2 Han has three reserved projectile slots with `launched` false. Send `step` with `{"frames":1,"p2":["circle"]}` and call `combat` again. All three launched missiles have position `[695,1114,-41]`. Count slots, even when positions coincide. The list omits expired effects. `velocity` and `step` are raw motion fields. Guidance, collisions and tethers can change the next position.
+- Use `--case drivelow-16 --mcp-at 1598` and call `combat`. Yuffie has three launched stars at `[306,1185,-143]` with `aim` set to `low`. Step 12 ticks holding P1 Power. The three heights are now 204, 352 and 453. `aim` describes the release (`level`, `high` or `low`). The actual trajectory can change in flight.
+- In `--case driveguard-3 --mcp-at 1586`, Lee still has `weapon` set with `weapon_mode` zero. His `cast_pending` is 0x5745. Step six ticks holding P1 Guard and Power. His staff is still visible and its contact mode is now 1.
 - Use `--case holdpower-12 --mcp-at 1581` to see P1 Django's `chain` of 26568 (0x67c8) and `chain_time` of 1. Step one tick. The queued ID becomes the current action and the queue clears. `buffered` is the pending button mask, `cast_pending` a deferred cast and `next` the pending reaction. Zero means empty.
 - `charging` tells whether the charge clock is running. `power_ticks` can retain the previous charge during the released move. Compare it to `power_limit` (75). `drain_phase` tracks equipment or transformation costs separately. `start`, `finish` and `fire` are action timing fields. `tick` counts from zero within the clip, while `ticks` is the match time.
 
@@ -255,7 +257,10 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `recovery` | 102 | High after defending Heavy, late low guard, Low against Low, High then a delayed grab, Low twice with time to recover and High on the way up from guard |
 | `clinch` | 170 | All four directions, High, Low, Power or another grab after a catch, plus the defender trying High or grab |
 | `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
+| `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
+
+The `drive` suite holds Power from US tick 1560 and adds a second input at 1585. Compare `drivehigh-8` with `drivelow-8`. Lee loses four points on the high catch at tick 1599 or 27 points on the low hit at tick 1604. In `drivestep-8`, the wall stops the yo-yo and starts its return at tick 1629. In `driveguard-3`, Lee's staff pushes Yoko away during a cancelled charge. See US `EZ00.EXE` at `0x8002b378`–`0x8002b5c4` for the input choices, `0x8002e8f8` and `0x80030b64` for the contact mode, `0x800326e4` and `0x80033c0c` for turning and `0x80078734`–`0x80078b98` for the return.
 
 Try `sidestep2-7` and `sidestep2-12` with the same direction and guard input. Doza dashes and keeps moving in a walk. Django dodges and turns back to face Koji. Most `wake` cases apply input 67 ticks after the first prone pose in the US replay. The driver also tries High four ticks after that pose and Guard or Leap before it. In `fallguard-11`, Tifa presses Guard after hitting the wall. She recovers directly into a roll and avoids two points of landing damage. In `wakepower-1`, Han’s missile skims a wall before turning back into Tifa. The paired tests check when the hit lands, how far Tifa moves and her reaction through recovery. In `wakehigh-12`, Django can make contact three times during one recovery. The US player re-enables the attack from the action data (`EZ00.EXE` at `0x80030648`).
 
@@ -283,14 +288,15 @@ The [92 values per fighter](../tools/versus_trial.h) include motion, facing, pos
 
 ### Projectile paths
 
-The `charge` and `timing` suites also compare every active projectile position in [38 single-caster recordings](../data/versus-shots-us.json) across 11 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
+The `charge`, `timing` and `drive` suites also compare every active projectile position in [59 single-caster recordings](../data/versus-shots-us.json) across 11 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
 
-These 26,576 ticks contain 2,240 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters, impact art, Yoko’s cord, mines and airborne explosives. The fighter and joint checks still run on all of these attacks.
+These 41,666 ticks contain 3,846 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters, impact art, Yoko’s cord, mines and airborne explosives. The fighter and joint checks still run on all of these attacks.
 
 | Replay | What to check |
 | --- | --- |
 | `ptap-16` | Yuffie’s second star falls along its arc and embeds at the ropes at US tick 1635. It stays there through tick 1731. |
 | `max-6` | Sasuke’s second charged blade clears the ropes. The remaining timer drops to 20 and the blade can come back toward the ring. |
+| `driveheavy-2` | Godhand launches the low shot. Holding both buttons steers it upward. Compare the flight with `drivelow-2` from tick 1592 (US `EZ00.EXE` at `0x800727a4`). |
 | `ptap-2` | Godhand’s shot skims a wall and disappears on its third hard contact. |
 | `doublepower-11` | Tifa’s second shot stops steering and continues along the wall. |
 | `max-13` | Sephiroth’s second bolt keeps moving along the floor before its fourth contact. |

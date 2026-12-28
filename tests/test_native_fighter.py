@@ -464,6 +464,30 @@ class NativeFighter(unittest.TestCase):
                          [(slot, 1, True, [695, 1114, -41]) for slot in range(3)])
         self.assertEqual(data(6)["players"][1]["projectile"]["position"], han["projectiles"][0]["position"])
 
+        # A low release sends three stars out from the same point.
+        # One stays on the floor while the others rebound.
+        calls = check_versus.mcp_replay("drivelow-16", 1598)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 12, "p1": ["circle"]}),
+                          ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(s["aim"], s["launched"], s["position"])
+                          for s in data(3)["players"][0]["projectiles"]],
+                         [("low", True, [306, 1185, -143])]*3)
+        self.assertEqual(sorted(s["position"] for s in data(5)["players"][0]["projectiles"]),
+                         [[2325, 204, -17], [2570, 352, 277], [2793, 453, -419]])
+
+        # Cancelling Lee's charge switches the contact mode before the
+        # staff disappears, which lets it push the other fighter away.
+        calls = check_versus.mcp_replay("driveguard-3", 1586)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 6, "p1": ["circle", "r2"]}),
+                          ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["weapon"], p["weapon_mode"], p["cast_pending"]) for p in
+                          (data(3)["players"][0], data(5)["players"][0])],
+                         [(True, 0, 0x5745), (True, 1, 0)])
+
         # Django queues a power follow-up one tick before switching clips.
         calls = check_versus.mcp_replay("holdpower-12", 1581)
         replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +

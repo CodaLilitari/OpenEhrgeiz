@@ -49,6 +49,15 @@ static const char *shot_mode(ehr_shot_mode mode) {
     return "unknown";
 }
 
+static const char *shot_aim(ehr_shot_aim aim) {
+    switch (aim) {
+        case EHR_SHOT_LEVEL: return "level";
+        case EHR_SHOT_HIGH: return "high";
+        case EHR_SHOT_LOW: return "low";
+    }
+    return "unknown";
+}
+
 static void combat(const match *g) {
     printf("{\"ticks\":%u,\"round\":%u,\"power_limit\":%u,\"players\":[",
            g->time,g->round,(unsigned)EHR_MAX_POWER_TICKS);
@@ -59,23 +68,26 @@ static void combat(const match *g) {
                "\"input\":%u,\"pressed\":%u,\"buffered\":%u,\"buffer_time\":%u,"
                "\"chain\":%u,\"chain_time\":%u,\"cast_pending\":%u,\"next\":%u,"
                "\"charging\":%s,\"power_ticks\":%u,\"drain_phase\":%u,"
+               "\"weapon\":%s,\"weapon_mode\":%u,"
                "\"start\":%u,\"finish\":%u,\"fire\":%u,\"contact\":%u,"
                "\"frozen\":%s,\"pause_delay\":%u,\"pause_length\":%u,\"projectiles\":[",
                i ? "," : "",g->options.record[i],a->id,p->tick,p->life,p->meter,
                p->input,p->pressed,p->buffered,p->buffered ? p->buffer_time : 0,
                p->chain,p->chain_time,p->cast_pending,p->next,
                boolean_text(p->state==EHR_CHARGING),p->power_ticks,p->drain,
+               boolean_text(p->weapon),p->weapon ? p->weapon_mode : 0,
                a->start,a->finish,a->fire,p->contact,
                boolean_text(p->frozen),p->pause_delay,p->pause_length);
         int first=1;
         for (unsigned j=0; j<EHR_SHOTS; ++j) {
             const ehr_projectile *s=&g->duel.shot[i][j];
             if (!s->duration) continue;
-            printf("%s{\"slot\":%u,\"source\":%u,\"mode\":\"%s\",\"launched\":%s,"
+            printf("%s{\"slot\":%u,\"source\":%u,\"mode\":\"%s\",\"aim\":\"%s\",\"launched\":%s,"
                    "\"age\":%u,\"duration\":%u,\"position\":[%d,%d,%d],"
                    "\"velocity\":[%d,%d,%d],\"step\":[%d,%d,%d],"
                    "\"impacts\":%u,\"damage\":%u,\"guided\":%s,\"returning\":%s,\"caught\":%s}",
-                   first ? "" : ",",j,s->source,shot_mode(s->mode),boolean_text(ehr_projectile_launched(s)),
+                   first ? "" : ",",j,s->source,shot_mode(s->mode),shot_aim(s->aim),
+                   boolean_text(ehr_projectile_launched(s)),
                    s->age,s->duration,s->origin.x,s->origin.y,s->origin.z,
                    s->velocity.x,s->velocity.y,s->velocity.z,s->step.x,s->step.y,s->step.z,
                    s->impacts,s->damage,boolean_text(s->guided),boolean_text(s->returning),boolean_text(s->caught));

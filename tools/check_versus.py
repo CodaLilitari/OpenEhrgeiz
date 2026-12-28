@@ -532,6 +532,21 @@ def wake_trials() -> dict:
     return cases
 
 
+def drive_trials() -> dict:
+    # Keep Power down while the second input arrives so the held
+    # charge path is tested separately from a simultaneous chord.
+    cases = {}
+    for one, two, side, who in ROSTER:
+        for tag, key in (("drivehigh", "triangle"), ("drivelow", "cross"),
+                         ("driveheavy", "triangle cross"), ("driveguard", "r2"),
+                         ("drivestep", "up"), ("drivegh", "r2 triangle"),
+                         ("drivegl", "r2 cross")):
+            pad = list(close_range("circle", side, 50))
+            pad[side] += "\n" + chord(key, 1585, 7)
+            cases[f"{tag}-{who}"] = (one, two, 2130, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
@@ -543,6 +558,7 @@ add_suite("recovery", recovery_trials())
 add_suite("clinch", clinch_trials())
 add_suite("footwork", footwork_trials())
 add_suite("wake", wake_trials())
+add_suite("drive", drive_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:
@@ -597,7 +613,11 @@ FLIGHTS = {
     f"{move}-{who}"
     for move in ("ptap", "doublepower", "max", "ultimate")
     for who in (1, 2, 6, 7, 11, 12, 16, 17)
-} | {f"{move}-{who}" for move in ("max", "ultimate") for who in (10, 13, 19)}
+} | {f"{move}-{who}" for move in ("max", "ultimate") for who in (10, 13, 19)} | {
+    f"{move}-{who}"
+    for move in ("drivehigh", "drivelow", "driveheavy")
+    for who in (2, 6, 7, 11, 12, 16, 17)
+}
 SHOT_FRAME = struct.Struct("<I24i")
 
 

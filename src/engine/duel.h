@@ -73,15 +73,20 @@ typedef enum ehr_shot_mode {
     EHR_NORMAL_SHOT, EHR_MINE, EHR_AIR_SHOT, EHR_BOMB, EHR_SMOKE
 } ehr_shot_mode;
 
+typedef enum ehr_shot_aim {
+    EHR_SHOT_LEVEL, EHR_SHOT_HIGH, EHR_SHOT_LOW
+} ehr_shot_aim;
+
 typedef struct ehr_projectile {
+    ehr_shot_aim aim;
     ehr_shot_mode mode;
     ehr_vec origin, velocity, step, next, track[5];
     int guided;
     unsigned index, impacts;
-    int yaw, pitch, speed, radius;
+    int yaw, pitch, speed, radius, gravity_y;
     int previous[3];
     unsigned age, duration, damage, source, flash;
-    int length;
+    int length, reel_turn;
     unsigned caught, returning, pulling;
 } ehr_projectile;
 

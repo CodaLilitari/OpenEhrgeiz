@@ -21,7 +21,8 @@ enum {
     EHR_CROUCH_PUNCH = 247, EHR_CROUCH_KICK = 248,
     EHR_RUN_PUNCH = 280, EHR_RUN_KICK = 282, EHR_RUN_HEAVY = 284,
     EHR_RUN_DUCK_HIGH = 288, EHR_RUN_DUCK_LOW = 289,
-    EHR_MOVE_POWER = 350, EHR_RUN_GRAB = 364,
+    EHR_CAST_HIGH = 323, EHR_CAST_LOW = 324, EHR_POWER_STEP = 325,
+    EHR_CANCEL_POWER = 349, EHR_MOVE_POWER = 350, EHR_RUN_GRAB = 364,
     EHR_BACK_GRAB = 312, EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
     EHR_LOW_GRAB = 357, EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_LOW_CLINCH = 373,
     EHR_BEAST_CATCH = 414, EHR_CATCH = 415, EHR_MAX_CATCH = 427,
@@ -44,7 +45,7 @@ typedef struct ehr_action {
     unsigned start, finish, recovery, level, damage, group, impulse, profile;
     unsigned recoil, release, response, counter, kind;
     unsigned stop, early_stop, stop_tick;
-    unsigned prepare, loop_end, cycles, fire, emitter, lock, free_aim, turn_after, lighten, face_after;
+    unsigned prepare, moving_charge, loop_end, cycles, fire, emitter, lock, pursue, free_aim, turn_after, lighten, face_after;
     unsigned force, force_counter, height[3], on_hit, on_contact;
     int distance[3];
     unsigned ground_response, ground_height;

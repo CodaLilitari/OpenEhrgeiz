@@ -302,7 +302,11 @@ static int commands(const ehr_actions *bank, unsigned index, ehr_bytes *out) {
     size_t size = bank->commands.length;
     if (!p || index >= count || count > 65535 || size < 4u + 4u*count) return 0;
     size_t start = ehr_u16(p + 4 + 4*index);
-    size_t end = index + 1 == count ? size : ehr_u16(p + 8 + 4*index);
+    /* Some actions share a command offset but have separate
+     * type and release bytes (Django's 67c4 and 67c5). */
+    unsigned next = index + 1;
+    while (next < count && ehr_u16(p + 4 + 4*next) == start) ++next;
+    size_t end = next == count ? size : ehr_u16(p + 4 + 4*next);
     if (start < 4 + 4*count || start >= end || end > size || end - start < 4) return 0;
     *out = (ehr_bytes){p + start, end - start};
     return 1;
@@ -324,12 +328,12 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->tumble = out->stop = out->early_stop = out->stop_tick = 0;
     out->ground_response = out->ground_height = out->ground_distance = 0;
     out->start = out->finish = out->recovery = out->level = out->damage = out->group = 0;
-    out->recoil = out->response = out->counter = out->prepare = out->loop_end = out->fire = out->lock = 0;
+    out->recoil = out->response = out->counter = out->prepare = out->loop_end = out->fire = out->lock = out->pursue = 0;
     out->force = out->force_counter = out->on_hit = out->on_contact = 0;
     out->height[0] = out->height[1] = out->height[2] = 100;
     out->distance[0] = out->distance[1] = out->distance[2] = 30;
     out->pause_delay = out->pause_length = 0;
-    out->drain_tick = out->debit = out->cycles = out->change = out->emitter = 0;
+    out->moving_charge = out->drain_tick = out->debit = out->cycles = out->change = out->emitter = 0;
     /* US EZ00 0x8002ec48, 0x8002f0a8. Nonattack branches can read
      * their recovery tick from the high byte of the command index. */
     out->kind = bank->commands.data[6+4*index];
@@ -396,6 +400,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x27 && c[1] == 25) out->rebound = 1;
         if (c[0] == 0x27 && c[1] == 20) out->immediate = 1;
         if (c[0] == 0x27 && c[1] == 21) out->slow = 1;
+        if (c[0] == 0xa5 && c[1] == 19) out->pursue = c[2];
         if ((c[0] == 0xa3 || c[0] == 0xa6) && c[1] == 19) out->lock = c[2];
         if (c[0] == 0xd0) out->debit = 1;
         if (c[0] == 0xc5) out->drain_tick = c[2];
@@ -405,6 +410,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
             out->cycles = c[3];
         }
         if (c[0] == 0xc7 && c[3] == 0xc0) out->change = c[2];
+        if (c[0] == 0x28 && c[1] == 1) out->moving_charge = 1;
         if (c[0] == 0x1c) {
             if (c[2] == 255) {
                 out->prepare = c[5];
