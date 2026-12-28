@@ -14,10 +14,12 @@ enum {
     EHR_ABOUT_FACE = 60, EHR_TURN = 63, EHR_DROP = 84,
     EHR_START_RUN = 147, EHR_RUN = 155,
     EHR_AIR_PUNCH = 190, EHR_AIR_POWER = 197,
-    EHR_AIR_BODY = 222, EHR_AIR_LEGS = 223,
+    EHR_AIR_FLIP = 212, EHR_AIR_REVERSE = 213,
+    EHR_AIR_BODY = 222, EHR_AIR_LEGS = 223, EHR_AIR_FRONT = 224,
     EHR_AIR_HIT = 225, EHR_PUNCH = 226, EHR_KICK = 228, EHR_HEAVY = 230,
     EHR_HIGH_POWER = 231, EHR_LOW_POWER = 232,
-    EHR_RUN_PUNCH = 280, EHR_RUN_KICK = 282, EHR_MOVE_POWER = 350, EHR_RUN_GRAB = 364,
+    EHR_RUN_PUNCH = 280, EHR_RUN_KICK = 282, EHR_RUN_DUCK_HIGH = 288,
+    EHR_MOVE_POWER = 350, EHR_RUN_GRAB = 364,
     EHR_BACK_GRAB = 312, EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
     EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_CATCH = 415, EHR_MAX_CATCH = 427,
     EHR_THROW = 454, EHR_SLAM = 493
@@ -41,7 +43,7 @@ typedef struct ehr_action {
     unsigned force, force_counter, height[3], distance[3], on_hit, on_contact;
     unsigned pause_delay, pause_length;
     unsigned debit, change, drain_tick;
-    int exit_turn, track, pierce;
+    int exit_turn, track, pierce, tumble;
     unsigned reaction[4];
     int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, jump, air_mode;
 } ehr_action;
@@ -52,6 +54,7 @@ typedef struct ehr_pairing {
     int turn;
 } ehr_pairing;
 int ehr_action_pair(const ehr_action *action, int lead, ehr_pairing *out);
+unsigned ehr_action_tumble(const ehr_action *action, unsigned time, int landing);
 unsigned ehr_action_debit(const ehr_action *action, unsigned tick);
 unsigned ehr_action_damage(const ehr_action *action, unsigned tick);
 

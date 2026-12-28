@@ -258,6 +258,12 @@ def combat_suites() -> None:
             pad = ["", ""]
             pad[side] = chord(key, 1512, 6) + "\n" + chord(forward, 1500, 20)
             run[f"running{tag}-{who}"] = (one, two, 1975, *pad)
+        for tag, length, time, keys, hold, end in (
+                ("runningduck", 19, 1513, "r2 triangle", 6, 1950),
+                ("chargedrush", 23, 1512, "circle", 64, 2000)):
+            pad = ["", ""]
+            pad[side] = chord(forward, 1500, length) + "\n" + chord(keys, time, hold)
+            run[f"{tag}-{who}"] = (one, two, end, *pad)
         for tag, key in (("high", "triangle"), ("low", "cross")):
             standing[f"back{tag}-{who}"] = (one, two, 1940, *close_range(back + " " + key, side, 6))
             for prefix, keys, hold in (("forward", forward + " " + key, 6),
@@ -323,10 +329,15 @@ def string_trials(strings: tuple[str, ...]) -> dict:
 def pressure_trials() -> dict:
     cases = {}
     for one, two, side, who in ROSTER:
+        pad = ["", ""]
+        pad[side] = chord("cross", 1560, 5)
+        pad[1-side] = chord("right" if side else "left", 1552, 28)
+        cases[f"approach-{who}"] = (one, two, 1970, *pad)
         cases[f"heavy-{who}"] = (one, two, 1980, *close_range("triangle cross", side, 6))
         for tag, attack, hold, response, end in (
                 ("highblock", "triangle", 5, chord("r2", 1563, 55), 1920),
                 ("highguard", "triangle", 4, chord("r2", 1540, 70), 1880),
+                ("antiair", "triangle cross", 6, chord("l2", 1555, 13), 1980),
                 ("intercept", "triangle", 5, chord("l2", 1560, 14), 1940),
                 ("highcounter", "triangle", 4, chord("triangle", 1579, 5), 1940),
                 ("powerguard", "circle", 6, chord("r2", 1545, 128), 1960),

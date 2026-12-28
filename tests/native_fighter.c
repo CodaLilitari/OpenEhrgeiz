@@ -386,6 +386,22 @@ static void options(void) {
     assert(ehr_action_chain(&a,5,0,0x3d,&delay)==294 && !delay);
     assert(ehr_action_chain(&a,10,0,0x3d,&delay)==295 && !delay);
 
+    /* Tumble loops change motion on a marker, and keep the most
+     * recent complete landing option if the next one is truncated. */
+    const uint8_t fall[] = {
+        0x0b,1,6,8, 0,0,0,0, 0x1d,4,34,1,
+        0x91,0,2,0, 35,1,0,0, 0x91,0,6,0, 36,1,0,0
+    };
+    const uint8_t widths[0xd5] = {[0x0b]=2,[0x1d]=1,[0x91]=2};
+    ehr_action roll = {.commands={fall,sizeof fall},.option_words=widths,.tumble=1};
+    assert(!ehr_action_tumble(&roll,3,0));
+    assert(ehr_action_tumble(&roll,4,0) == 290);
+    assert(!ehr_action_tumble(&roll,1,1));
+    assert(ehr_action_tumble(&roll,5,1) == 291);
+    assert(ehr_action_tumble(&roll,6,1) == 292);
+    for (roll.commands.length=0; roll.commands.length<sizeof fall; ++roll.commands.length)
+        assert(ehr_action_tumble(&roll,6,1) == (roll.commands.length >= 20 ? 291u : 0u));
+
     const uint8_t expenses[] = {
         2,0,0,0, 0xd0,6,3,0, 0xd0,3,3,0, 0xd0,8,4,0,
         0xff,1,1,1, 0xd0,9,3,0

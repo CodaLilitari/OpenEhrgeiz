@@ -222,11 +222,11 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | --- | ---: | --- |
 | `charge` | 68 | Shorter and full Power holds at two distances |
 | `standing` | 238 | Forward, back, side, guarded and held attacks, directional Power and two attack + Power chords |
-| `run` | 68 | High, Low, Grab and Power after a run-in |
+| `run` | 102 | High, Low, guarded High, Grab, tapped and held Power after a run-in |
 | `air` | 204 | Short, long, running and ranged jumps, guard + Power together or from a crouch, attacks, landing Low and airborne casts |
 | `throws` | 68 | Forward, back and side grabs and a late duck |
 | `links` | 136 | Eight strings of three presses, including High, High, Power |
-| `pressure` | 187 | Heavy attack, early and late low guard, Power against guard, a return punch, takeoff interceptions, turns, interruptions, simultaneous strikes and a second grab |
+| `pressure` | 221 | Heavy attack, early and late low guard, Power against guard, a return punch, takeoff and airborne interceptions, a run into Low, turns, interruptions, simultaneous strikes and a second grab |
 
 Try `shortair-2` for Godhand's bomb rebounding into its owner, `shortair-8` for Yoko's three airborne charges, `turnhit-4` for a hit during a running turn and `runjump-10` for Cloud crossing behind his opponent.
 
@@ -248,6 +248,7 @@ The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by t
 - For low throws and rebounds see `0x80072e8c` and `0x800796ac`. Yoko's charges start testing the lower target on the ground. Stationary stances have their own exclusions at `0x8007f310`. Godhand's timed blast can hurt either fighter.
 - See `0x8002ce48` for ducking under a strike, `0x80050ac4` and `0x80050ae8` for separate impact and damage scales on a counter, and `0x80051a44` for stun after contact. Launch and landing use `0x80029184`, `0x80029314` and `0x80031348`. Airborne attack steering and the remaining flight check use `0x80027d38` and `0x8003b7b8`.
 - The air flag is saved after contact at `0x80033308`. Airborne hits use a separate damage scale (`0x8004ffb8`), command 20's air launch parameters and a reaction selected by the struck region (`0x800525f8`). See `0x80044814` for the standing reaction above ground. Yoko's tether length uses the horizontal plane at `0x80078ce0`.
+- In `runningduck-4`, Inoba uses slot 288, goes to the floor and rolls back to his feet. Compare `antiair-1` with `antiair-11` for different air reactions. Command `1d` changes motion during the tumble, while `91` supplies the landing clip. Both preserve the original launch and the accumulated fall.
 - [Power and equipment](../src/engine/duel.c) use the cost table at file offset `0xcedcc`, Jo's alternate actions at `0xd3488` and timing commands from the fighter's bank. See `0x80034acc` for the cost check and `0x80030b64` and `0x8004da18` for weapon changes. [Costume groups](../src/engine/combat.c) correspond to the flags at player offset `0xebc`. The native renderer keeps the detailed mesh even when the original switches to its coarse version. Lee's [staff curves](../src/engine/motion.c) come from US `ALLBIN.BIN` record 454.
 - The [equipment contact tables](../src/engine/contact.c) start at file offsets `0xd84a0`, `0xd84ec` and `0xd3d10`. See `0x800546a0` for hit selection, `0x8005138c` for launch speed, `0x800720dc` for missile flight, `0x8007fe58` for projectile contact and `0x80078b08` and `0x80077dac` for Yoko's cord.
 - Follow two-shot steering at `0x80070a10`, Godhand and Vincent's volleys at `0x8007255c`, Doza at `0x80073908`, smoke capsule deflection at `0x800768ac` and the charged yo-yo at `0x800776d8`. See `0x8004ec78` for the second contact on a catch and `0x800524ec` for the full-charge catch table.

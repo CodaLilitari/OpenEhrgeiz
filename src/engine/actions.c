@@ -27,7 +27,9 @@ static const uint8_t *next_option(const ehr_action *action, size_t *pos) {
     if (!length || length > data.length - *pos) return NULL;
     switch (*c) {
     case 9: case 0x0b: case 0x1c: case 0x25: case 0x2b: case 0x89: if (length < 8) return NULL; break;
-    case 0x20: case 0xb4: case 0xa0: if (length < 12) return NULL; break;
+    case 0x91: if (length < 8) return NULL; break;
+    case 0x20: if (length < 16) return NULL; break;
+    case 0xb4: case 0xa0: if (length < 12) return NULL; break;
     }
     *pos += length;
     return c;
@@ -103,6 +105,20 @@ unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned but
 
 unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button) {
     return ehr_action_branch(action,time,button,NULL);
+}
+
+/* A tumbling hit can change animation in flight (1d), loop,
+ * then enter the most recent landing branch (91). */
+unsigned ehr_action_tumble(const ehr_action *action, unsigned time, int landing) {
+    if (!action || !action->tumble || !action->commands.length) return 0;
+    size_t pos = options(action);
+    const uint8_t *c;
+    unsigned move = 0;
+    while ((c = next_option(action,&pos))) {
+        if (!landing && *c == 0x1d && c[1] == time) return ehr_u16(c+2);
+        if (landing && *c == 0x91 && ehr_u16(c+2) <= time) move = ehr_u16(c+4);
+    }
+    return move;
 }
 
 unsigned ehr_action_ignore(const ehr_action *action, unsigned time) {
@@ -212,6 +228,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->id = id;
     out->option_words = tables->option_words;
     out->air = NULL;
+    out->tumble = 0;
     out->start = out->finish = out->recovery = out->level = out->damage = out->group = 0;
     out->recoil = out->response = out->counter = out->prepare = out->loop_end = out->fire = out->lock = 0;
     out->force = out->force_counter = out->on_hit = out->on_contact = 0;
@@ -243,6 +260,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     }
     size_t pos = options(out);
     while ((c = next_option(out,&pos))) {
+        if (c[0] == 0x13 && out->kind == 41) out->tumble = 1;
         if (c[0] == 0x28 && c[1] == 4) out->track = 1;
         if (c[0] == 0x28 && c[1] == 20) out->pierce = 1;
         if (c[0] == 3) out->exit_turn = ehr_s16(ehr_u16(c+2));
