@@ -68,7 +68,7 @@ static void combat(const match *g) {
                "\"input\":%u,\"pressed\":%u,\"buffered\":%u,\"buffer_time\":%u,"
                "\"opening_key\":%u,\"opening_time\":%u,\"opening_run\":%s,\"damage\":%u,"
                "\"chain\":%u,\"chain_time\":%u,\"cast_pending\":%u,\"next\":%u,\"hit_protected\":%s,"
-               "\"charging\":%s,\"power_ticks\":%u,\"drain_phase\":%u,"
+               "\"charging\":%s,\"power_ticks\":%u,\"drain_phase\":%u,\"floor_lock\":%u,"
                "\"weapon\":%s,\"weapon_mode\":%u,"
                "\"start\":%u,\"finish\":%u,\"fire\":%u,\"contact\":%u,"
                "\"frozen\":%s,\"pause_delay\":%u,\"pause_length\":%u,\"projectiles\":[",
@@ -79,6 +79,7 @@ static void combat(const match *g) {
                p->chain,p->chain_time,p->cast_pending,p->next,
                boolean_text(ehr_action_protected(a,p->tick+1)),
                boolean_text(p->state==EHR_CHARGING),p->power_ticks,p->drain,
+               p->floor_lock ? p->floor_lock-1 : 0,
                boolean_text(p->weapon),p->weapon ? p->weapon_mode : 0,
                a->start,a->finish,a->fire,p->contact,
                boolean_text(p->frozen),p->pause_delay,p->pause_length);

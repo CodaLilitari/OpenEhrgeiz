@@ -356,6 +356,23 @@ static void options(void) {
     assert(ehr_action_protected(&change,11) && !ehr_action_protected(&change,12));
     change.expose = 0;
     assert(ehr_action_protected(&change,12));
+
+    /* The victim's free flight starts and lands inside the paired
+     * action. A partial key or an empty interval cannot launch it. */
+    uint8_t toss[24] = {6,0,15,0, 0x1b,100,5,0, 14,0,15,0};
+    ehr_action victim = {.kind=15,.clip={.ticks=20},.commands={toss,sizeof toss}};
+    ehr_pairing pair;
+    assert(ehr_action_pair(&victim,0,&pair) && pair.toss==toss+4 && pair.hit==15);
+    for (size_t n=8; n<sizeof toss; ++n) {
+        victim.commands.length=n;
+        assert(!ehr_action_pair(&victim,0,&pair));
+    }
+    victim.commands.length=sizeof toss;
+    toss[10]=5;
+    assert(!ehr_action_pair(&victim,0,&pair));
+    toss[10]=21;
+    assert(!ehr_action_pair(&victim,0,&pair));
+
     assert(!ehr_action_ignore(&a,1) && ehr_action_ignore(&a,6) == 0x10100);
     assert(!ehr_action_ignore(&a,7));
     assert(!ehr_action_follow(&a,3,2) && !ehr_action_follow(&a,7,1));

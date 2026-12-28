@@ -532,6 +532,35 @@ class NativeFighter(unittest.TestCase):
                          [[[1592, 123, -521], [3477, 118, 950]],
                           [[-870, 106, 2326], [1090, 116, -1515]], []])
 
+        # US EZ00 0x8002e3b4. Retracting the cord pauses the fractional
+        # drain. Yoko spends a unit as soon as the second throw goes live.
+        calls = check_versus.mcp_replay("moveagain-8", 1677)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 1}), ("combat", {}),
+                          ("step", {"frames": 1}), ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["meter"], p["drain_phase"]) for p in
+                          (data(i)["players"][1] for i in (3, 5, 7))],
+                         [(146, 2), (146, 3), (145, 0)])
+
+        # Inoba catches Koji a second time. At tick 1938 the victim
+        # moves independently of the hold. Landing at 1967 takes 20 HP.
+        # The stun delays the ordinary floor action until tick 2031.
+        calls = check_versus.mcp_replay("stackguard-4", 1937)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("step", {"frames": 1}), ("step", {"frames": 28}),
+                          ("step", {"frames": 1}), ("step", {"frames": 16}), ("combat", {}),
+                          ("step", {"frames": 47}), ("combat", {}), ("step", {"frames": 1}),
+                          ("combat", {}), ("step", {"frames": 195}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["position"], p["hp"]) for p in
+                          (data(i)["players"][0] for i in (3, 4, 5))],
+                         [([-679, 2074, 481], 104), ([-679, 220, 3197], 104), ([-679, 133, 3294], 84)])
+        self.assertEqual([(p["action"], p["tick"], p["floor_lock"]) for p in
+                          (data(i)["players"][0] for i in (7, 9, 11))],
+                         [(0x4f02, 0, 48), (0x4f02, 47, 1), (0x4f02, 0, 0)])
+        self.assertEqual(data(12)["players"][0]["action"], 0x4f03)
+
         # The same held buttons produce a Heavy on the last opening
         # tick, or a planned follow-up when the Low is one tick later.
         for name, action, pressed, link, wait in (
@@ -601,6 +630,50 @@ class NativeFighter(unittest.TestCase):
         self.assertEqual([(p["action"], p["position"], p["meter"]) for p in
                           (data(i)["players"][1] for i in (4, 5))],
                          [(0x61b1, [-1925, 774, -577], 142), (0x6190, [-3720, 516, -577], 128)])
+
+        # Start of Jo's second full stride, and the first turn of a
+        # backward run. Both use the new clip even on a repeated ID.
+        for direction, frames, action, position, yaw in (
+                ("left", 53, 0x6181, [-1920, 774, -577], 1024),
+                ("right", 1, 0x6197, [1258, 544, -63], 1658)):
+            with self.subTest(wolf=direction):
+                replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                                 [("step", {"frames": frames, "p2": [direction]}), ("stop", {})])
+                self.assertFalse(any(r["isError"] for r in replies))
+                player = data(3)["players"][1]
+                self.assertEqual((player["action"], player["position"], player["yaw"]),
+                                 (action, position, yaw))
+
+        # Release before the first backward stride, then check the
+        # short brake. US tick 1652 is the first pose of 0x61d0.
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("step", {"frames": 5, "p2": ["right"]}), ("step", {"frames": 27}),
+                          ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        player = data(4)["players"][1]
+        self.assertEqual((player["action"], player["position"], player["yaw"]),
+                         (0x61d0, [2026, 544, 191], 1024))
+
+        # US 0x6196 reverts the wolf at tick 1672 without another
+        # Power debit. The two landings skip different numbers of poses.
+        for hold, change, landing in ((5, [-225, 1973, -385], [-1470, 1058, -414]),
+                                      (18, [-247, 2607, -390], [-867, 984, -1577])):
+            with self.subTest(wolf_jump=hold):
+                sequence = [{"frames": 28, "p2": ["left"]},
+                            {"frames": hold, "p2": ["left", "r2", "circle"]},
+                            {"frames": 20 - hold, "p2": ["left"]},
+                            {"frames": 3, "p2": ["left", "circle"]}]
+                replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                                 [("step", {"sequence": sequence}),
+                                  ("step", {"frames": 1, "p2": ["left", "circle"]}),
+                                  ("step", {"sequence": [{"frames": 1, "p2": ["left", "circle"]},
+                                                         {"frames": 19, "p2": ["left"]},
+                                                         {"frames": 22}]}), ("stop", {})])
+                self.assertFalse(any(r["isError"] for r in replies))
+                players = [data(i)["players"][1] for i in (3, 4, 5)]
+                self.assertEqual([(p["action"], p["transformed"], p["meter"]) for p in players],
+                                 [(0x6196, True, 142), (0x6196, False, 142), (0x6196, False, 142)])
+                self.assertEqual([p["position"] for p in players[1:]], [change, landing])
 
         # A second hit at zero lift sends Sasuke straight down.
         # US EZ00 ticks 1659, 1666, 1679 and 1709 include the floor turn.

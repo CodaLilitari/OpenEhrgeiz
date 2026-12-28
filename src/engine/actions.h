@@ -45,18 +45,18 @@ typedef struct ehr_action {
     unsigned start, finish, recovery, level, damage, group, impulse, profile;
     unsigned recoil, release, response, counter, kind;
     unsigned stop, early_stop, stop_tick;
-    unsigned prepare, moving_charge, loop_end, cycles, fire, emitter, lock, pursue, free_aim, turn_after, lighten, face_after;
+    unsigned prepare, moving_charge, loop_end, cycles, fire, emitter, lock, pursue, free_aim, aim_lock, turn_after, lighten, face_after;
     unsigned force, force_counter, height[3], on_hit, on_contact;
     int distance[3];
     unsigned ground_response, ground_height;
     int ground_distance;
     unsigned pause_delay, pause_length;
-    unsigned debit, change, drain_tick;
+    unsigned debit, change, revert, drain_tick;
     int entry_turn, exit_turn, track, pierce, tumble;
     const uint8_t *range_link, *range_damage;
     const uint32_t *ignore_masks;
     unsigned drop_tick, mirror, fixed_stun, wall_start, wall_end;
-    unsigned protect, expose;
+    unsigned protect, expose, stun_tick, stun_time;
     unsigned reaction[4];
     int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, jump, air_mode;
 } ehr_action;
@@ -65,6 +65,7 @@ typedef struct ehr_action {
 typedef struct ehr_pairing {
     unsigned partner, next, damage, hit, branch, branch_tick, floor, lift;
     int turn;
+    const uint8_t *toss;
 } ehr_pairing;
 int ehr_action_pair(const ehr_action *action, int lead, ehr_pairing *out);
 unsigned ehr_action_breakfall(const ehr_action *action, unsigned time, int *height);

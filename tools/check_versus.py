@@ -587,6 +587,36 @@ def chord_trials() -> dict:
     return cases
 
 
+def repeat_cast_trials() -> dict:
+    """Try directional Power twice, then compare Guard with a fourth cast."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        move = ("left" if side else "right") + " circle"
+        for tag, count, gap, last, key in (("moveguard", 1, 90, 2090, "r2"),
+                                           ("moveagain", 1, 90, 2090, move),
+                                           ("stackguard", 3, 75, 2300, "r2"),
+                                           ("stackpower", 3, 75, 2300, move)):
+            pad = list(close_range(move, side, 6))
+            for step in range(1, count + 1):
+                pad[side] += "\n" + chord(key if step == count else move, 1560 + step*gap, 6)
+            cases[f"{tag}-{who}"] = (one, two, last, *pad)
+    return cases
+
+
+def interrupt_trials() -> dict:
+    """Try to catch the start, release and recovery of a standing Power."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        for tag, key, offset in (("castfirst", GRAB, -5), ("castcatch", GRAB, 0),
+                                 ("castgrab", GRAB, 1), ("castreach", GRAB, 13),
+                                 ("castlate", GRAB, 60), ("castjab", "triangle", 0),
+                                 ("castlow", "cross", 0)):
+            pad = list(close_range("circle", side, 5))
+            pad[1-side] += "\n" + chord(key, 1560 + offset, 5)
+            cases[f"{tag}-{who}"] = (one, two, 2180, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
@@ -601,6 +631,8 @@ add_suite("wake", wake_trials())
 add_suite("drive", drive_trials())
 add_suite("release", release_trials())
 add_suite("chords", chord_trials())
+add_suite("repeat", repeat_cast_trials())
+add_suite("interrupt", interrupt_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:
@@ -664,7 +696,8 @@ FLIGHTS = {
     for move in ("airpower", "shortair", "heldair", "farair", "rushpower")
     for who in (1, 2, 6, 7, 8, 11, 16, 17)
 } | {
-    f"{move}-2" for move in ("forwardpower", "backpower", "sidepower", "runningpower", "chargedrush")
+    f"{move}-2" for move in ("forwardpower", "backpower", "sidepower", "runningpower", "chargedrush",
+                             "moveguard", "moveagain", "stackguard", "stackpower")
 } | {
     f"{move}-8" for move in ("ptap", "doublepower", "max", "ultimate", "drivehigh", "drivelow",
                             "driveheavy", "drivestep", "hold", "sidepower", "forwardpower", "backpower",

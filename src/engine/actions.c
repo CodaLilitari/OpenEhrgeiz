@@ -26,7 +26,7 @@ static const uint8_t *next_option(const ehr_action *action, size_t *pos) {
     size_t length = 4u*action->option_words[*c];
     if (!length || length > data.length - *pos) return NULL;
     switch (*c) {
-    case 9: case 0x0b: case 0x1c: case 0x25: case 0x2b: case 0x89: if (length < 8) return NULL; break;
+    case 9: case 0x0b: case 0x1c: case 0x25: case 0x2b: case 0x89: case 0x9a: if (length < 8) return NULL; break;
     case 0x3b: case 0x82: case 0x91: case 0xc0: if (length < 8) return NULL; break;
     case 0x20: if (length < 16) return NULL; break;
     case 0x0f: case 0x22: case 0xb4: case 0xa0: case 0x9d: if (length < 12) return NULL; break;
@@ -260,6 +260,13 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
         else if (c[0] == 3) out->turn += ehr_s16(ehr_u16(c+2));
         else if (c[0] == 0x0a) out->turn = ehr_s16(ehr_u16(c+2));
         else if (c[0] == (lead ? 0x11 : 0x12)) out->lift = c[2];
+        else if (!lead && c[0] == 0x1b) {
+            if (size < 20 || !c[2] || ehr_u16(c+4) < c[2] ||
+                ehr_u16(c+6) <= ehr_u16(c+4) || ehr_u16(c+6) > a->clip.ticks ||
+                ehr_u16(c+14)) return 0;
+            out->toss = c;
+            len = 20;
+        }
         else if (c[0] == 9 && size >= 8) {
             if (c[1] == 0x1a && c[4] && c[5] >= c[4]) {
                 out->branch = ehr_u16(c+2);
@@ -338,18 +345,18 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->height[0] = out->height[1] = out->height[2] = 100;
     out->distance[0] = out->distance[1] = out->distance[2] = 30;
     out->pause_delay = out->pause_length = 0;
-    out->moving_charge = out->drain_tick = out->debit = out->cycles = out->change = out->emitter = 0;
+    out->moving_charge = out->drain_tick = out->debit = out->cycles = out->change = out->revert = out->emitter = 0;
     /* US EZ00 0x8002ec48, 0x8002f0a8. Nonattack branches can read
      * their recovery tick from the high byte of the command index. */
     out->kind = bank->commands.data[6+4*index];
     out->release = bank->commands.data[7+4*index];
     for (unsigned i = 0; i < 4; ++i) out->reaction[i] = 0;
     out->range_link = out->range_damage = NULL;
-    out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->turn_after = out->lighten = out->face_after = 0;
+    out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->aim_lock = out->turn_after = out->lighten = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
     out->wall_start = out->wall_end = 0;
-    out->protect = out->expose = 0;
+    out->protect = out->expose = out->stun_tick = out->stun_time = 0;
     out->entry_turn = out->exit_turn = 0;
     out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
     const uint8_t *c = out->commands.data;
@@ -381,6 +388,11 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0xa4 && c[1] == 17) out->face_after = c[2];
         if (c[0] == 0xa4 && c[1] == 19) out->turn_after = c[2];
         if (c[0] == 0xa1 && !c[1]) out->free_aim = c[2];
+        if (c[0] == 0xa2 && !c[1]) out->aim_lock = c[2];
+        if (c[0] == 0x9a) {
+            out->stun_tick = c[2];
+            out->stun_time = ehr_u16(c+4);
+        }
         if (c[0] == 0x21) out->mirror = ehr_u16(c+2);
         if (c[0] == 0x2f) out->fixed_stun = c[1];
         /* US EZ00 0x8002f6b8 and 0x80030718. Bit 29 of the flags
@@ -398,7 +410,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x22 && (c[1] == 0x3b || c[1] == 0x3c)) out->range_link = c;
         if (c[0] == 0x8a) out->drop_tick = c[2];
         if (c[0] == 2) out->stop = ehr_u16(c+2);
-        if (c[0] == 0xc0 && c[2] == 1) {
+        if (c[0] == 0xc0 && c[2] && c[2] <= c[1]) {
             out->stop_tick = c[1];
             out->early_stop = ehr_u16(c+4);
         }
@@ -422,7 +434,10 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
             out->loop_end = c[2];
             out->cycles = c[3];
         }
-        if (c[0] == 0xc7 && c[3] == 0xc0) out->change = c[2];
+        if (c[0] == 0xc7 && c[3] == 0xc0) {
+            out->change = c[2];
+            out->revert = c[1] == 2;
+        }
         if (c[0] == 0x28 && c[1] == 1) out->moving_charge = 1;
         if (c[0] == 0x1c) {
             if (c[2] == 255) {

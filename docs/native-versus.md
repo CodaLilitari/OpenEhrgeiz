@@ -66,7 +66,7 @@ Tap **Power** while standing. In the development build, try holding it and relea
 | Try this | What to look for |
 | --- | --- |
 | Cloud, Sephiroth or Zack | Draw the sword, step toward the opponent, then try High or Low. The gauge drains while the weapon is out. |
-| Jo | Transform, then move and press High to pounce. Press Power again to change back or let the gauge run out. |
+| Jo | Transform, then move and press High to pounce. Press Power again to change back or let the gauge run out. In the development build, try a running jump as the wolf. High or Low queues a landing attack. Power with enough time in the air turns Jo human before landing. |
 | Yoko | Cast the yo-yo from a few steps away. A catch can pull the other fighter toward her. |
 | Lee | Watch the staff turn in his hand as he strikes. |
 | Koji or Inoba | Face a human opponent and try the power throw. |
@@ -186,6 +186,8 @@ The development build adds `combat`. Use the adapter and player from the same ch
 - Use `--case drivelow-16 --mcp-at 1598` and call `combat`. Yuffie has three launched stars at `[306,1185,-143]` with `aim` set to `low`. Step 12 ticks holding P1 Power. The three heights are now 204, 352 and 453. `aim` describes the release (`level`, `high` or `low`). The actual trajectory can change in flight.
 - In `--case driveguard-3 --mcp-at 1586`, Lee still has `weapon` set with `weapon_mode` zero. His `cast_pending` is 0x5745. Step six ticks holding P1 Guard and Power. His staff is still visible and its contact mode is now 1.
 - Use `--case holdpower-12 --mcp-at 1581` to see P1 Django's `chain` of 26568 (0x67c8) and `chain_time` of 1. Step one tick. The queued ID becomes the current action and the queue clears. `buffered` is the pending button mask, `cast_pending` a deferred cast and `next` the pending reaction. Zero means empty.
+- In `--case moveagain-8 --mcp-at 1677`, P2 Yoko has 146 units of Power. Step twice, one tick at a time. The `drain_phase` goes from 2 to 3 to 0, and the gauge drops to 145 on the second step. A repeated cast keeps the partial drain (US `EZ00.EXE`, `0x8002e3b4`).
+- Use `--case stackguard-4 --mcp-at 1937` to see Inoba let go of Koji on the next tick. Koji lands at 1967 and loses 20 HP. At 1983, `combat` reports `floor_lock` of 48. This counts ticks before the normal prone action can restart. At 2030 the counter is 1 and the pose is 47. At 2031 both are zero. Koji starts to get up at 2226.
 - `hit_protected` reads the action's protection against strikes and grabs. At `--case power-9 --mcp-at 1570`, Jo is protected before he changes form. The flag clears on wolf idle at tick 1604. See US `EZ00.EXE` at `0x8002f6b8` and `0x80030718` for setting bit 29, `0x8004ec10` for grabs and `0x80050070` for hit resolution.
 - `charging` tells whether the charge clock is running. `power_ticks` can retain the previous charge during the released move. Compare it to `power_limit` (75). `drain_phase` tracks equipment or transformation costs separately. `start`, `finish` and `fire` are action timing fields. `tick` counts from zero within the clip, while `ticks` is the match time.
 
@@ -265,8 +267,16 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
 | `release` | 119 | Let go of the direction just after running High, Low, Heavy, Grab, guarded High, guarded Low or Power |
 | `chords` | 272 | Press a second button one to three ticks after the first, with or without overlap. Change the run direction input on the same tick or keep running. |
+| `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
+| `interrupt` | 119 | Opposing grab at five offsets, or a simultaneous High or Low against Power |
 | `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
+
+In `stackguard-2`, Godhand has three live mines at US tick 1785. Guard sets off the oldest at 1786. Both fighters have 174 HP at 1787. Check again at 1795 to see the other two disappear in the chain reaction. Compare with `stackpower-2` to see what a fourth Power does instead.
+
+The second throw in `stackguard-4` exercises a separate launch and landing. The victim’s `0x1b` command releases them into free flight. The thrower can finish first. The earlier `0x9a` stun delays the normal get-up clock. See US `EZ00.EXE` at `0x8002a874`–`0x8002a9f8`, `0x80030590` and `0x800321ac`.
+
+Compare `castfirst-9` with `castcatch-9`. Moving the grab five ticks earlier catches Jo before his protection takes effect. For his jump, replay `power-9` to 1620, run left for 28 ticks, then add Leap for 5 or 18 ticks. Keep holding left and press Power 20 ticks after starting the jump. With either launch, Jo returns to human form at tick 1672 with 142 units left. The longer hold launches him higher and delays his landing. The wolf gains less height for each held tick than human Jo (US `EZ00.EXE`, `0x80026dc8`–`0x80026e18`). The command `0xc7` in `0x6196` reverses the form change three ticks into the move.
 
 Compare `foldhl2-3` with `foldhl3-3` at US tick 1564. Lee holds High and Low in both. With a two-tick gap, the punch changes to Heavy (`0x572a`). At three ticks the punch continues and Low queues `0x575b` for tick 1575. This follow-up takes 15 HP at tick 1599. The `combat` hook shows the difference in `pressed`, `chain` and `chain_time`. Check `bindhl1-3` for separate taps, `veerhl1-3` for a direction released on Low and `dashhl1-3` for a held run.
 
@@ -302,9 +312,9 @@ The [92 values per fighter](../tools/versus_trial.h) include motion, facing, pos
 
 ### Projectile paths
 
-The test also compares every active projectile position in [124 single-caster recordings](../data/versus-shots-us.json) across 12 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). Thrown explosives use `0xad8` while airborne. Yoko's charges keep moving there after arming, with contact one tick behind. Yoko’s cord uses its moving tip at `0xad8` through extension, catch and return. The renderer, match report and MCP read the same point. Planted mines have a separate list at `0x801ea240`. Each live entry indexes a world object at `0x801e631c` with a stride of 100 bytes. The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
+The test also compares every active projectile position in [128 single-caster recordings](../data/versus-shots-us.json) across 12 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). Thrown explosives use `0xad8` while airborne. Yoko's charges keep moving there after arming, with contact one tick behind. Yoko’s cord uses its moving tip at `0xad8` through extension, catch and return. The renderer, match report and MCP read the same point. Planted mines have a separate list at `0x801ea240`. Each live entry indexes a world object at `0x801e631c` with a stride of 100 bytes. The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
 
-These 80,488 ticks contain 12,916 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters and impact art. The fighter and joint checks still run on all of these attacks.
+These 83,628 ticks contain 14,716 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters and impact art. The fighter and joint checks still run on all of these attacks.
 
 | Replay | What to check |
 | --- | --- |
