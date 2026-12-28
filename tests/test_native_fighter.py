@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_headless  # noqa: E402
 import build_viewer  # noqa: E402
 import check_versus  # noqa: E402
+import check_redux  # noqa: E402
 
 CC = build_headless.find_cc()
 EXE = ".exe" if os.name == "nt" else ""
@@ -80,6 +81,19 @@ class Replay(unittest.TestCase):
         self.assertEqual(check_versus.fingerprints(traces)["baseline"], expected["baseline"])
         traces["knockout"] = "0"*64
         self.assertNotEqual(check_versus.fingerprints(traces)["baseline"], expected["baseline"])
+
+    def test_redux_uses_the_native_input_edges_and_verified_routes(self):
+        self.assertRaises(ValueError, check_redux.schedule, "knockout")
+        run = check_redux.schedule("taprun-7")
+        self.assertIn("steps = {4, 0}, ticks = 460", run)
+        self.assertEqual([line.strip().rstrip(",") for line in run.splitlines() if "[" in line], [
+            '[90] = {{1, "RIGHT", true}}', '[95] = {{1, "RIGHT", false}}',
+            '[99] = {{1, "RIGHT", true}}', '[124] = {{1, "RIGHT", false}}'])
+        cord = check_redux.schedule("volleymax-3")
+        self.assertIn("steps = {1, 5}, ticks = 636", cord)
+        self.assertIn('[146] = {{1, "CIRCLE", true}, {2, "CIRCLE", true}}', cord)
+        self.assertIn('[154] = {{2, "CIRCLE", false}}', cord)
+        self.assertIn('[311] = {{1, "CIRCLE", false}}', cord)
 
     def test_projectile_positions_keep_count_and_order_in_time(self):
         saved = json.loads((ROOT / "data/versus-shots-us.json").read_text(encoding="ascii"))

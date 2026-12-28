@@ -55,6 +55,7 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Press High, Low, Leap or Low guard after a knockdown | Choose a recovery from the floor. Try a fresh press after landing. |
 | Hold a direction on the floor | Roll that way. Holding through the roll can extend it. Django stands up instead. |
 | Low guard + Power | Jump without a dedicated Leap button. |
+| Tap a direction, release it briefly, then hold it again | Jump in that direction. Try a gap of 1–12 ticks and hold the second press for at least six ticks. Release when the jump starts for a shorter arc. |
 | Hold Leap, then tap High, Low or Power | An airborne strike, a landing attack or a cast depending on the fighter and time left in the jump. |
 
 Low guard can speed up a duck under a high attack. A hit during startup can deal counter damage. These interactions also work between local players.
@@ -256,6 +257,25 @@ python3 -B tools/check_versus.py --disc US.bin --exes /path/to/game --psx-work /
 
 The [observer](../tools/observe_versus.c) and [independent driver](../tools/compare_versus.c) receive the same inputs. The native simulation runs first and never reads the reference trace. Starting frames account for the different load times before the same 129-tick stance warmup. Third costumes use unlock flags in the observation process only.
 
+### Cross-check with a PlayStation emulator
+
+For a second reference, the [disc replay](../tools/check_redux.py) uses an existing PCSX-Redux with Lua and its regular `openbios.bin`. Supply the same verified US raw BIN used for Native Versus. The test boots from the disc with fresh temporary cards, presses Start and the character-select buttons, then replays the trial on both digital pads. It needs Python and a C11 compiler. It runs independently of the recomp, without extracted executables, a saved game or an emulator save state.
+
+~~~sh
+python3 -B tools/check_redux.py --disc US.bin --redux /path/to/pcsx-redux --bios /path/to/openbios.bin
+~~~
+
+To check one fight, add `--case taprun-7` or `--case volleymax-3`. The [Lua observer](../tools/observe_redux.lua) reads the two fighters at vertical blank and aligns the start of live gameplay. It does not write to game RAM. The tests use the default Dome and arcade controls. The menu timing was verified on Windows x64 with the software GPU, the dynamic recompiler and standard OpenBIOS. A fast-boot BIOS or different menu timing can prevent the script from reaching the fight.
+
+| Test | Controller input and result | Paired ticks | Visible joints checked |
+| --- | --- | ---: | ---: |
+| `taprun-7` | Doza presses Right for five ticks, releases for four, then holds Right. He jumps at US tick 1515 and switches to the long jump at 1522. | 460 | 23,920 |
+| `volleymax-3` | Lee holds Power as Yoko throws her yo-yo. At tick 1592 the catch resets Lee's next action origin while his visible hip stays in place. | 636 | 32,436 |
+
+Both runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These two runs are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+
+### Recording coverage
+
 The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers all 44 outfits and all eleven US arenas. Both fighters matched the US player in these cases, including both knockouts at reference tick 3247. The [results by case](releases/v0.7.0-arenas.json) include the stage, outfit records, first US tick and SHA-256 of each native trace.
 
 | Inputs | Cases | Matched ticks | Matched joint transforms |
@@ -271,7 +291,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,199 recordings. The two players match across 1,891,269 paired ticks and 97,417,440 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,233 recordings. The two players match across 1,906,821 paired ticks and 98,217,944 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. Each additional group repeats the same input patterns for all 17 combatants, including Django and Zack. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -292,6 +312,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
 | `release` | 119 | Let go of the direction just after running High, Low, Heavy, Grab, guarded High, guarded Low or Power |
 | `chords` | 272 | Press a second button one to three ticks after the first, with or without overlap. Change the run direction input on the same tick or keep running. |
+| `taps` | 34 | Double-tap Forward for a held jump and Up for the shortest qualifying second press |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
 | `interrupt` | 119 | Opposing grab at five offsets, or a simultaneous High or Low against Power |

@@ -57,6 +57,15 @@ static int direction(unsigned pad) {
     return (x > 0 ? 3072 : 1024) - x*z*512;
 }
 
+/* US EZ00 0x80036cfc widens the side sectors when facing across
+ * the screen. The same relative directions drive walking and flight. */
+static unsigned pad_sector(const ehr_duel *d, int yaw, int dir) {
+    int side = (d->stage.angle-yaw)&2047;
+    int bias = side >= 524 && side <= 772 ? -250 :
+               side >= 1275 && side <= 1523 ? 250 : 0;
+    return ((unsigned)(dir-yaw-bias+256) >> 9)&7;
+}
+
 static unsigned slot(const ehr_combatant *p, unsigned i) {
     return ehr_action_slot(&p->actions, i);
 }
@@ -408,17 +417,13 @@ static int air_speed(ehr_vec v) {
 static ehr_vec air_control(const ehr_duel *d, const ehr_combatant *p, ehr_vec v) {
     int dir = direction(p->input);
     if (dir < 0) {
+        if (p->tap_jump) return v; /* No neutral drag for a double tap (0x80028624). */
         v.x -= (int)ehr_down(v.x,4);
         v.z -= (int)ehr_down(v.z,4);
         return v;
     }
     int yaw = p->actor.yaw;
-    /* The pad reader widens each side sector with a bias when facing
-     * across the screen (US EZ00 0x80036cfc). */
-    int side = (d->stage.angle-yaw)&2047;
-    int bias = side >= 524 && side <= 772 ? -250 :
-               side >= 1275 && side <= 1523 ? 250 : 0;
-    int snapped = yaw + ((dir+d->stage.angle-yaw-bias+256)&3584);
+    int snapped = yaw + (int)pad_sector(d,yaw,dir+d->stage.angle)*512;
     ehr_vec next = minus(v,turn(0,9*64,snapped));
     int speed = air_speed(next);
     return speed <= (81*81 >> 10) || speed <= air_speed(v) ? next : v;
@@ -459,6 +464,10 @@ static int jumping_strike(const ehr_combatant *p) {
 
 /* Free jumps hold the airborne pose until the remaining animation can
  * reach its landing key in time. Vertical motion keeps the 1/64 residual. */
+static int jump_held(const ehr_combatant *p) {
+    return p->tap_jump ? direction(p->input) >= 0 : !!(p->input&EHR_LEAP);
+}
+
 static int leap(const ehr_duel *d, ehr_combatant *p, int old_yaw) {
     int hop = jumping_strike(p);
     int extended = p->action.id == form_slot(d,p,EHR_LONG_JUMP);
@@ -472,7 +481,7 @@ static int leap(const ehr_duel *d, ehr_combatant *p, int old_yaw) {
     if (!extended && !p->air_attack && !p->tick) {
         p->jump_ticks = (int)(land-start+1);
         p->charge = 0;
-    } else if (!hop && p->tick < start && (p->input&EHR_LEAP)) ++p->charge;
+    } else if (!hop && p->tick < start && jump_held(p)) ++p->charge;
     if (p->tick < start || p->tick > land) return 1;
     if (p->tick == start && !p->air_attack) {
         int ticks = hop ? (int)(land-start+1) : p->jump_ticks;
@@ -490,7 +499,7 @@ static int leap(const ehr_duel *d, ehr_combatant *p, int old_yaw) {
         int stride = p->running_jump ? 81 : 54;
         /* US EZ00 0x80028068 checks the current stick on lift-off.
          * Releasing the run during startup can give a vertical jump. */
-        ehr_vec v = p->direction < 0 || direction(p->input) < 0 ?
+        ehr_vec v = p->direction < 0 || (!p->tap_jump && direction(p->input) < 0) ?
                     (ehr_vec){0} : turn(0,-64*stride,p->direction);
         if (hop) v = strike_velocity(d,p,ticks);
         int fraction = p->fraction;
@@ -806,11 +815,7 @@ static int sword(unsigned source) {
 /* US EZ00 0x80036cfc. Expand the four cardinal sectors near
  * a diagonal facing. The stick is relative to the current stage. */
 static unsigned sector(const ehr_duel *d, const ehr_combatant *p, int dir) {
-    int yaw = facing_yaw(p);
-    unsigned off = (d->stage.angle-yaw)&2047;
-    if (off >= 0x4fb && off < 0x5f4) yaw += 250;
-    if (off >= 0x20c && off < 0x305) yaw -= 250;
-    return ((unsigned)(dir-yaw+256) >> 9)&7;
+    return pad_sector(d,facing_yaw(p),dir);
 }
 
 /* US EZ00.EXE 0x80038a58. Test all matching conditions together.
@@ -1052,11 +1057,47 @@ static int start_link(ehr_duel *d, unsigned i, unsigned link) {
     return 1;
 }
 
+/* US EZ00 0x8003cc54. The current press must share at least one
+ * direction with every poll since neutral. The earlier press can be a
+ * single poll, up to twelve ticks before that neutral sample. */
+static int double_tap(const ehr_combatant *p) {
+    const uint8_t *pad = p->pad_history;
+    if (!pad[0] || (p->input&EHR_GUARD)) return 0;
+    unsigned n = 1;
+    while (n < 10 && pad[n]) {
+        if (!(pad[n] & pad[0])) return 0;
+        ++n;
+    }
+    if (n < 6 || n >= 10) return 0;
+    for (unsigned i = 1; i <= 12; ++i)
+        if (pad[n+i] & pad[0]) return 1;
+    return 0;
+}
+
 static int start_jump(ehr_duel *d, ehr_combatant *p, int dir) {
+    p->tap_jump = 0;
     p->buffered = p->buffer_time = 0;
     p->running_jump = (p->state == EHR_RUNNING || p->state == EHR_BEAST_MOVE) && dir >= 0;
     if (p->running_jump) p->actor.yaw = dir;
     p->direction = dir;
+    return load(d,p,form_slot(d,p,EHR_JUMP),EHR_JUMPING);
+}
+
+/* 0x80032c70 selects the final heading once a4 releases the turn. */
+static int run_facing(const ehr_combatant *p) {
+    if (p->state == EHR_RUNNING && p->action.face_after && p->tick >= p->action.face_after)
+        return (p->actor.yaw + p->action.exit_turn)&4095;
+    return facing_yaw(p);
+}
+
+/* 0x800376d0 and 0x80028014. The direction relative to the fighter
+ * is latched on entry, even if released before takeoff. */
+static int tap_jump(ehr_duel *d, ehr_combatant *p, int dir) {
+    int yaw = run_facing(p);
+    p->actor.yaw = yaw;
+    p->direction = (yaw + (int)pad_sector(d,yaw,dir)*512)&4095;
+    p->tap_jump = p->running_jump = 1;
+    p->buffered = p->buffer_time = 0;
     return load(d,p,form_slot(d,p,EHR_JUMP),EHR_JUMPING);
 }
 
@@ -1244,6 +1285,7 @@ static int ground_attack(ehr_duel *d, unsigned i, unsigned key, int dir, int run
         }
     }
     if (key&EHR_LEAP) return start_jump(d,p,dir);
+    if (p->state == EHR_RUNNING && !animal) p->actor.yaw = run_facing(p);
     p->buffered = p->buffer_time = 0;
     d->event[i] = EHR_SWING;
     /* US EZ00 0x80037bd0, 0x80037f74 and 0x800382fc. Standing
@@ -1500,14 +1542,14 @@ static int decide(ehr_duel *d, unsigned i) {
         unsigned link = chain_input(p);
         if (link) return start_link(d,i,link);
     }
-    if (p->state == EHR_JUMPING && p->tick == 7 && (p->input&EHR_LEAP) &&
+    if (p->state == EHR_JUMPING && p->tick == 7 && jump_held(p) && (!p->tap_jump || p->charge == 6) &&
         id == form_slot(d,p,EHR_JUMP) && form_slot(d,p,EHR_LONG_JUMP))
         return load(d,p,form_slot(d,p,EHR_LONG_JUMP),EHR_JUMPING);
     if (p->state == EHR_JUMPING && p->action.air) {
         const uint8_t *key = p->action.air;
         /* Retain a landing attack through the remainder of the jump.
          * An airborne strike changes clips but keeps the live velocity. */
-        if (p->buffered && p->tick < key[3]) {
+        if (p->buffered && (p->tick < key[3] || (p->buffered&(EHR_HIGH|EHR_LOW)))) {
             unsigned move = 0;
             /* US 0x8003b7b8 and 0x8003b800. Predict time to the
              * landing plane before selecting the aerial clip. */
@@ -1645,10 +1687,10 @@ static int decide(ehr_duel *d, unsigned i) {
         (id == INTERRUPT || id == 0x4fb4 || id == 0x4f4a) && (p->input&EHR_GUARD))
         return load(d,p,slot(p,EHR_FAR_CROUCH),EHR_BLOCKING);
     if ((p->state == EHR_RECOILING && p->action.kind == 45 && p->tick >= p->action.release) ||
-        ((id == INTERRUPT || id == 0x4fb4 || id == 0x4f4a) && p->tick > p->stun && !p->buffered) ||
+        ((id == INTERRUPT || id == 0x4fb4 || id == 0x4f4a) && p->tick > p->stun && !p->buffered && dir < 0) ||
         (id == 0x4fe2 && p->tick >= p->stun) ||
         (p->state == EHR_STRIKING && (p->action.commands.data[0]&8) &&
-         p->action.recovery && p->tick >= p->action.recovery && !p->buffered))
+         p->action.recovery && p->tick >= p->action.recovery && !p->buffered && dir < 0))
         return load(d,p,slot(p,EHR_RISE),EHR_RECOVERING);
     if (p->state == EHR_TURNING) {
         if (animal) {
@@ -1664,6 +1706,7 @@ static int decide(ehr_duel *d, unsigned i) {
         return start_move(d,p,p->recover);
     }
     if (p->state == EHR_RUNNING) {
+        if (dir >= 0 && d->winner < 0 && double_tap(p)) return tap_jump(d,p,dir);
         int cycling = id == slot(p,EHR_RUN) || id == slot(p,EHR_RUN+1);
         if (!(p->buffered || (p->input&EHR_GUARD))) {
             if (animal && dir < 0) return load(d,p,p->stance,EHR_STANDING);
@@ -1672,17 +1715,21 @@ static int decide(ehr_duel *d, unsigned i) {
                 if (p->action.commands.length < 32) return 0;
                 return load(d,p,ehr_u16(p->action.commands.data+30),EHR_BRAKING);
             }
-            if (!p->restart && (dir == p->direction || ((cycling || animal) && dir >= 0))) {
+            /* Option c0 gates the opening turn. A renewed direction
+             * steers this clip until it can actually enter a brake.
+             * Only a fresh press after a neutral stride restarts a run. */
+            int locked = !cycling && p->tick+1 < p->action.stop_tick;
+            if (dir >= 0 && (!p->restart || locked)) {
+                if (!cycling && dir != p->direction)
+                    p->run_yaw = (dir-p->action.exit_turn)&4095;
                 p->direction = dir;
                 if (!done) return 1;
+                if (!cycling && !animal) p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
                 return load(d,p,slot(p,EHR_RUN + (id == slot(p,EHR_RUN))),EHR_RUNNING);
             }
-            int way = (int)id - (int)slot(p,EHR_START_RUN);
-            unsigned minimum = way == 0 ? 0 : way == 1 || way == 7 ? 10 :
-                               way == 2 || way == 6 ? 12 : way == 4 ? 14 : 13;
-            if (dir < 0 && p->tick < minimum) return 1;
+            if (locked) return 1;
             if (dir < 0)
-                return load(d,p,way == 0 || way == 1 || way == 7 ? STOP_FRONT : STOP_SIDE,EHR_BRAKING);
+                return load(d,p,p->action.early_stop ? p->action.early_stop : STOP_FRONT,EHR_BRAKING);
         }
     } else if (p->state != EHR_STANDING && p->state != EHR_WALKING) {
         if (animal && p->state == EHR_STRIKING && p->tick == 1 &&
@@ -1734,7 +1781,8 @@ static int decide(ehr_duel *d, unsigned i) {
         if (done && (p->state == EHR_STRIKING || p->state == EHR_REELING || p->state == EHR_DEFLECTING))
             p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
         if (p->state == EHR_BRAKING && p->action.commands.length >= 8 &&
-            p->tick >= p->action.commands.data[7]) recovered = 1;
+            (p->tick >= p->action.commands.data[7] ||
+             (dir >= 0 && !(p->input&EHR_GUARD) && (id == STOP_FRONT || id == STOP_SIDE)))) recovered = 1;
         if (!done && !recovered) return 1;
         if (!done && p->state == EHR_CASTING && !p->buffered && dir < 0 && (p->pressed&EHR_GUARD))
             return load(d,p,slot(p,EHR_FAR_BLOCK),EHR_BLOCKING);
@@ -1742,6 +1790,7 @@ static int decide(ehr_duel *d, unsigned i) {
         if (done && !p->buffered && dir < 0 && !(p->input&EHR_GUARD))
             return load(d,p,p->stance,EHR_STANDING);
     }
+    if (dir >= 0 && d->winner < 0 && double_tap(p)) return tap_jump(d,p,dir);
     if (p->buffered && d->winner < 0) {
         /* US EZ00 0x800377f0. The rise command keeps the low attack bank
          * available until the fighter returns to their standing pose. */
@@ -1997,11 +2046,12 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     case EHR_RUNNING:
         if (a->id == slot(p,EHR_RUN) || a->id == slot(p,EHR_RUN+1) || a->id == slot(p,EHR_WALK)) {
             int previous = p->actor.yaw;
-            if (!rig->quadruped && entering && last != slot(p,EHR_RUN) && last != slot(p,EHR_RUN+1))
-                p->actor.yaw = p->direction;
-            else if (rig->quadruped && (p->input&EHR_GUARD)) {
+            /* Finish the authored turn on the first stride. Resume
+             * steering on the following tick, even against a wall. */
+            if (rig->quadruped && (p->input&EHR_GUARD)) {
                 if (!(p->pressed&EHR_GUARD)) steer(p,p->direction,32);
-            } else steer(p,p->direction,p->wall_ticks ? 32 : 80);
+            } else if (rig->quadruped || !entering || last == slot(p,EHR_RUN) || last == slot(p,EHR_RUN+1))
+                steer(p,p->direction,p->wall_ticks ? 32 : 80);
             ehr_vec center = {p->pelvis.x,p->ground,p->pelvis.z};
             /* Subtract after the fixed-point rotation. Negating the stride
              * first loses one unit on each diagonal axis, every tick. */
@@ -2010,7 +2060,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
                 align_origin(p);
                 center = p->actor.origin;
             }
-            int way = rig->quadruped ? previous : p->actor.yaw;
+            /* US strides use the heading at the start of this poll. */
+            int way = previous;
             if (rig->quadruped && (p->input&EHR_GUARD)) {
                 way = p->direction;
                 if (p->pressed&EHR_GUARD) speed = 0;
@@ -4177,6 +4228,8 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         p->pressed = pad & ~p->input;
         p->step_index = direction(p->input) >= 0 && direction(pad) >= 0 ?
                         (p->step_index+1)&15 : 0;
+        memmove(p->pad_history+1,p->pad_history,sizeof p->pad_history-1);
+        p->pad_history[0] = pad & (EHR_LEFT|EHR_RIGHT|EHR_UP|EHR_DOWN);
         p->input = pad;
         if (p->buffer_time && !--p->buffer_time) p->buffered = 0;
         unsigned moves = p->pressed & (EHR_HIGH|EHR_LOW|EHR_LEAP|EHR_POWER);

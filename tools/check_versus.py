@@ -624,6 +624,19 @@ def pace_trials() -> dict:
     return cases
 
 
+def tap_trials() -> dict:
+    """Jump by repeating a direction. No button or jump chord is used."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        forward = "left" if side else "right"
+        for tag, direction, first, gap, second in (("taprun", forward, 5, 4, 25),
+                                                    ("tapshort", "up", 4, 2, 6)):
+            pads = ["", ""]
+            pads[side] = chord(direction, 1500, first) + "\n" + chord(direction, 1500 + first + gap, second)
+            cases[f"{tag}-{who}"] = (one, two, 1870, *pads)
+    return cases
+
+
 def interrupt_trials() -> dict:
     """Try to catch the start, release and recovery of a standing Power."""
     cases = {}
@@ -656,6 +669,7 @@ add_suite("chords", chord_trials())
 add_suite("repeat", repeat_cast_trials())
 add_suite("interrupt", interrupt_trials())
 add_suite("pace", pace_trials())
+add_suite("taps", tap_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:
