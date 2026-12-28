@@ -111,6 +111,9 @@ static void selector(const char *path) {
             REQUIRE(match_tick(&g,0,0));
         }
     }
+    /* The US mirror match gives P2 the second Koji costume. */
+    press(pad,SDL_GAMEPAD_BUTTON_SOUTH);
+    REQUIRE(g.options.record[0]==204 && g.options.record[1]==207);
     press(pad,SDL_GAMEPAD_BUTTON_DPAD_DOWN);
     REQUIRE(g.selection==ARENA);
     for (unsigned i=0; i<EHR_STAGES; ++i) {
@@ -159,8 +162,8 @@ static void selector(const char *path) {
     /* Both players hold Guard, tap Up for four ticks, relax for
      * two and press Up again. Exercise the actual SDL edge latches. */
     REQUIRE(match_key(&g,RESTART));
-    for (unsigned i=0; i<EHR_LEAD_IN; ++i) REQUIRE(match_tick(&g,0,0));
-    REQUIRE(g.screen==PLAYING);
+    for (unsigned i=1; i<EHR_LEAD_IN; ++i) REQUIRE(match_tick(&g,0,0));
+    REQUIRE(g.screen==READY);
     key(SDL_SCANCODE_R,true);
     REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,true));
     for (unsigned i=0; i<9; ++i) {
@@ -173,17 +176,47 @@ static void selector(const char *path) {
         unsigned expected=EHR_GUARD | ((i>=1 && i<5) || i>=7 ? EHR_UP : 0);
         REQUIRE(held[0]==expected && held[1]==expected);
         REQUIRE(match_tick(&g,held[0],held[1]));
+        if (!i) {
+            REQUIRE(g.screen==PLAYING);
+            REQUIRE(g.duel.player[0].action.id==0x4f0f && g.duel.player[1].action.id==0x4f0f);
+        }
         if (i==6 || i==8) {
             ehr_state state=i==6 ? EHR_SIDESTEPPING : EHR_EVADING;
             REQUIRE(g.duel.player[0].state==state && g.duel.player[1].state==state);
         }
     }
+    /* A single tap during a roll must survive releasing the physical
+     * button. P1 and P2 can reach their attack windows a tick apart. */
+    key(SDL_SCANCODE_A,true);
+    REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_SOUTH,true));
+    pump();
+    control_sample(&c,&g,held);
+    REQUIRE(held[0]==(EHR_UP|EHR_GUARD|EHR_HIGH) && held[1]==(EHR_UP|EHR_GUARD|EHR_LOW));
+    REQUIRE(match_tick(&g,held[0],held[1]));
+    REQUIRE(g.duel.player[0].chain && g.duel.player[1].chain);
+    REQUIRE(!g.stats[0].swings && !g.stats[1].swings);
+    key(SDL_SCANCODE_A,false);
+    REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_SOUTH,false));
     key(SDL_SCANCODE_UP,false);
     key(SDL_SCANCODE_R,false);
     REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_DPAD_UP,false));
     REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,false));
     pump();
     check(0,0);
+    for (unsigned i=0; i<32; ++i) {
+        control_sample(&c,&g,held);
+        REQUIRE(!held[0] && !held[1] && match_tick(&g,held[0],held[1]));
+        /* US ticks 1401-1404. P1 switches facing twice during a
+         * single punch as the players cross. */
+        if (i==24) REQUIRE(!g.stats[0].swings && g.stats[1].swings==1);
+        if (i>=25 && i<=27) {
+            REQUIRE(g.duel.player[0].action.id==(i==26 ? 0x514c : 0x514b));
+            REQUIRE(g.duel.player[0].tick==0 && g.duel.player[0].actor.yaw==495);
+        }
+    }
+    REQUIRE(g.stats[0].swings==1 && g.stats[1].swings==1);
+    REQUIRE(g.duel.player[0].action.id==0x514b && g.duel.player[0].tick==4);
+    REQUIRE(g.duel.player[1].action.id==0x5149 && g.duel.player[1].tick==7);
     press(pad,SDL_GAMEPAD_BUTTON_START);
     REQUIRE(g.screen==PAUSE);
     press(pad,SDL_GAMEPAD_BUTTON_EAST);
@@ -199,7 +232,7 @@ static void selector(const char *path) {
     crossing(disc,EHR_COMPUTER,0);
     free(disc);
     puts("Six CPU pursuits across ledges passed.");
-    puts("44 outfits per player, 11 arenas, mixed keyboard and pad attacks, guard rolls, pause and return to setup passed.");
+    puts("44 outfits per player, 11 arenas, mixed keyboard and pad attacks, strikes from guard rolls, pause and return to setup passed.");
 }
 
 int main(void) {

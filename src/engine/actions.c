@@ -391,6 +391,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->roll_start = out->turn_after = out->lighten = out->face_from = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump_start = out->air_mode = 0;
+    out->slow_turn_end = 0;
     out->wall_start = out->wall_end = 0;
     out->protect = out->expose = out->stun_tick = out->stun_time = 0;
     out->entry_turn = out->exit_turn = 0;
@@ -465,6 +466,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x27 && c[1] == 25) out->rebound = 1;
         if (c[0] == 0x27 && c[1] == 20) out->immediate = 1;
         if (c[0] == 0x27 && c[1] == 21) out->slow = 1;
+        if (c[0] == 0xa6 && c[1] == 4) out->slow_turn_end = c[2];
         if (c[0] == 0xa5 && c[1] == 19) out->pursue = c[2];
         if ((c[0] == 0xa3 || c[0] == 0xa6) && c[1] == 19) out->lock = c[2];
         if (c[0] == 0xd0) out->debit = 1;

@@ -821,12 +821,13 @@ static int facing_yaw(const ehr_combatant *p) {
     /* 0x80032c70 uses the outgoing direction once option a4
      * releases the animated turn, before the stance is selected. */
     if (p->action.id == BREAK_HOLD) yaw += 2048;
-    else if (p->state == EHR_STRIKING && diving(&p->action)) yaw += p->action.exit_turn;
+    else if ((p->state == EHR_STRIKING && diving(&p->action)) ||
+             (p->state == EHR_DEFLECTING && p->tick)) yaw += p->action.exit_turn;
     else if (p->state == EHR_GETTING_UP &&
              ((p->action.face_after && p->tick+1 >= p->action.face_after) ||
               p->wake_power || (p->action.damage && !(p->action.commands.data[3]&0x10))))
         yaw += p->action.exit_turn;
-    else if (p->state == EHR_RUNNING && p->action.face_from)
+    else if ((p->state == EHR_RUNNING || p->state == EHR_EVADING) && p->action.face_from)
         yaw += p->turn_sample;
     else if (p->state == EHR_RUNNING || p->state == EHR_GETTING_UP || p->state == EHR_TURNING)
         yaw += p->targets.rotation[1];
@@ -836,9 +837,10 @@ static int facing_yaw(const ehr_combatant *p) {
 static int in_reach(const ehr_duel *d, unsigned i) {
     const ehr_combatant *p = d->player+i;
     /* US EZ00 0x8001a09c clears the close stance flag when the
-     * result countdown drops below 64. The mask applies next tick. */
+     * result countdown drops below 64. The mask applies next tick.
+     * Ready has no previous live mask, even at a close spawn. */
     unsigned hold = d->final_round ? EHR_MATCH_COUNT : EHR_ROUND_COUNT;
-    return d->finish < hold-64+3 && p->in_front &&
+    return d->elapsed && d->finish < hold-64+3 && p->in_front &&
            d->stance_distance < (p->state == EHR_BLOCKING ? 0xb99 : 0xc00);
 }
 
@@ -1316,6 +1318,16 @@ static int floor_link(ehr_duel *d, unsigned i, int dir) {
     ehr_combatant *p = d->player+i;
     const ehr_action *a = &p->action;
     unsigned next = ehr_action_follow(a,p->tick,0x1a);
+    /* Early roll inputs can select the wrong side of the rise by
+     * the time the attack starts. Use the incoming pose before the
+     * exit turn and let the authored 88/89 window decide. */
+    if (!next && a->damage && a->slow_turn_end) {
+        int front = ((p->heading-p->actor.yaw+3072)&2048) != 0;
+        next = ehr_action_follow(a,p->tick,front ? 0x88 : 0x89);
+        /* The same swing can switch direction twice as the other
+         * fighter rolls past. Neither correction is a new attack. */
+        if (next) return load(d,p,next,EHR_GETTING_UP);
+    }
     if (!next && a->slow) next = stance_link(d,p,dir,1);
     if (!next) return -1;
     p->buffered = p->buffer_time = 0;
@@ -1430,6 +1442,31 @@ static int start_run(const ehr_duel *d, ehr_combatant *p, int dir) {
 static int live_pad(const ehr_duel *d, const ehr_combatant *p) {
     unsigned length = d->final_round ? EHR_MATCH_COUNT : EHR_ROUND_COUNT;
     return d->winner < 0 || (p->life && d->finish < length-64+2);
+}
+
+/* US EZ00 0x80038edc..0x80038f54. Reserve the front or back
+ * attack on the press. The roll can still turn before it comes out. */
+static unsigned roll_input(ehr_combatant *p) {
+    if (p->chain) return --p->chain_time ? 0 : p->chain;
+    if (!(p->pressed&(EHR_HIGH|EHR_LOW))) return 0;
+    unsigned key = p->pressed&EHR_HIGH ? 6 : 0x49;
+    if (!p->in_front) key += 2;
+    unsigned link = ehr_action_branch(&p->action,p->tick+1,key,&p->chain_time);
+    if (!link) return 0;
+    p->buffered = p->buffer_time = 0;
+    if (!p->chain_time) return link;
+    p->chain = link;
+    return 0;
+}
+
+static int guard_strike(ehr_duel *d, unsigned i, unsigned move) {
+    ehr_combatant *p = d->player+i;
+    p->buffer_time = p->buffered = 0;
+    d->event[i] = EHR_SWING;
+    if (!start_move(d,p,move)) return 0;
+    /* Some Low slots open a crouching stance with its own links. */
+    if (p->action.kind == 45) p->state = EHR_RECOILING;
+    return 1;
 }
 
 /* A contact affects health immediately and changes motion on the next tick. */
@@ -1639,6 +1676,30 @@ static int decide(ehr_duel *d, unsigned i) {
         }
     }
     if (p->state == EHR_SIDESTEPPING || p->state == EHR_EVADING) {
+        if (p->state == EHR_SIDESTEPPING && active && (p->buffered&(EHR_HIGH|EHR_LOW))) {
+            unsigned move = slot(p,p->buffered&EHR_LOW ? EHR_STEP_KICK : EHR_STEP_PUNCH);
+            if (move) return guard_strike(d,i,move);
+        }
+        if (p->state == EHR_EVADING && active) {
+            unsigned link = roll_input(p);
+            if (link) {
+                p->actor.yaw = facing_yaw(p);
+                d->event[i] = EHR_SWING;
+                return load(d,p,link,EHR_GETTING_UP);
+            }
+            /* US 0x80039014. Keep pushing forward through the
+             * release of Guard to take the roll's running exit. */
+            if (dir >= 0 && !(p->input&EHR_GUARD) && ((sector(d,p,dir)+1)&7) <= 2) {
+                unsigned run = ehr_action_follow(&p->action,p->tick,0x9c);
+                if (run) {
+                    p->actor.yaw = facing_yaw(p);
+                    if (!load(d,p,run,EHR_RUNNING)) return 0;
+                    p->direction = dir;
+                    p->run_yaw = (dir-p->action.entry_turn-p->action.exit_turn)&4095;
+                    return 1;
+                }
+            }
+        }
         /* US EZ00 0x80038748. Continuing to hold Guard can interrupt
          * a step at 26 or a roll on its authored release. */
         unsigned release = p->state == EHR_EVADING ? p->action.release : 26;
@@ -1653,14 +1714,25 @@ static int decide(ehr_duel *d, unsigned i) {
         return load(d,p,p->stance,EHR_STANDING);
     }
     if (p->state == EHR_DODGING) {
-        if (animal && p->tick >= 30 && (p->input&EHR_GUARD) && dir < 0) {
-            p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
-            return load(d,p,slot(p,EHR_CROUCH),EHR_BLOCKING);
+        if (animal && (p->input&EHR_GUARD)) {
+            int crouch = p->tick >= 30 && dir < 0;
+            if (active && (p->buffered&(EHR_HIGH|EHR_LOW))) {
+                unsigned base = crouch ? EHR_CROUCH_PUNCH : EHR_STEP_PUNCH;
+                unsigned move = slot(p,base+!!(p->buffered&EHR_LOW));
+                if (move) {
+                    p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
+                    return guard_strike(d,i,move);
+                }
+            }
+            if (crouch) {
+                p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
+                return load(d,p,slot(p,EHR_CROUCH),EHR_BLOCKING);
+            }
         }
         if (!done && (p->input&EHR_GUARD)) return 1;
         p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
+        if (dir >= 0) return start_run(d,p,dir);
         if (!animal) {
-            if (dir >= 0) return start_run(d,p,dir);
             if (p->input&EHR_GUARD)
                 return load(d,p,slot(p,in_reach(d,i) ? EHR_BLOCK : EHR_FAR_BLOCK),EHR_BLOCKING);
             return load(d,p,p->stance,EHR_STANDING);
@@ -1845,12 +1917,10 @@ static int decide(ehr_duel *d, unsigned i) {
     if (p->state == EHR_BLOCKING) {
         if ((p->buffered & EHR_LEAP) && active) return start_jump(d,p,dir);
         if ((p->buffered & (EHR_HIGH|EHR_LOW)) && active) {
+            if (animal && !(p->buffered&EHR_GUARD))
+                return ground_attack(d,i,p->buffered,dir,0,0,2);
             unsigned move = slot(p,p->buffered & EHR_LOW ? EHR_CROUCH_KICK : EHR_CROUCH_PUNCH);
-            if (move) {
-                p->buffer_time = p->buffered = 0;
-                d->event[i] = EHR_SWING;
-                return start_move(d,p,move);
-            }
+            if (move) return guard_strike(d,i,move);
         }
         if (!done) {
             if (id == slot(p,EHR_BLOCK) || id == slot(p,EHR_FAR_BLOCK)) {
@@ -1910,8 +1980,12 @@ static int decide(ehr_duel *d, unsigned i) {
     if (p->state == EHR_REELING && p->tick > p->stun && (p->input&EHR_GUARD))
         return load(d,p,slot(p,p->action.commands.data[0]&8 ? EHR_FAR_CROUCH : EHR_FAR_BLOCK),
                     EHR_BLOCKING);
-    if ((p->state == EHR_RECOILING && p->action.kind == 45 && p->tick >= p->action.release && !p->buffered) ||
-        (p->state == EHR_REELING && p->action.commands.data[0] == 0x29 &&
+    if (p->state == EHR_RECOILING && p->action.kind == 45 && !p->buffered &&
+        (done || p->tick >= p->action.release)) {
+        p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
+        return load(d,p,slot(p,EHR_RISE),EHR_RECOVERING);
+    }
+    if ((p->state == EHR_REELING && p->action.commands.data[0] == 0x29 &&
          !(p->action.commands.data[3]&2) && p->tick > p->stun && !p->buffered && dir < 0) ||
         (id == 0x4fe2 && p->tick >= p->stun) ||
         (p->state == EHR_STRIKING && (p->action.commands.data[0]&8) &&
@@ -1954,6 +2028,10 @@ static int decide(ehr_duel *d, unsigned i) {
                 return load(d,p,slot(p,EHR_RUN + (id == slot(p,EHR_RUN))),EHR_RUNNING);
             }
             if (locked) return 1;
+            if (dir < 0 && p->action.immediate) {
+                p->actor.yaw = p->direction;
+                return load(d,p,p->stance,EHR_STANDING);
+            }
             if (dir < 0) return brake(d,p);
         }
     } else if (p->state != EHR_STANDING && p->state != EHR_WALKING) {
@@ -2369,12 +2447,14 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         } else {
             int walk = rig->quadruped && a->id == slot(p,EHR_START_WALK);
             if (walk) duration = 16;
-            /* A reverse roll spends its first running tick turning
-             * the body around. Steering resumes on the next tick. */
-            if ((rig->quadruped || direction(p->input) >= 0) &&
-                (!entering || abs(wrap(p->actor.yaw-old_yaw)) != 2048))
+            /* A reversal or Django's last dodge turn already spent
+             * this tick steering. Resume on the next stride. */
+            int turn = wrap(p->actor.yaw-old_yaw);
+            int turned = entering && (abs(turn) == 2048 || (rig->quadruped && turn));
+            if (!turned && (rig->quadruped || direction(p->input) >= 0))
                 steer(p,entering || rig->quadruped ? p->direction : p->run_yaw,
                       walk || (rig->quadruped && (p->input&EHR_GUARD)) || p->wall_ticks ? 32 : 80);
+            if (entering && a->immediate) p->actor.yaw = (p->actor.yaw+a->entry_turn)&4095;
         }
         break;
     case EHR_BRAKING:
@@ -2525,6 +2605,15 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             recovery = 0;
             break;
         }
+        if (a->damage && a->slow_turn_end) {
+            /* The roll supplies the entry angle. Timed option A6
+             * removes the reduced turn cap during the next swing. */
+            duration = 4;
+            recovery = 8;
+            if (p->tick && p->tick < a->finish)
+                steer(p,p->heading+a->exit_turn,p->tick < a->slow_turn_end ? 32 : 64);
+            break;
+        }
         if (a->damage) {
             duration = 4;
             int speed = !p->tick || p->tick >= a->finish-1u ? 32 : p->tick >= a->lock ? 64 : 128;
@@ -2632,7 +2721,7 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         if (p->tick || advance)
             p->actor.origin = minus(p->actor.origin,turn(0,71,p->direction));
     }
-    if (entering && a->immediate && (p->state == EHR_STRIKING || p->state == EHR_RECOVERING ||
+    if (entering && a->immediate && (p->state == EHR_RUNNING || p->state == EHR_STRIKING || p->state == EHR_RECOVERING ||
                                     p->state == EHR_RECOILING ||
                                     (p->state == EHR_GETTING_UP && a->turn_after))) duration = 1;
     if (!p->tick && (p->state != EHR_TURNING || rig->quadruped) &&
@@ -2761,7 +2850,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     if (entering && (collapse || (p->state == EHR_STRIKING && (ehr_u16(a->commands.data)&0x4000)) ||
         abs(p->actor.yaw - old_yaw) >= 911 ||
         was_low || last == slot(p,EHR_FLOOR) || last == slot(p,EHR_FLOOR+1) ||
-        a->id == DOWN || a->id == DJANGO_FALL || p->state == EHR_PRONE || p->state == EHR_GETTING_UP ||
+        a->id == DOWN || a->id == DJANGO_FALL || p->state == EHR_PRONE ||
+        (p->state == EHR_GETTING_UP && !a->slow_turn_end) ||
         (p->state == EHR_GRAPPLING && (p == &d->player[d->grapple.lead] ?
          d->grapple.attack.floor : d->grapple.victim.floor)))) {
         memset(p->transition.rotation+9,0,3*sizeof(int16_t));
@@ -4668,10 +4758,11 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         /* US EZ00 0x800339fc and 0x80033be0 use the previous
          * relative mask to choose the stance on the following tick. */
         p->in_front = front;
-        /* US 0x80037218 starts the turn for a queued attack before
-         * either pose is solved. 0x8002e95c clears the previous root
-         * in X/Z, briefly changing the other fighter's gaze target. */
-        if (relative[i] && p->state == EHR_TURNING && !p->tick && p->recover)
+        /* US 0x80037218 starts a queued pivot before either pose
+         * is solved. The pivot and the run out of a roll both clear
+         * the old root in X/Z at 0x8002e95c, changing the gaze target. */
+        if (relative[i] && !p->tick && ((p->state == EHR_TURNING && p->recover) ||
+            (p->state == EHR_RUNNING && p->action.immediate)))
             p->pose.bone[2].origin.x = p->pose.bone[2].origin.z = 0;
     }
     for (unsigned n = 0; n < 2; ++n) {

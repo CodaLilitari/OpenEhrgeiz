@@ -36,7 +36,9 @@ local function menus()
     press(2, 'START', 2161)
     press(2, 'START', 2289)
     for side = 1, 2 do
-        for k = 1, wanted.steps[side] do press(side, 'RIGHT', 2364+(k-1)*18) end
+        local count = wanted.steps[side]
+        local button = count < 0 and 'LEFT' or 'RIGHT'
+        for k = 1, math.abs(count) do press(side, button, 2364+(k-1)*18) end
         press(side, 'CROSS', 2495)
     end
     press(1, 'CROSS', 2583)

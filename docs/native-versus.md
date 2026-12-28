@@ -54,6 +54,8 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | After a standing catch, hold forward or tap High | Try a shove or an early strike while you have a grip. Lee goes straight into his throw. Django strikes on the grab input. |
 | Hold Low guard and a direction | Walk facing your opponent. Doza opens with a dash. Django can dodge to the side. |
 | Hold Low guard and tap Up, then tap Up again | Most fighters sidestep and roll. Try a short first tap, two ticks of neutral and a second press. Django has a separate dodge. |
+| Tap High or Low during a sidestep or roll | Queue an [attack out of the dodge](#attacking-from-a-dodge). Try releasing Guard while holding the direction to run instead. |
+| After a throw with Koji, press Power near the downed opponent | Start a [hold on the floor](#attacks-on-the-floor). Tap High for more hits or Guard to change the throw. |
 | Run forward and reverse quickly | The length of the run and the pause before reversing can both change the turn. Try Koji, then Doza. |
 | Tap Low guard briefly | The rise starts partway through, based on how far you ducked. |
 | Press High, Low, Leap or Low guard after a knockdown | Choose a recovery from the floor. Try a fresh press after landing. |
@@ -143,7 +145,7 @@ Use `--versus --stages` to list the choices without loading any media. Both exam
 
 Run `ehrgeiz-fighter --versus --disc US.bin --stage 1 --check` for all 1,936 ordered outfit pairs, including mirrors. Repeat for numbers 2 through 11 to cover 21,296 matches. The [test](../src/versus/main.c) cycles through the real selector and runs seeded CPU matches with pause, score and rematch. For each outfit it also checks both previews through tick 360, runs to opposite sides of the arena and charges a jump on each side. It checks the projected fighter vertices against the screen edges and HUD during those exercises and every 96 ticks in the CPU matches. Rebuild with `--test-controls` to run [keyboard, virtual controller and sound tests](../tests/native_controls.c). They exercise disconnect and reconnect without a physical controller.
 
-For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then restarts for a guarded sidestep and roll on both devices before pausing and returning to setup. It also puts the CPU above and below its opponent and checks that it can close the gap and hit. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
+For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then restarts for a guarded sidestep and roll on both devices. It queues a High and a Low during the rolls, releases all buttons and checks that each attack comes out once before pausing and returning to setup. It also puts the CPU above and below its opponent and checks that it can close the gap and hit. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
 
 For an offline run, add `--headless` to the build command. The resulting `ehrgeiz-fighter-cli` needs no SDL. For example, put these held inputs into `input.txt` outside the checkout.
 
@@ -290,8 +292,12 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `guardroll-8` | P2 Yoko holds Guard before tapping Up twice. She begins the roll at 1507 with yaw 1086. | 456 | 23,256 |
 | `lowcast-8` | After a throw, Yoko uses Power on the grounded Lee. All 16 visible yo-yo positions match, including the floor contact at 1773. | 562 | 28,662 |
 | `spring-7` | Doza knocks Godhand down with a running Low and follows with Leap + Low. The second attack takes Godhand from 165 to 135 HP at 1643. | 430 | 22,360 |
+| `quickhigh-7` | Doza presses High on the first tick of a guarded roll. His queued punch starts at 1535 and changes facing at 1536. | 460 | 23,920 |
+| `rollrun-8` | Yoko holds Up and releases Guard. Check her run and Lee's head turn at 1534. | 456 | 23,256 |
+| `grab-11` | Tifa grabs Han on tick 1571 and deals 40 damage at 1686. | 760 | 38,760 |
+| `spring-11` | Tifa's jumping Low lands at 1640. Han takes 23 more damage on the ground and starts a new reaction at 1641. | 440 | 22,440 |
 
-All ten runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 5,080 paired ticks and 262,110 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All fourteen runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 7,196 paired ticks and 370,486 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -310,7 +316,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,640 recordings. The two players match across 2,159,237 paired ticks and 111,177,626 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,777 recordings. The two players match across 2,221,603 paired ticks and 114,387,542 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -335,16 +341,19 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `turns` | 136 | Reverse after seven or eight ticks, reverse after three or four neutral ticks, tap Up for seven or eight ticks in guard, or repeat Up with early or late guard |
 | `takeoff` | 68 | Press Leap with High or Low, High four ticks later or Low eight ticks later, for all 17 fighters |
 | `combos` | 85 | Three to six timed presses per fighter against a neutral opponent, low guard, a fixed reply and two replies a tick apart |
+| `dodges` | 136 | Press High or Low during a sidestep or early or late in a guarded roll, roll the other way or release Guard to run |
 | `ground` | 85 | Try High, Low, Power, Guard + Low or Leap + Low after knocking down the opponent, for all 17 fighters |
 | `holds` | 14 | Change the timing of High and Guard during Koji’s hold on Inoba, including the last accepted tick and the first missed tick |
 | `rounds` | 16 | Koji and Inoba through the end of a round, including the last scoring kick, a late throw, a landing catch and the same buttons a tick apart |
-| `matches` | 3 | Vincent's mirror match and Zack and Cloud drawing their swords on Elevator, plus Yuffie's juggle against Sasuke in the Dome |
+| `matches` | 4 | Two mirror matches, Zack and Cloud drawing their swords on Elevator and Yuffie's juggle against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
 | `interrupt` | 119 | Opposing grab at five offsets, or a simultaneous High or Low against Power |
 | `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
 | `rolls` | 51 | Hold Back, Forward or Up through a knockdown, repeated rolls, a run and a stop |
+
+In `crossing-computer`, both players choose Koji on Computer. P1 uses the first costume and P2 uses the second. Both hold Guard on the first live tick and roll in the same direction. One tap of High and one tap of Low are enough. The [SDL control test](../tests/native_controls.c) checks that the kick comes out first at 1401 and the punch at 1402. As the fighters pass one another, the punch changes direction at 1403 and 1404. The swing counter stays at one.
 
 In `swords-elevator`, Zack and Cloud run apart and tap Power at 1437. Both turn before drawing at 1453. The draw tracks by up to 32 angle units per tick. The software frame test uses the same inputs and checks the camera and final image at 1519.
 
@@ -411,6 +420,12 @@ In `runjumpkick-1`, Han crosses behind Tifa. He turns before kicking and she adj
 Use `python3 -B tools/check_versus.py --case hhh-4 --mcp-at 1617` to print replay calls for Inoba's three High inputs. See the parameters for `--mcp-at` above. No disc data is stored with the test cases.
 
 The [92 values per fighter](../tools/versus_trial.h) include motion, facing, positions, health, separation, head angles, torso twist, power remaining, weapon visibility and transformation state. Humans use six target points and 51 rotation components. Django uses the spare target entries for additional rotations. On each tick the test compares nine matrix components and three position coordinates for every joint bound to the active mesh, including any weapon or alternate body. This checks specific combat sequences. The separate CPU round test checks playability, and the screenshots show the renderer.
+
+### Attacking from a dodge
+
+Hold Guard and tap Up for four ticks. Release Up for two ticks and press it again. With Doza, try High as soon as the roll starts (`quickhigh-7`) or near the end of the turn (`rollhigh-7`). At US tick 1534, the `combat` tool shows one tick left in both queues. The early press reserved `0x514b`, the late press `0x514c`. At 1536 the early attack changes to `0x514c`. The late one is already a pose ahead. US `EZ00.EXE` reads the relative facing for these attacks at `0x80038edc` and checks the running exit at `0x80039014`.
+
+In `rollrun-8`, Yoko releases Guard while still holding Up. At 1534 her running exit starts with yaw 884. Lee’s head turns briefly as her position changes. Django has a different dodge. Compare the standing strike at 1508 in `quickhigh-12` with the crouching strike at 1531 in `stephigh-12`.
 
 ### Attacks on the floor
 

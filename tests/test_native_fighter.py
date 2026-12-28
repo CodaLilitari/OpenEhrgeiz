@@ -72,7 +72,9 @@ class Replay(unittest.TestCase):
                     self.assertEqual(check_versus.CASES[name][4], p2)
                 continue
             if suite == "matches":
-                self.assertEqual(set(names), {"elevator-vincent", "yuffie-juggle", "swords-elevator"})
+                self.assertEqual(set(names), {"elevator-vincent", "yuffie-juggle", "swords-elevator",
+                                              "crossing-computer"})
+                self.assertEqual(check_versus.selection("crossing-computer"), (1366, (0, 1), [204, 207]))
                 self.assertEqual(check_versus.selection("swords-elevator"), (1359, (0, 1), [234, 183]))
                 self.assertEqual(check_versus.selection("elevator-vincent"), (1356, (1, 0), [225, 222]))
                 self.assertEqual(check_versus.selection("yuffie-juggle"), (1426, (0, 0), [216, 156]))
@@ -136,10 +138,18 @@ class Replay(unittest.TestCase):
         self.assertIn('[86] = {{2, "UP", true}}', roll)
         self.assertIn('[90] = {{2, "UP", false}}', roll)
         self.assertIn('[92] = {{2, "UP", true}}', roll)
+        self.assertIn('[97] = {{1, "TRIANGLE", true}}', check_redux.schedule("quickhigh-7"))
+        run_out = check_redux.schedule("rollrun-8")
+        self.assertIn('[114] = {{2, "R2", false}}', run_out)
+        self.assertIn('[146] = {{2, "UP", false}}', run_out)
         ground = check_redux.schedule("lowcast-8")
         self.assertIn("steps = {1, 5}, ticks = 562, shots = true", ground)
         self.assertIn('[324] = {{2, "CIRCLE", true}}', ground)
         self.assertIn('[192] = {{1, "CROSS", true}, {1, "L2", true}}', check_redux.schedule("spring-7"))
+        grab = check_redux.schedule("grab-11")
+        self.assertIn("steps = {8, -1}, ticks = 760", grab)
+        self.assertIn('[160] = {{1, "TRIANGLE", true}, {1, "CROSS", true}, {1, "R2", true}}', grab)
+        self.assertIn('[202] = {{1, "CROSS", true}, {1, "L2", true}}', check_redux.schedule("spring-11"))
 
     def test_projectile_positions_keep_count_and_order_in_time(self):
         saved = json.loads((ROOT / "data/versus-shots-us.json").read_text(encoding="ascii"))
@@ -706,6 +716,28 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(player[1-side]["hp"], hp)
                 if case == "earlyreply-19":
                     self.assertEqual(pose[0]["bones"][0]["origin"], [-2206, 902, -2])
+
+        # The two High presses reserve different attacks for the same
+        # release tick. The early choice changes facing one pose later.
+        for case, link in (("quickhigh-7", 0x514b), ("rollhigh-7", 0x514c)):
+            with self.subTest(case=case):
+                _, (doza, _) = sample(case, 1534)
+                self.assertEqual((doza["chain"], doza["chain_time"]), (link, 1))
+                _, (doza, _) = sample(case, 1535)
+                self.assertEqual((doza["action"], doza["tick"], doza["yaw"]), (link, 0, 4039))
+        _, (doza, _) = sample("quickhigh-7", 1536)
+        self.assertEqual((doza["action"], doza["tick"], doza["yaw"]), (0x514c, 0, 4039))
+
+        # P2 leaves the roll for a run. P1 tracks the new position on
+        # the following tick, including a brief head correction on entry.
+        _, (lee, yoko) = sample("rollrun-8", 1534)
+        self.assertEqual((yoko["action"], yoko["tick"], yoko["yaw"]), (0x50c3, 0, 884))
+        self.assertEqual((lee["look_z"], lee["look_y"], lee["twist"]), (203, 320, 254))
+        for case, tick, action, yaw in (("quickhigh-12", 1508, 0x678d, 2822),
+                                         ("stephigh-12", 1531, 0x67c6, 2524),
+                                         ("steplow-11", 1551, 0x659a, 563)):
+            _, (p1, _) = sample(case, tick)
+            self.assertEqual((p1["action"], p1["tick"], p1["yaw"]), (action, 0, yaw))
 
         # A grounded catch targets Inoba's leg. Koji rewinds first
         # on both loops. The receiver displays one last pose at 168.

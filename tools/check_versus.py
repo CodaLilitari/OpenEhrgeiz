@@ -658,6 +658,29 @@ def turn_trials() -> dict:
     return cases
 
 
+def dodge_trials() -> dict:
+    """Use High and Low from a guarded sidestep and during a roll."""
+    cases = {}
+    step = (("up", 1500, 4), ("r2", 1499, 35))
+    roll = step + (("up", 1506, 21),)
+    down = (("down", 1500, 4), ("r2", 1499, 35), ("down", 1506, 21))
+    for one, two, side, who in ROSTER:
+        for tag, keys in (
+            ("stephigh", step + (("triangle", 1530, 1),)),
+            ("steplow", step + (("cross", 1530, 1),)),
+            ("rollhigh", roll + (("triangle", 1533, 1),)),
+            ("rolllow", roll + (("cross", 1533, 1),)),
+            ("quickhigh", roll + (("triangle", 1507, 1),)),
+            ("quicklow", roll + (("cross", 1507, 1),)),
+            ("rollrun", (("up", 1500, 4), ("r2", 1499, 29), ("up", 1506, 54))),
+            ("downroll", down + (("triangle", 1534, 1),)),
+        ):
+            pads = ["", ""]
+            pads[side] = "\n".join(chord(*entry) for entry in keys)
+            cases[f"{tag}-{who}"] = (one, two, 1870, *pads)
+    return cases
+
+
 def ground_trials() -> dict:
     """Strike or use Power again while the other fighter is on the floor."""
     # The opening knockdown and the first free tick differ across the
@@ -798,6 +821,7 @@ add_suite("interrupt", interrupt_trials())
 add_suite("pace", pace_trials())
 add_suite("taps", tap_trials())
 add_suite("turns", turn_trials())
+add_suite("dodges", dodge_trials())
 add_suite("takeoff", takeoff_trials())
 add_suite("combos", combo_trials())
 add_suite("ground", ground_trials())
@@ -807,12 +831,18 @@ add_suite("holds", hold_trials())
 # change in the demo AI cannot silently invalidate the reference fight.
 ARENAS["elevator-vincent"] = (9, 15, 15, 1356)
 ARENAS["swords-elevator"] = (9, 15, 15, 1359)
+ARENAS["crossing-computer"] = (11, 5, 28, 1366)
 add_suite("matches", {
     # The next strike catches Sasuke in his first fall. The entry turn
     # of his second flight follows option 0b.
     "yuffie-juggle": (16, 6, 2010,
                       "1553 right 9\n1560 r2 4\n1560 cross 4\n1607 triangle 10\n1640 triangle 20",
                       "1635 left 9"),
+    # The virtual gamepad and keyboard test sends these same two
+    # taps. Both players hold Guard on the first live tick.
+    "crossing-computer": (14, 14, 1524,
+                          "1366 r2 10\n1367 up 4\n1373 up 3\n1375 triangle 1",
+                          "1366 r2 10\n1367 up 4\n1373 up 3\n1375 cross 1"),
     # Same turns and simultaneous draw as the SDL software frame test.
     "swords-elevator": (19, 10, 1519, "1389 left 11\n1437 circle 5", "1389 right 11\n1437 circle 5"),
     "elevator-vincent": (17, 17, 2340, *(

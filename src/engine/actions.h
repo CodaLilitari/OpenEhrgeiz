@@ -18,7 +18,7 @@ enum {
     EHR_AIR_BODY = 222, EHR_AIR_LEGS = 223, EHR_AIR_FRONT = 224,
     EHR_AIR_HIT = 225, EHR_PUNCH = 226, EHR_KICK = 228, EHR_HEAVY = 230,
     EHR_HIGH_POWER = 231, EHR_LOW_POWER = 232,
-    EHR_CROUCH_PUNCH = 247, EHR_CROUCH_KICK = 248,
+    EHR_CROUCH_PUNCH = 247, EHR_CROUCH_KICK = 248, EHR_STEP_PUNCH = 249, EHR_STEP_KICK = 250,
     EHR_RUN_PUNCH = 280, EHR_RUN_KICK = 282, EHR_RUN_HEAVY = 284,
     EHR_RUN_DUCK_HIGH = 288, EHR_RUN_DUCK_LOW = 289,
     EHR_CAST_HIGH = 323, EHR_CAST_LOW = 324, EHR_POWER_STEP = 325,
@@ -47,6 +47,7 @@ typedef struct ehr_action {
     unsigned recoil, release, response, counter, kind;
     unsigned stop, early_stop, stop_tick;
     unsigned prepare, moving_charge, loop_end, cycles, fire, emitter, lock, pursue, free_aim, aim_lock, roll_start, turn_after, lighten, face_from, face_after;
+    unsigned slow_turn_end; /* Timed flag 4 on the rising strikes. */
     unsigned force, force_counter, height[3], on_hit, on_contact;
     int distance[3];
     unsigned ground_response, ground_height, stagger_height;
