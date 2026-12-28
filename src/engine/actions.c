@@ -29,7 +29,7 @@ static const uint8_t *next_option(const ehr_action *action, size_t *pos) {
     case 9: case 0x0b: case 0x1c: case 0x25: case 0x2b: case 0x89: if (length < 8) return NULL; break;
     case 0x3b: case 0x82: case 0x91: case 0xc0: if (length < 8) return NULL; break;
     case 0x20: if (length < 16) return NULL; break;
-    case 0x22: case 0xb4: case 0xa0: case 0x9d: if (length < 12) return NULL; break;
+    case 0x0f: case 0x22: case 0xb4: case 0xa0: case 0x9d: if (length < 12) return NULL; break;
     }
     *pos += length;
     return c;
@@ -339,7 +339,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->kind = bank->commands.data[6+4*index];
     out->release = bank->commands.data[7+4*index];
     for (unsigned i = 0; i < 4; ++i) out->reaction[i] = 0;
-    out->range_link = NULL;
+    out->range_link = out->range_damage = NULL;
     out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->turn_after = out->lighten = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
@@ -421,6 +421,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
             }
         }
         if (!out->damage) continue;
+        if (c[0] == 0x0f) out->range_damage = c;
         if (c[0] == 0x2b && c[1]<4 && c[6] == 4)
             out->reaction[c[1]] = ehr_u16(c+4);
         if (c[0] == 0x43 && !c[1]) {

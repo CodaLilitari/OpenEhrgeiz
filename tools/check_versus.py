@@ -547,6 +547,22 @@ def drive_trials() -> dict:
     return cases
 
 
+def release_trials() -> dict:
+    # Release the direction in the first or second tick of the attack
+    # while holding its buttons. Guarded strikes need to stay running.
+    cases = {}
+    for one, two, side, who in ROSTER:
+        direction = "left" if side else "right"
+        for tag, key, delay in (("sliph1", "triangle", 1), ("slipl2", "cross", 2),
+                                ("slipm1", "triangle cross", 1), ("slipg1", GRAB, 1),
+                                ("slipd1", "r2 triangle", 1), ("slipc1", "r2 cross", 1),
+                                ("slipp1", "circle", 1)):
+            pad = ["", ""]
+            pad[side] = chord(direction, 1500, 12+delay) + "\n" + chord(key, 1512, 6)
+            cases[f"{tag}-{who}"] = (one, two, 1932, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
@@ -559,6 +575,7 @@ add_suite("clinch", clinch_trials())
 add_suite("footwork", footwork_trials())
 add_suite("wake", wake_trials())
 add_suite("drive", drive_trials())
+add_suite("release", release_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:

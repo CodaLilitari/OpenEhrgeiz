@@ -53,7 +53,7 @@ typedef struct ehr_action {
     unsigned pause_delay, pause_length;
     unsigned debit, change, drain_tick;
     int entry_turn, exit_turn, track, pierce, tumble;
-    const uint8_t *range_link;
+    const uint8_t *range_link, *range_damage;
     const uint32_t *ignore_masks;
     unsigned drop_tick, mirror, fixed_stun, wall_start, wall_end;
     unsigned reaction[4];

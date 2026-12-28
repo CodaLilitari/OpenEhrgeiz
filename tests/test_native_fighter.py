@@ -488,6 +488,34 @@ class NativeFighter(unittest.TestCase):
                           (data(3)["players"][0], data(5)["players"][0])],
                          [(True, 0, 0x5745), (True, 1, 0)])
 
+        # Lee falls back to standing Heavy on release. The move samples
+        # distance before closing, so its far hit has 20 damage, not 25.
+        calls = check_versus.mcp_replay("slipm1-3", 1513)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 1, "p1": ["triangle", "cross"]}),
+                          ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["action"], p["damage"], p["opening_key"], p["opening_time"],
+                           p["opening_run"]) for p in (data(3)["players"][0], data(5)["players"][0])],
+                         [(0x5759, 30, 48, 2, True), (0x572a, 20, 0, 0, False)])
+
+        # Running into a delayed Heavy, Inoba is airborne when Tifa
+        # interrupts him (US EZ00 tick 1533). Landing costs another 9.
+        sequence = [{"frames": 97}, {"frames": 16, "p1": ["right"], "p2": ["left"]},
+                    {"frames": 1, "p1": ["right", "cross"], "p2": ["left"]},
+                    {"frames": 3, "p1": ["triangle"], "p2": ["left"]},
+                    {"frames": 1, "p1": ["triangle"], "p2": ["left", "triangle"]},
+                    {"frames": 2, "p1": ["triangle"], "p2": ["triangle"]},
+                    {"frames": 4, "p2": ["triangle"]}, {"frames": 6}]
+        replies = client(root, cli, image, [("start", {"p1": 144, "p2": 186}),
+                         ("step", {"sequence": sequence}), ("combat", {}),
+                         ("step", {"frames": 1}), ("combat", {}),
+                         ("step", {"frames": 76}), ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["action"], p["tick"], p["hp"])
+                          for p in (data(i)["players"][0] for i in (2, 4, 6))],
+                         [(0x592a, 15, 175), (0x4f10, 0, 175), (0x4f02, 30, 166)])
+
         # Django queues a power follow-up one tick before switching clips.
         calls = check_versus.mcp_replay("holdpower-12", 1581)
         replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +

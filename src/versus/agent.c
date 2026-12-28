@@ -66,6 +66,7 @@ static void combat(const match *g) {
         const ehr_action *a=&p->action;
         printf("%s{\"record\":%u,\"action\":%u,\"tick\":%u,\"hp\":%u,\"meter\":%u,"
                "\"input\":%u,\"pressed\":%u,\"buffered\":%u,\"buffer_time\":%u,"
+               "\"opening_key\":%u,\"opening_time\":%u,\"opening_run\":%s,\"damage\":%u,"
                "\"chain\":%u,\"chain_time\":%u,\"cast_pending\":%u,\"next\":%u,"
                "\"charging\":%s,\"power_ticks\":%u,\"drain_phase\":%u,"
                "\"weapon\":%s,\"weapon_mode\":%u,"
@@ -73,6 +74,8 @@ static void combat(const match *g) {
                "\"frozen\":%s,\"pause_delay\":%u,\"pause_length\":%u,\"projectiles\":[",
                i ? "," : "",g->options.record[i],a->id,p->tick,p->life,p->meter,
                p->input,p->pressed,p->buffered,p->buffered ? p->buffer_time : 0,
+               p->opening_time ? p->opening_key : 0,p->opening_time,
+               boolean_text(p->opening_time && p->opening_run),a->damage,
                p->chain,p->chain_time,p->cast_pending,p->next,
                boolean_text(p->state==EHR_CHARGING),p->power_ticks,p->drain,
                boolean_text(p->weapon),p->weapon ? p->weapon_mode : 0,
