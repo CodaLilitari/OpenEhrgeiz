@@ -39,7 +39,9 @@ static void tables(void) {
         prefix[10*i+4] = 63;
         prefix[10*i+6] = 10;
     }
+    put(data + (0xd3f9c - EHR_EZ_DATA_OFFSET) + 8*4, 0xf00);
     assert(ehr_motion_read_tables(view, &t));
+    assert(t.ignore_masks[8] == 0xf00 && !t.ignore_masks[9]);
     assert(t.codes[6][63].bias == 10 && t.codes[0][0].bits == 6);
     prefix[10] = 0; /* duplicate low-bit prefix */
     assert(!ehr_motion_read_tables(view, &t));
@@ -340,7 +342,7 @@ static void options(void) {
     put(data+44,0x10100);
     memcpy(data+48,link,sizeof link);
     const uint8_t words[0xd5] = {
-        [9]=2,[0x20]=5,[0xa0]=3,[0xb4]=3,[0xc1]=1,[0xc3]=1,[0xd0]=1
+        [9]=2,[0x20]=5,[0x89]=2,[0xa0]=3,[0xb4]=3,[0xc1]=1,[0xc3]=1,[0xd0]=1
     };
     ehr_action a = {.commands = {data,sizeof data},.damage=1,.option_words=words};
     assert(!ehr_action_ignore(&a,1) && ehr_action_ignore(&a,6) == 0x10100);
@@ -356,6 +358,22 @@ static void options(void) {
     a.release=3;
     a.commands=(ehr_bytes){data+44,12};
     assert(ehr_action_follow(&a,7,2)==290);
+
+    /* A preset replaces the literal, even if the first window has
+     * not yet closed. A truncated preset cannot change the mask. */
+    uint8_t masks[] = {
+        [16]=0xa0,0,1,0, 1,0,12,0, 1,0,0,0,
+        0x89,8,3,0, 4,0,6,0
+    };
+    const uint32_t presets[EHR_MASKS] = {[8]=0xf00};
+    ehr_action strike = {.commands={masks,sizeof masks},.damage=1,
+                         .option_words=words,.ignore_masks=presets};
+    assert(ehr_action_ignore(&strike,2)==1 && !ehr_action_ignore(&strike,3));
+    assert(ehr_action_ignore(&strike,4)==0xf00 && !ehr_action_ignore(&strike,7));
+    masks[29] = EHR_MASKS;
+    assert(!ehr_action_ignore(&strike,4));
+    for (strike.commands.length=28; strike.commands.length<sizeof masks; ++strike.commands.length)
+        assert(ehr_action_ignore(&strike,4)==1);
 
     /* A new press can queue a link before the active window. A timed
      * replacement becomes eligible the frame after it activates. */

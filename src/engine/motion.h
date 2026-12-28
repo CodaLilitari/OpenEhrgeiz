@@ -15,7 +15,10 @@ typedef struct ehr_code {
     int16_t bias;
 } ehr_code;
 
+enum { EHR_MASKS = 12 };
+
 typedef struct ehr_motion_tables {
+    uint32_t ignore_masks[EHR_MASKS];
     uint8_t split[4], selector[EHR_CHANNELS], choices[EHR_CHANNELS][4];
     ehr_code codes[7][64];
     uint8_t option_words[0xd5];

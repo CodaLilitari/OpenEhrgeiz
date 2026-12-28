@@ -63,6 +63,8 @@ int ehr_motion_read_tables(ehr_bytes data, ehr_motion_tables *out) {
     memset(out, 0, sizeof *out);
     /* US EZ00 0x8002fd40 and 0x80030e70 use different word counts
      * for the control list and the timed effects that follow it. */
+    for (unsigned i = 0; i < EHR_MASKS; ++i)
+        out->ignore_masks[i] = ehr_u32(data.data + (0xd3f9c - BASE) + 4*i);
     memcpy(out->option_words, data.data + (0xcee6b - BASE), 0x49);
     memcpy(out->option_words+0x80, data.data + (0xceeb4 - BASE), 0x55);
     for (unsigned i = 0; i < 4; ++i) {

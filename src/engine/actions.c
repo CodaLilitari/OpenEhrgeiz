@@ -29,7 +29,7 @@ static const uint8_t *next_option(const ehr_action *action, size_t *pos) {
     case 9: case 0x0b: case 0x1c: case 0x25: case 0x2b: case 0x89: if (length < 8) return NULL; break;
     case 0x91: if (length < 8) return NULL; break;
     case 0x20: if (length < 16) return NULL; break;
-    case 0xb4: case 0xa0: if (length < 12) return NULL; break;
+    case 0x22: case 0xb4: case 0xa0: if (length < 12) return NULL; break;
     }
     *pos += length;
     return c;
@@ -135,11 +135,13 @@ unsigned ehr_action_ignore(const ehr_action *action, unsigned time) {
     unsigned ignore = 0;
     const uint8_t *c;
     while ((c = next_option(action,&pos))) {
-        if ((c[0] != 0x89 && c[0] != 0xa0) || time < ehr_u16(c+2) ||
-            time < ehr_u16(c+4) || time > ehr_u16(c+6)) continue;
-        if (c[0] == 0xa0) ignore |= ehr_u32(c+8);
-        else for (unsigned k = 0; k < 4; ++k)
-            if (c[1] & (1u << k)) ignore |= 15u << (4+4*k);
+        /* 0x80030368 and 0x80030624 both replace the same time
+         * window. 89 selects a preset and a0 supplies a literal mask. */
+        if ((c[0] != 0x89 && c[0] != 0xa0) || time < ehr_u16(c+2)) continue;
+        ignore = 0;
+        if (time < ehr_u16(c+4) || time > ehr_u16(c+6)) continue;
+        if (c[0] == 0xa0) ignore = ehr_u32(c+8);
+        else if (action->ignore_masks && c[1] < EHR_MASKS) ignore = action->ignore_masks[c[1]];
     }
     return ignore;
 }
@@ -249,6 +251,9 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->kind = bank->commands.data[6+4*index];
     out->release = bank->commands.data[7+4*index];
     for (unsigned i = 0; i < 4; ++i) out->reaction[i] = 0;
+    out->range_link = NULL;
+    out->drop_tick = 0;
+    out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
     out->exit_turn = out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
     const uint8_t *c = out->commands.data;
@@ -275,6 +280,8 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x13 && out->kind == 41) out->tumble = 1;
         if (c[0] == 0x28 && c[1] == 4) out->track = 1;
         if (c[0] == 0x28 && c[1] == 20) out->pierce = 1;
+        if (c[0] == 0x22 && (c[1] == 0x3b || c[1] == 0x3c)) out->range_link = c;
+        if (c[0] == 0x8a) out->drop_tick = c[2];
         if (c[0] == 3) out->exit_turn = ehr_s16(ehr_u16(c+2));
         if (c[0] == 0x0b && c[1] < c[2] && c[2] < c[3] && c[3] <= out->clip.ticks)
             out->air = c;
@@ -285,7 +292,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x27 && c[1] == 25) out->rebound = 1;
         if (c[0] == 0x27 && c[1] == 20) out->immediate = 1;
         if (c[0] == 0x27 && c[1] == 21) out->slow = 1;
-        if (c[0] == 0xa3 && c[1] == 19) out->lock = c[2];
+        if ((c[0] == 0xa3 || c[0] == 0xa6) && c[1] == 19) out->lock = c[2];
         if (c[0] == 0xd0) out->debit = 1;
         if (c[0] == 0xc5) out->drain_tick = c[2];
         if (c[0] == 0x1a && c[1] && c[1] < c[2] && c[2] <= out->clip.ticks) {
@@ -316,10 +323,11 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x20) {
             out->height[0] = c[1];
             out->height[1] = c[2];
-            out->distance[0] = c[8];
-            out->distance[1] = c[9];
+            /* US 0x800513f8. A negative distance pulls the victim in. */
+            out->distance[0] = (int)(c[8]^128) - 128;
+            out->distance[1] = (int)(c[9]^128) - 128;
             out->height[2] = c[13];
-            out->distance[2] = c[11];
+            out->distance[2] = (int)(c[11]^128) - 128;
             if (c[4] < 86) out->response = c[4];
             if (c[6] < 86) out->counter = c[6];
             if (c[5] < 86) out->force = c[5];

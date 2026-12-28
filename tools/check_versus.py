@@ -355,10 +355,36 @@ def pressure_trials() -> dict:
     return cases
 
 
+def exchange_trials() -> dict:
+    cases = {}
+    for one, two, side, who in ROSTER:
+        # For each duo try both the simultaneous release and a second
+        # pass in which player two has a three-tick head start.
+        cases[f"volley-{who}"] = (one, two, 1980, chord("circle", 1560 + 3*side), chord("circle"))
+        for tag, keys in (("runlowguard", "r2 cross"), ("runningheavy", "triangle cross")):
+            pad = ["", ""]
+            pad[side] = chord("left" if side else "right", 1500, 19) + "\n" + chord(keys, 1513, 6)
+            cases[f"{tag}-{who}"] = (one, two, 1950, *pad)
+        for tag, hold, attack, when, length in (
+                ("holdblock", 42, "triangle", 1578, 6), ("holdkick", 42, "cross", 1578, 6),
+                ("earlyguard", 42, "circle", 1564, 11), ("crouchleap", 56, "l2", 1584, 6)):
+            pad = list(close_range("r2", side, hold))
+            pad[side] += "\n" + chord(attack, when, length)
+            cases[f"{tag}-{who}"] = (one, two, 1940, *pad)
+        pad = list(close_range("triangle cross", side, 6))
+        pad[1-side] += "\n" + chord("r2", 1545, 85)
+        cases[f"guardheavy-{who}"] = (one, two, 1980, *pad)
+        pad = list(close_range("triangle cross", side, 6))
+        pad[side] += "\n" + chord("cross", 1636, 6)
+        cases[f"groundlow-{who}"] = (one, two, 2020, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
 add_suite("pressure", pressure_trials())
+add_suite("exchanges", exchange_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:

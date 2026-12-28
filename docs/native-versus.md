@@ -227,10 +227,13 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `throws` | 85 | Forward, back and side grabs, a late duck and grabbing an already crouched opponent |
 | `links` | 136 | Eight strings of three presses, including High, High, Power |
 | `pressure` | 221 | Heavy attack, early and late low guard, Power against guard, a return punch, takeoff and airborne interceptions, a run into Low, turns, interruptions, simultaneous strikes and a second grab |
+| `exchanges` | 153 | Opposing Power, running guard + Low and High + Low, four inputs from guard, heavy strikes against guard and a delayed Low after a heavy strike |
 
 Try `shortair-2` for Godhand's bomb rebounding into its owner, `shortair-8` for Yoko's three airborne charges, `turnhit-4` for a hit during a running turn and `runjump-10` for Cloud crossing behind his opponent.
 
 Compare `intercept-15` with `intercept-14`. Clair catches Jo as he leaves the floor. He recoils and drops back down. Koji catches Inoba later in the jump, so Inoba takes reduced damage and a second launch. In `powerguard-8`, Yoko pulls a crouching opponent.
+
+Run `--suite exchanges` to compare simultaneous Power and three-tick offsets. In `volley-16`, Yuffie and Sasuke cancel each other’s projectiles. In `volley-6`, Sasuke fires first and interrupts Yuffie. `volley-12` covers Koji’s special catch against Django. `volley-15` follows Jo through transformation, impact and recovery. `guardheavy-16` checks the inward pull of Yuffie’s heavy strike.
 
 Use `python3 -B tools/check_versus.py --case hhh-4 --mcp-at 1617` to print replay calls for Inoba's three High inputs. See the parameters for `--mcp-at` above. No disc data is stored with the test cases.
 
@@ -240,6 +243,9 @@ The [92 values per fighter](../tools/versus_trial.h) include motion, facing, pos
 
 The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by the [disc manifest](../data/disc-us.json). All file offsets and runtime addresses below refer to that executable.
 
+- A glancing Power catch waits for an opposing active strike to resolve (`0x8004ebb4`). Both fighters start the paired motion from the victim’s orientation (`0x8002ea18`, `0x8002a2c0`). Koji’s running guard + Low follows a hit into a paired throw. A Power catch against Django uses slot 414 (`0x80052598`).
+- Opposing shots check their previous positions before moving. The owner’s charge determines whether each disappears (`0x8007ec3c`, `0x8007ece4`, `0x8007eda4`). Reaction rows change when Jo transforms (`0x80052d3c`). Launch distance is signed (`0x800513f8`).
+- The running attack slots include 284 and 289. Lee’s running High + Low uses range checks (`0x8002f85c`, `0x80038e28`). The crouching attacks use 247 and 248. Collision options 89 and A0 set the same mask and time window (`0x80030368`, `0x80030624`), so the later one replaces the earlier one.
 - Standing throws use action slots 352, 365 and 454. The paired records name a partner clip, damage, impact time and optional follow-up. Lee enters the throw directly. See `0x8002a27c` for placement, `0x80046cf8`, `0x80047174` and `0x80047384` for hand contact, `0x80047d14` for height adjustment and `0x8004ab00` and `0x8004adf0` for landing transitions. The replay cases cover standing grabs from the front, a miss and both sides of Django's matchup. The `throws` and `pressure` groups also exercise directional grabs and responses. This does not establish all escape timings.
 
 - A duck before the grab can switch a standing reach to the low reach and clinch (slots 357 and 373, `0x80037bf8`). The victim has a longer entrance blend. The lead fighter’s hands follow the turned chest during it. Compare `grabguard-14` with `defendgrab-14`.

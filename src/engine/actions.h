@@ -18,11 +18,13 @@ enum {
     EHR_AIR_BODY = 222, EHR_AIR_LEGS = 223, EHR_AIR_FRONT = 224,
     EHR_AIR_HIT = 225, EHR_PUNCH = 226, EHR_KICK = 228, EHR_HEAVY = 230,
     EHR_HIGH_POWER = 231, EHR_LOW_POWER = 232,
-    EHR_RUN_PUNCH = 280, EHR_RUN_KICK = 282, EHR_RUN_DUCK_HIGH = 288,
+    EHR_CROUCH_PUNCH = 247, EHR_CROUCH_KICK = 248,
+    EHR_RUN_PUNCH = 280, EHR_RUN_KICK = 282, EHR_RUN_HEAVY = 284,
+    EHR_RUN_DUCK_HIGH = 288, EHR_RUN_DUCK_LOW = 289,
     EHR_MOVE_POWER = 350, EHR_RUN_GRAB = 364,
     EHR_BACK_GRAB = 312, EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
     EHR_LOW_GRAB = 357, EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_LOW_CLINCH = 373,
-    EHR_CATCH = 415, EHR_MAX_CATCH = 427,
+    EHR_BEAST_CATCH = 414, EHR_CATCH = 415, EHR_MAX_CATCH = 427,
     EHR_THROW = 454, EHR_SLAM = 493
 };
 
@@ -41,10 +43,14 @@ typedef struct ehr_action {
     unsigned start, finish, recovery, level, damage, group, impulse, profile;
     unsigned recoil, release, response, counter, kind;
     unsigned prepare, loop_end, cycles, fire, emitter, lock;
-    unsigned force, force_counter, height[3], distance[3], on_hit, on_contact;
+    unsigned force, force_counter, height[3], on_hit, on_contact;
+    int distance[3];
     unsigned pause_delay, pause_length;
     unsigned debit, change, drain_tick;
     int exit_turn, track, pierce, tumble;
+    const uint8_t *range_link;
+    const uint32_t *ignore_masks;
+    unsigned drop_tick;
     unsigned reaction[4];
     int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, jump, air_mode;
 } ehr_action;
