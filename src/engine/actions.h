@@ -78,6 +78,9 @@ int ehr_actions_open(const ehr_catalog *assets, unsigned record, ehr_actions *ou
 unsigned ehr_action_slot(const ehr_actions *bank, unsigned index);
 /* Check the button branch records in an attack's command list. */
 unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button);
+/* For simultaneous inputs, command order selects the first eligible link. */
+unsigned ehr_action_choose(const ehr_action *action, unsigned time, const unsigned *keys,
+                           unsigned count);
 /* If delay is non-null, also accept early presses and return the wait in ticks. */
 unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned button,
                            unsigned *delay);

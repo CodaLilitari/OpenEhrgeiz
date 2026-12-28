@@ -14,7 +14,7 @@ enum {
     EHR_LEFT = 1, EHR_RIGHT = 2, EHR_UP = 4, EHR_DOWN = 8,
     EHR_HIGH = 16, EHR_LOW = 32, EHR_GUARD = 64, EHR_LEAP = 128,
     EHR_THROW_INPUT = EHR_GUARD | EHR_HIGH | EHR_LOW,
-    EHR_SHOTS = 4,
+    EHR_SHOTS = 4, EHR_MAX_POWER_TICKS = 75,
     EHR_POWER = 256, EHR_PAD_MASK = 2*EHR_POWER-1,
     EHR_TICKS_PER_SECOND = 60, EHR_LEAD_IN = 129, EHR_LIFE = 184, EHR_METER = 208
 };
@@ -46,7 +46,7 @@ typedef struct ehr_combatant {
     ehr_vec footing, stride; /* last supported X/Z and actual ground travel */
     unsigned stance, ready, weight, life, trail, meter, cost, weapon, weapon_mode;
     unsigned drain, form, pause_delay, pause_length, frozen;
-    unsigned power_ticks, cast_pending, loops, volley, rain; /* independent of the looping charge clip */
+    unsigned power_ticks, cast_pending, combo_charge, loops, volley, rain; /* independent of the looping charge clip */
     unsigned air_attack, landing_move, ready_delay, in_front, guard_cancel, wake_power;
     unsigned tick, entry_tick, input, pressed, buffered, buffer_time, restart;
     unsigned chain, chain_time, high_history, low_history, power_history;

@@ -410,6 +410,18 @@ static void options(void) {
     assert(ehr_action_chain(&a,5,0,0x3d,&delay)==294 && !delay);
     assert(ehr_action_chain(&a,10,0,0x3d,&delay)==295 && !delay);
 
+    /* Guard can precede the dedicated high chord or follow it,
+     * depending on the fighter. Array order is immaterial. */
+    uint8_t chords[] = {2,0,0,0, 9,0x37,1,1,5,12,0,0, 9,0x38,2,1,3,12,0,0, 9,0,3,1,2,12,0,0};
+    a.commands = (ehr_bytes){chords,sizeof chords};
+    const unsigned held[] = {0,0x38,0x37};
+    assert(!ehr_action_choose(&a,5,NULL,0));
+    assert(ehr_action_choose(&a,2,held,3)==259);
+    assert(ehr_action_choose(&a,4,held,3)==258);
+    assert(ehr_action_choose(&a,6,held,3)==257);
+    assert(ehr_action_choose(&a,6,held,2)==258);
+    assert(!ehr_action_choose(&a,13,held,3));
+
     /* A fixed start differs from an ordinary early reservation.
      * A press at the deadline still waits for the next update. */
     const uint8_t queue[] = {2,0,0,0, 9,1,88,1,6,16,16,0};

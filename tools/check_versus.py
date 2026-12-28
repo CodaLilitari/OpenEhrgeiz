@@ -521,6 +521,8 @@ def wake_trials() -> dict:
                                ("wakeforward", forward, 32), ("wakeguard", "r2", 32), ("wakejump", "l2", 7),
                                ("wakehigh", "triangle", 7), ("wakelow", "cross", 7),
                                ("wakeheavy", "triangle cross", 7), ("wakepower", "circle", 7),
+                               ("wakedive", forward + " triangle", 7), ("wakekick", "up cross", 7),
+                               ("wakegrab", GRAB, 7), ("slidelow", back + " cross", 7),
                                ("wakeearly", "triangle", 7), ("fallguard", "r2", 32),
                                ("falltech", "l2", 7)):
             pad = list(CASES[base][3:])

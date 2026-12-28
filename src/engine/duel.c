@@ -67,7 +67,7 @@ static int load_from(const ehr_duel *d, ehr_combatant *p, const ehr_actions *ban
     p->loops = p->tick = p->contact = p->cast_pending = 0;
     p->breakfall = p->skip_recovery = p->floor_delay = p->low_bounce = 0;
     if (state != EHR_RECOILING) p->chain = p->chain_time = 0;
-    if (state == EHR_CHARGING) p->power_ticks = p->volley = 0;
+    if (state == EHR_CHARGING) p->power_ticks = p->volley = p->combo_charge = 0;
     if (state != EHR_FALLING && state != EHR_PRONE) p->grounded = p->bounced = p->wall = 0;
     if (state != EHR_JUMPING) p->landing_move = 0;
     p->air_attack = p->ready_delay = p->entry_tick = p->wake_power = 0;
@@ -611,7 +611,12 @@ static int airborne(const ehr_duel *d, ehr_combatant *p) {
     /* The entry tick of a wall collision still plays in full even if
      * the new landing plane is already above the fighter's pelvis. */
     if (!takeoff && (remaining < 2 || p->origin.y + dy <= target) && dy < 0) {
-        unsigned landing = p->action.tumble ? ehr_action_tumble(&p->action,p->tick,1) : 0;
+        /* US EZ00.EXE 0x800304b0 stores the landing link from
+         * command 91. A tumble can wrap to tick zero on contact.
+         * The first option is then live even though the new clip
+         * has yet to advance (5085 lands in 5082). */
+        unsigned time = p->tick ? p->tick : 1;
+        unsigned landing = p->action.tumble ? ehr_action_tumble(&p->action,time,1) : 0;
         p->skip_recovery = config.data[2] >= p->tick+4;
         /* Keep the blend clock separate when landing advances the
          * motion past the first frame of the recovery window. */
@@ -696,9 +701,57 @@ static int face_move(ehr_duel *d, ehr_combatant *p, unsigned id) {
     return start_move(d,p,id);
 }
 
+static int sword(unsigned source) {
+    return source == CLOUD || source == ZACK || source == SEPHIROTH;
+}
+
+/* US EZ00.EXE 0x80038a58. Test all matching conditions together.
+ * Cloud's draw checks a guarded slash before Guard itself, while
+ * Sephiroth's draw checks Guard first. A held stance and a draw
+ * also have different input windows. */
+static unsigned stance_link(const ehr_combatant *p, int dir, int floor) {
+    unsigned keys[12], n = 0;
+    unsigned press = p->pressed;
+    if (!floor && !p->meter) keys[n++] = 0xb5;
+    if (press&EHR_GUARD) keys[n++] = 0x37;
+    if (p->input&EHR_GUARD) {
+        if (press&EHR_HIGH) keys[n++] = 0x38;
+        if (press&EHR_LOW) keys[n++] = 0x3a;
+    }
+    if ((press&(EHR_HIGH|EHR_LOW)) == (EHR_HIGH|EHR_LOW)) keys[n++] = 0x9a;
+    if (press&EHR_HIGH) keys[n++] = 0;
+    if ((press&EHR_POWER) && p->meter) keys[n++] = 1;
+    if (press&EHR_LOW) keys[n++] = 2;
+    if (!floor && (p->input&EHR_POWER)) keys[n++] = 0x47;
+    if (dir >= 0) {
+        int yaw = floor ? facing_yaw(p) : p->actor.yaw;
+        keys[n++] = 0x50 + (((unsigned)(yaw-dir+512)>>10)&3);
+    }
+    /* The edge queue uses the upcoming command tick. A held
+     * direction is polled against the current stance instead. */
+    unsigned edge = p->state == EHR_CHARGING && (press&(EHR_HIGH|EHR_LOW));
+    return ehr_action_choose(&p->action,p->tick+edge,keys,n);
+}
+
+static int weapon_move(ehr_duel *d, unsigned i, unsigned link) {
+    ehr_combatant *p = d->player+i;
+    p->buffered = p->buffer_time = 0;
+    /* A step carries a held Power into a new charge. A two-button
+     * attack with Power held goes through the same pose without
+     * starting a second meter clock. */
+    if (link == BLADE_CHARGE) return load(d,p,link,EHR_CHARGING);
+    if (!load(d,p,link,EHR_ARMED)) return 0;
+    if (p->action.damage) {
+        p->state = EHR_STRIKING;
+        d->event[i] = EHR_SWING;
+    } else if (p->action.kind != 44) p->state = EHR_CASTING;
+    else if (link == 0x638a || link == 0x69f7 || link == 0x6a05 || link == 0x6a19)
+        p->state = EHR_RECOILING;
+    return 1;
+}
+
 /* US EZ00 0x8002b1f8..0x8002b734. The charge clock continues while
  * command 0x1c loops the held pose. Slot 322 is the automatic release. */
-enum { MAX_POWER_TICKS = 75 };
 static void spend(ehr_combatant *p, unsigned cost);
 
 static int prepare(ehr_duel *d, ehr_combatant *p, int done) {
@@ -707,20 +760,22 @@ static int prepare(ehr_duel *d, ehr_combatant *p, int done) {
     if (!id) id = ehr_action_follow(&p->action,time,0x1a);
     if (!id) {
         if (!done && time+1 < p->action.prepare) return 1;
+        if (!p->power_ticks && sword(p->costume->mesh.character))
+            p->combo_charge = !!(p->input&(EHR_HIGH|EHR_LOW));
         ++p->power_ticks;
         int held = (p->input&EHR_POWER) && (p->power_history&1) &&
-                   p->meter && p->power_ticks < MAX_POWER_TICKS;
+                   p->meter && p->power_ticks < EHR_MAX_POWER_TICKS;
         if (held && p->action.prepare && p->action.loop_end > p->action.prepare &&
             p->action.loop_end <= p->action.clip.ticks) {
             if (time+1 >= p->action.loop_end) p->tick = p->action.prepare-1;
-            if (!(p->power_ticks%3)) spend(p,1);
+            if (!p->combo_charge && !(p->power_ticks%3)) spend(p,1);
             return 1;
         }
         /* Sword draws have an explicit release link. Other banks choose
          * their normal or fully charged cast through the slot table. */
-        if (p->power_ticks < MAX_POWER_TICKS) id = ehr_action_follow(&p->action,time,0x56);
+        if (p->power_ticks < EHR_MAX_POWER_TICKS) id = ehr_action_follow(&p->action,time,0x56);
         if (!id) {
-            id = slot(p,p->power_ticks >= MAX_POWER_TICKS ? EHR_MAX_CAST : EHR_CAST);
+            id = slot(p,p->power_ticks >= EHR_MAX_POWER_TICKS ? EHR_MAX_CAST : EHR_CAST);
             if (!id) return done ? load(d,p,p->stance,EHR_STANDING) : 1;
             ehr_action release;
             if (!ehr_action_load(d->tables,&p->actions,&d->common,id,&release)) return 0;
@@ -728,7 +783,7 @@ static int prepare(ehr_duel *d, ehr_combatant *p, int done) {
                 p->cast_pending = id;
                 return 1;
             }
-            if (!(p->power_ticks%3)) spend(p,1);
+            if (!p->combo_charge && !(p->power_ticks%3)) spend(p,1);
         }
     }
     p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
@@ -739,35 +794,20 @@ static int prepare(ehr_duel *d, ehr_combatant *p, int done) {
 }
 
 static int blade(const ehr_combatant *p) {
-    unsigned id = p->costume->mesh.character;
-    return p->weapon && (id == CLOUD || id == SEPHIROTH || id == ZACK);
+    return p->weapon && sword(p->costume->mesh.character);
 }
 
 /* Sword stances have their own button links, including a forced
  * sheathe at zero power and a timed return from each slash or step. */
 static int armed(ehr_duel *d, unsigned i, int dir, int done) {
     ehr_combatant *p = d->player+i;
-    unsigned key = 0x1a;
-    if (!p->meter) key = 0xb5;
-    else if (p->input&EHR_GUARD) key = 0x37;
-    else if (p->buffered&EHR_POWER) key = p->costume->mesh.character == SEPHIROTH ? 1 : 0x47;
-    else if (p->buffered&(EHR_LOW|EHR_HIGH)) key = p->buffered&EHR_LOW ? 2 : 0;
-    else if (dir >= 0) key = 0x50 + (((unsigned)(p->actor.yaw - dir + 512) >> 10)&3);
-    unsigned link = ehr_action_follow(&p->action,p->tick,key);
-    if (!link && key != 0x1a) link = ehr_action_follow(&p->action,p->tick,0x1a);
+    unsigned link = stance_link(p,dir,0);
+    if (!link) link = ehr_action_follow(&p->action,p->tick,0x1a);
     if (!link || link == p->action.id) {
         if (done || link) p->tick = 0;
         return 1;
     }
-    p->buffered = p->buffer_time = 0;
-    if (!load(d,p,link,EHR_ARMED)) return 0;
-    if (p->action.damage) {
-        p->state = EHR_STRIKING;
-        d->event[i] = EHR_SWING;
-    } else if (p->action.kind != 44) p->state = EHR_CASTING;
-    else if (link == 0x638a || link == 0x69f7 || link == 0x6a05 || link == 0x6a19)
-        p->state = EHR_RECOILING;
-    return 1;
+    return weapon_move(d,i,link);
 }
 
 /* While transformed, Jo keeps the same motion bank but uses a second
@@ -987,17 +1027,7 @@ static int floor_link(ehr_duel *d, unsigned i, int dir) {
     ehr_combatant *p = d->player+i;
     const ehr_action *a = &p->action;
     unsigned next = ehr_action_follow(a,p->tick,0x1a);
-    if (!next && a->slow) {
-        unsigned key = 0xff;
-        if (p->pressed&EHR_HIGH) key = 0;
-        else if ((p->pressed&EHR_POWER) && p->meter) key = 1;
-        else if (p->pressed&EHR_LOW) key = 2;
-        if (key < 3) next = ehr_action_follow(a,p->tick,key);
-        if (!next && dir >= 0) {
-            unsigned way = ((unsigned)(facing_yaw(p)-dir+512)>>10)&3;
-            next = ehr_action_follow(a,p->tick,0x50+way);
-        }
-    }
+    if (!next && a->slow) next = stance_link(p,dir,1);
     if (!next) return -1;
     p->buffered = p->buffer_time = 0;
     if (!load(d,p,next,EHR_GETTING_UP)) return 0;
@@ -1107,13 +1137,23 @@ static int decide(ehr_duel *d, unsigned i) {
         p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
         return load(d,p,DOWN,EHR_PRONE);
     }
-    if (p->state == EHR_CHARGING) return prepare(d,p,done);
+    if (p->state == EHR_CHARGING) {
+        if (sword(p->costume->mesh.character)) {
+            /* A fresh strike can be reserved while the blade is still
+             * hidden. Held directions wait for their own window. */
+            unsigned link = p->chain ? 0 : stance_link(p,dir,0);
+            if (!link && (p->chain || (p->pressed&(EHR_HIGH|EHR_LOW))))
+                link = chain_input(p);
+            if (link) return weapon_move(d,i,link);
+        }
+        return prepare(d,p,done);
+    }
     if (p->tick+1 == p->action.loop_end && p->loops < p->action.cycles && p->meter) {
         p->tick = p->action.prepare-1;
         p->loops++;
         done = 0;
     }
-    if (p->state == EHR_CASTING && p->power_ticks >= MAX_POWER_TICKS) {
+    if (p->state == EHR_CASTING && p->power_ticks >= EHR_MAX_POWER_TICKS) {
         unsigned follow = ehr_action_follow(&p->action,p->tick,0x99);
         if (follow) return load(d,p,follow,EHR_CASTING);
     }
@@ -1340,7 +1380,7 @@ static int decide(ehr_duel *d, unsigned i) {
         (id == INTERRUPT || id == 0x4fb4 || id == 0x4f4a) && (p->input&EHR_GUARD))
         return load(d,p,slot(p,EHR_FAR_CROUCH),EHR_BLOCKING);
     if ((p->state == EHR_RECOILING && p->action.kind == 45 && p->tick >= p->action.release) ||
-        ((id == INTERRUPT || id == 0x4fb4 || id == 0x4f4a) && p->tick > p->stun) ||
+        ((id == INTERRUPT || id == 0x4fb4 || id == 0x4f4a) && p->tick > p->stun && !p->buffered) ||
         (id == 0x4fe2 && p->tick >= p->stun) ||
         (p->state == EHR_STRIKING && (p->action.commands.data[0]&8) &&
          p->action.recovery && p->tick >= p->action.recovery && !p->buffered))
@@ -1443,9 +1483,13 @@ static int decide(ehr_duel *d, unsigned i) {
         else if (key & EHR_GUARD) ++act;
         else if ((key & EHR_POWER) && (key & (EHR_HIGH|EHR_LOW)))
             act = key & EHR_HIGH ? EHR_HIGH_POWER : EHR_LOW_POWER;
-        if (p->state == EHR_RUNNING && act == EHR_HEAVY && slot(p,EHR_RUN_HEAVY))
+        /* US EZ00.EXE 0x80036814, 0x80038098. The running bank
+         * needs a direction on the attack tick. Releasing it while
+         * pressing a button selects the standing move. */
+        int running = p->state == EHR_RUNNING && dir >= 0;
+        if (running && act == EHR_HEAVY && slot(p,EHR_RUN_HEAVY))
             act = EHR_RUN_HEAVY;
-        if (p->state == EHR_RUNNING && !animal) {
+        if (running && !animal) {
             if (act == EHR_PUNCH) act = EHR_RUN_PUNCH;
             if (act == EHR_KICK) act = EHR_RUN_KICK;
             if (act == EHR_GRAB) act = EHR_RUN_GRAB;
@@ -1766,7 +1810,7 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             (p->state != EHR_ARMED || (!a->slow && a->id != slot(p,EHR_MAX_CAST))) &&
             a->id != YOYO_END &&
             (!a->lock || (p->state == EHR_CHARGING && p->power_ticks ?
-             p->power_ticks + a->prepare - 2 : p->tick) < a->lock))
+             p->power_ticks + (a->prepare > 1 ? a->prepare-2 : 0) : p->tick) < a->lock))
             steer(p,p->heading+(p->tick ? a->exit_turn : 0),a->slow ? 32 : 64);
         if (p->tick < a->release && !(p->air_attack && p->loops)) p->actor.aim = EHR_FREE;
         if (a->clip.flags&128) anchor = 2;
@@ -1870,7 +1914,12 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             duration = 4;
             int speed = !p->tick || p->tick >= a->finish-1u ? 32 : p->tick >= a->lock ? 64 : 128;
             int bearing = p->heading+(p->tick ? a->exit_turn : 0);
-            if (!rig->quadruped && !(a->commands.data[3]&0x10)) {
+            if (!rig->quadruped && (a->commands.data[0]&8) &&
+                !(a->commands.data[3]&0x10) && a->lock) {
+                /* A low sweep from the floor stance keeps tracking
+                 * through contact until its explicit turn lock. */
+                if (p->tick < a->lock) steer(p,bearing,128);
+            } else if (!rig->quadruped && !(a->commands.data[3]&0x10)) {
                 if (!p->contact && p->tick < a->finish &&
                     abs(wrap(bearing-p->actor.yaw)) < 1024)
                     steer(p,bearing,64);
@@ -2309,7 +2358,7 @@ static void impact(ehr_duel *d, unsigned i) {
         if (special) {
             /* 0x80052598 uses a common paired throw against Django. */
             grab = other->costume->rig.quadruped ? EHR_BEAST_CATCH :
-                   p->power_ticks >= MAX_POWER_TICKS ? EHR_MAX_CATCH : EHR_CATCH;
+                   p->power_ticks >= EHR_MAX_POWER_TICKS ? EHR_MAX_CATCH : EHR_CATCH;
             /* US EZ00 0x800524c4..0x80052564. A grounded opponent
              * has a separate bank for each side of the knockdown. */
             if (!other->costume->rig.quadruped && other->state == EHR_PRONE) {
@@ -2700,10 +2749,6 @@ static void guide(const ehr_duel *d, unsigned i, ehr_projectile *s) {
     s->yaw = (s->yaw + (wrap(yaw-s->yaw) < 0 ? -turn_y : turn_y))&4095;
     s->pitch += wrap(pitch-s->pitch) < 0 ? -turn_p : turn_p;
     clip_shot(d,s,advance,high || forward ? 307 : 204,!high && !forward);
-}
-
-static int sword(unsigned source) {
-    return source == CLOUD || source == ZACK || source == SEPHIROTH;
 }
 
 /* US EZ00 0x8007a5d0..0x8007aae0. The charged sword attack schedules
@@ -3178,11 +3223,11 @@ static void clash(ehr_duel *d) {
             int64_t distance = (int64_t)v.x*v.x + (int64_t)v.y*v.y + (int64_t)v.z*v.z;
             int radius = a->radius+b->radius;
             if ((distance>>10) >= ((int64_t)radius*radius>>10)) continue;
-            if (d->player[1].power_ticks < MAX_POWER_TICKS) {
+            if (d->player[1].power_ticks < EHR_MAX_POWER_TICKS) {
                 b->flash = 8;
                 b->duration = 0;
             }
-            if (d->player[0].power_ticks < MAX_POWER_TICKS) {
+            if (d->player[0].power_ticks < EHR_MAX_POWER_TICKS) {
                 a->flash = 8;
                 a->duration = 0;
                 break;
@@ -3253,14 +3298,7 @@ static int power(ehr_duel *d, unsigned i) {
             spend(p,1);
             p->drain = 0;
         }
-    } else if (blade(p)) {
-        if (p->drain == 6) {
-            spend(p,1);
-            p->drain = 0;
-        }
-        ++p->drain;
-    } else p->drain = 0;
-    if (p->action.id == BLADE_CHARGE && p->tick%4 == 3) spend(p,1);
+    } else if (!sword(type)) p->drain = 0;
     if (p->wake_power) {
         if (p->tick == 2) spend(p,p->cost);
     } else if (p->air_attack && p->action.fire && p->tick == p->action.fire)
@@ -3305,10 +3343,10 @@ static int power(ehr_duel *d, unsigned i) {
         return 1;
     }
     unsigned bank = type == ZACK ? CLOUD : type;
-    int full = p->power_ticks >= MAX_POWER_TICKS && p->action.id == slot(p,EHR_MAX_CAST);
+    int full = p->power_ticks >= EHR_MAX_POWER_TICKS && p->action.id == slot(p,EHR_MAX_CAST);
     unsigned damage = d->data.data[0xced90 - EHR_EZ_DATA_OFFSET + bank] +
                       (p->power_ticks >> 1) + (p->power_ticks >> 2);
-    if (p->power_ticks >= MAX_POWER_TICKS)
+    if (p->power_ticks >= EHR_MAX_POWER_TICKS)
         damage = d->data.data[(full ? 0xceda4 : 0xced90) - EHR_EZ_DATA_OFFSET + bank];
     if (!p->air_attack)
         spend(p,full ? d->data.data[0xcede0 - EHR_EZ_DATA_OFFSET + bank] : p->cost);
@@ -3325,7 +3363,7 @@ static int power(ehr_duel *d, unsigned i) {
     while (j < EHR_SHOTS && d->shot[i][j].duration) ++j;
     if (j == EHR_SHOTS) return 1;
     ehr_projectile *s = &d->shot[i][j];
-    int guided = p->power_ticks >= MAX_POWER_TICKS &&
+    int guided = p->power_ticks >= EHR_MAX_POWER_TICKS &&
                  (type == GODHAND || type == VINCENT || type == DOZA ||
                   type == SASUKE || type == YUFFIE);
     /* US EZ00.EXE 0x80070320, 0x800721dc. The first Tifa/Django
@@ -3594,7 +3632,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
                      (p->state == EHR_GETTING_UP && p->action.kind == 38);
         unsigned pad = d->winner >= 0 ? 0 : i ? pad2 : pad1;
         /* The four-button arcade layout has no dedicated jump key. */
-        if ((pad & (EHR_GUARD|EHR_POWER)) == (EHR_GUARD|EHR_POWER))
+        if (!blade(p) && (pad & (EHR_GUARD|EHR_POWER)) == (EHR_GUARD|EHR_POWER))
             pad = (pad & ~(EHR_GUARD|EHR_POWER)) | EHR_LEAP;
         p->guard_stride = p->state == EHR_RUNNING && (p->input&EHR_GUARD);
         p->restart = p->state == EHR_RUNNING && direction(p->input) < 0 &&
@@ -3647,6 +3685,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         if (p->frozen) continue;
         int entering = last[i] != p->action.id ||
                        (!p->tick && (p->state == EHR_ARMED || p->state == EHR_STRIKING ||
+                        p->state == EHR_CHARGING ||
                         (p->state == EHR_WALKING && p->action.id == slot(p,EHR_START_WALK+p->walk_way)) ||
                         (p->state == EHR_GETTING_UP && p->action.kind == 38) ||
                         p->action.id == DJANGO_FALL));
@@ -3661,6 +3700,13 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
             p->state == EHR_GRAPPLING || p->state == EHR_STANDING)) {
             p->weapon = 0;
             p->weapon_mode = 1;
+        }
+        /* US EZ00.EXE 0x8002e360. A hit interrupts the weapon
+         * before the six-tick charge. An ordinary sheathe runs
+         * after it. The phase survives a return to empty hands. */
+        if (blade(p) && ++p->drain >= 6) {
+            p->drain = 0;
+            spend(p,1);
         }
         ehr_action_weapon(&p->action,p->tick+1,&p->weapon,&p->weapon_mode);
         unsigned id = p->costume->mesh.character;

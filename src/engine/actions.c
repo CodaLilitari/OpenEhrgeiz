@@ -78,14 +78,15 @@ unsigned ehr_action_debit(const ehr_action *action, unsigned time) {
 /* US EZ00 0x80039b70 and 0x8003dd4c. A fresh button can reserve
  * a branch before its start. The delay belongs to the link, so it
  * can outlive the contact animation. A zero delay runs immediately. */
-unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned button,
-                          unsigned single, unsigned *delay) {
+static unsigned match_link(const ehr_action *action, unsigned time, const unsigned *keys,
+                           unsigned count, unsigned *delay) {
     if (delay) *delay = 0;
     if (!action || !action->commands.data || action->commands.length < 4 ||
         (!action->damage && !action->release)) return 0;
     size_t pos = options(action);
     const uint8_t *c;
-    unsigned link = 0, selected = button;
+    if (!keys || !count) return 0;
+    unsigned link = 0, selected = keys[0];
     while ((c = next_option(action,&pos))) {
         /* US EZ00 0x8003095c. Timed branches replace the original
          * link only after their activation tick. */
@@ -93,8 +94,10 @@ unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned butt
          * The first usable condition wins (0x80038a58), even when
          * a fresh press also qualifies for the ordinary branch. */
         unsigned condition = c[1];
-        if (condition != button && (!single || condition != single)) continue;
         if (link && condition != selected) continue;
+        unsigned k = 0;
+        while (k < count && keys[k] != condition) ++k;
+        if (k == count) continue;
         if (c[0] == 0xb4 && time > c[2]) c += 2;
         else if (c[0] != 9) continue;
         if (time > c[5] || c[7]) continue;
@@ -102,7 +105,7 @@ unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned butt
          * fall inside its window. Even a press on that last tick is
          * released by the queue on the following update. */
         if (c[6] && (!delay || time < c[4])) continue;
-        if ((!delay || condition != button) && time < c[4]) continue;
+        if ((!delay || k) && time < c[4]) continue;
         selected = condition;
         link = ehr_u16(c+2);
         if (delay) {
@@ -111,6 +114,17 @@ unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned butt
         }
     }
     return link;
+}
+
+unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned button,
+                          unsigned single, unsigned *delay) {
+    const unsigned keys[] = {button,single};
+    return match_link(action,time,keys,single ? 2 : 1,delay);
+}
+
+unsigned ehr_action_choose(const ehr_action *action, unsigned time, const unsigned *keys,
+                           unsigned count) {
+    return match_link(action,time,keys,count,NULL);
 }
 
 unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned button,
