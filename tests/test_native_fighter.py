@@ -574,6 +574,34 @@ class NativeFighter(unittest.TestCase):
                           for p in (data(i)["players"][0] for i in (2, 4, 6))],
                          [(0x592a, 15, 175), (0x4f10, 0, 175), (0x4f02, 30, 166)])
 
+        # Jo reaches a full stride before the release. The longer
+        # stop clip lasts 40 ticks, with a 16-tick blend at each end.
+        calls = check_versus.mcp_replay("power-9", 1620)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("step", {"frames": 27, "p2": ["left"]}), ("step", {"frames": 26}),
+                          ("step", {"frames": 40}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["action"], p["position"], p["meter"]) for p in
+                          (data(i)["players"][1] for i in (4, 5))],
+                         [(0x61b1, [-1925, 774, -577], 142), (0x6190, [-3720, 516, -577], 128)])
+
+        # A second hit at zero lift sends Sasuke straight down.
+        # US EZ00 ticks 1659, 1666, 1679 and 1709 include the floor turn.
+        sequence = [{"frames": 127}, {"frames": 7, "p1": ["right"]},
+                    {"frames": 2, "p1": ["right", "r2", "cross"]},
+                    {"frames": 2, "p1": ["r2", "cross"]}, {"frames": 43},
+                    {"frames": 10, "p1": ["triangle"]}, {"frames": 18},
+                    {"frames": 5, "p2": ["left"]}, {"frames": 4, "p1": ["triangle"], "p2": ["left"]},
+                    {"frames": 15, "p1": ["triangle"]}]
+        replies = client(root, cli, image, [("start", {"p1": 216, "p2": 156}),
+                         ("step", {"sequence": sequence}), ("step", {"frames": 7}),
+                         ("step", {"frames": 13}), ("step", {"frames": 30}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["action"], p["hp"], p["position"][1], p["yaw"]) for p in
+                          (data(i)["players"][1] for i in (1, 2, 3, 4))],
+                         [(0x507d, 142, 2235, 1024), (0x5086, 142, 1939, 1024),
+                          (0x4f05, 136, 126, 3072), (0x4f02, 136, 131, 3072)])
+
         # Django queues a power follow-up one tick before switching clips.
         calls = check_versus.mcp_replay("holdpower-12", 1581)
         replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +

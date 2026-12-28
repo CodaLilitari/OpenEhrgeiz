@@ -285,6 +285,8 @@ Try `delayedgrab-7` and `delayedgrab-2`. Doza and Godhand touch each other at th
 
 The second grab in `grabescape` is too late to break any of the 16 human standing throws tested. Django strikes instead. In `throwguard-12`, Koji can start ducking on the first tick after block stun, before his standing block animation finishes.
 
+Two longer sequences in the [offline tests](../tests/test_native_fighter.py) exercise exits from motion. After `power-9` at tick 1620, run left with Jo for 27 ticks and let go. At 1673 he starts a 40-tick stop, then returns to wolf idle at 1713. When Yuffie catches Sasuke in the air with a second High, the new attack can specify zero lift. US `EZ00.EXE` skips the vertical correction at `0x80028ff0`. In the test Sasuke falls from a height of 2235 at tick 1659 and turns on landing at 1679.
+
 Try `shortair-2` for Godhand's bomb rebounding into its owner, `shortair-8` for Yoko's three airborne charges, `turnhit-4` for a hit during a running turn and `runjump-10` for Cloud crossing behind his opponent.
 
 Compare `intercept-15` with `intercept-14`. Clair catches Jo as he leaves the floor. He recoils and drops back down. Koji catches Inoba later in the jump, so Inoba takes reduced damage and a second launch. In `powerguard-8`, Yoko pulls a crouching opponent.

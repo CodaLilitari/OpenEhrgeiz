@@ -278,9 +278,10 @@ static int launch(const ehr_duel *d, ehr_combatant *p, int from_dive) {
     int duration = config.data[3] - (start ? (int)start-1 : 0);
     int target = p->ground + ehr_s16(ehr_u16(config.data+4));
     int speed = duration*GRAVITY*(int)p->elevation/200;
-    if (!speed) return 0;
+    /* 0x80028ff0 skips the height correction on a zero-lift hit.
+     * The fighter starts falling from the current airborne pose. */
     int height = p->pelvis.y - target;
-    speed -= (int)((int64_t)height*64*GRAVITY/speed/2);
+    if (speed) speed -= (int)((int64_t)height*64*GRAVITY/speed/2);
     speed = speed*80/((int)p->weight/13 + 73);
     p->origin = p->pelvis;
     /* A mid-flight hit suspends vertical travel for the entry tick.
@@ -661,7 +662,10 @@ static int airborne(const ehr_duel *d, ehr_combatant *p) {
         p->grounded = 1;
         p->life = p->landing_damage >= p->life ? 0 : p->life - p->landing_damage;
         p->landing_damage = 0;
-        if (landing) return load(d,p,landing,EHR_FALLING);
+        if (landing) {
+            p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
+            return load(d,p,landing,EHR_FALLING);
+        }
     } else {
         if (!p->action.tumble && p->tick >= config.data[2] && config.data[2]) {
             unsigned held = config.data[2]-1;
@@ -884,6 +888,10 @@ static unsigned beast_slot(const ehr_duel *d, unsigned index) {
     size_t base = 0xd3488 - EHR_EZ_DATA_OFFSET;
     if (index >= 528 || d->data.length < base+1056) return 0;
     return ehr_u16(d->data.data+base+2*index);
+}
+
+static int beast_run(const ehr_duel *d, unsigned id) {
+    return id == beast_slot(d,EHR_RUN) || id == beast_slot(d,EHR_RUN+1);
 }
 
 static int beast(ehr_duel *d, unsigned i, int dir, int done) {
@@ -1792,7 +1800,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             idle.channel[n+2] = ehr_s16(v.z);
         }
         ehr_sample raw = sample;
-        ehr_blend_recover(&a->last,&idle,a->clip.ticks-p->tick,16-p->floor_delay,0,&sample);
+        unsigned blend = floor_slide(a) && a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
+        ehr_blend_recover(&a->last,&idle,a->clip.ticks-p->tick,blend-p->floor_delay,0,&sample);
         if (yaw) {
             memcpy(sample.channel+27,raw.channel+27,3*sizeof(int16_t));
             memcpy(sample.channel+33,raw.channel+33,3*sizeof(int16_t));
@@ -1841,9 +1850,15 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         break;
     case EHR_BEAST_MOVE:
         steer(p,p->run_yaw,p->wall_ticks ? 32 : 80);
+        /* US EZ00 0x6181 keeps its blend while the run advances by
+         * 102 units per tick. Include the last stride on entry to braking. */
+        if (beast_run(d,a->id)) {
+            duration = a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
+            if (!entering) p->actor.origin = minus(p->actor.origin,turn(0,102,p->actor.yaw));
+        }
         break;
     case EHR_BEAST_STOP:
-        duration = recovery = a->clip.ticks/2;
+        duration = recovery = a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
         break;
     case EHR_DODGING:
         steer(p,p->heading - (entering ? 0 : a->exit_turn),32);
@@ -2127,6 +2142,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         for (unsigned n = 0; n < 3; ++n)
             sample.channel[18+n] = ehr_s16(sample.channel[18+n] + a->clip.aux[a->clip.auxiliary-3+n]);
     if (entering && (a->id == 0x50ba || a->id == 0x50bb ||
+                     (p->state == EHR_BEAST_MOVE && beast_run(d,a->id)) ||
+                     (p->state == EHR_BEAST_STOP && beast_run(d,last)) ||
                      (rig->quadruped && (last == slot(p,EHR_RUN) ||
                       (last == slot(p,EHR_WALK) && p->state == EHR_STANDING)))))
         p->actor.origin = minus(p->actor.origin,rig->quadruped && p->guard_stride ?
@@ -2509,6 +2526,7 @@ static void impact(ehr_duel *d, unsigned i) {
     /* US EZ00 0x80052ce8 reads +dac, the rendered facing, including
      * the root turn while the runner is changing direction. */
     int facing = facing_yaw(other);
+    if (other->state == EHR_FALLING) facing = (facing+other->action.exit_turn)&4095;
     guard = guard && abs(wrap(facing - other->heading)) < 1024;
     int counter = other->state == EHR_STRIKING && other->tick < other->action.start;
     const ehr_action *a = &p->action;
