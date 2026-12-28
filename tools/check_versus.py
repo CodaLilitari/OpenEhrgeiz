@@ -1158,6 +1158,42 @@ def selection(name: str):
     return start, outfits, records
 
 
+# First-to-two recordings in US EZ00.EXE, with the losing player as
+# above. Keep the observed second hit independent of the replay offset.
+SECOND_KNOCKOUTS = {
+    "victory-14": (4345, 2), "victory-4": (4771, 1), "victory-11": (4792, 2),
+    "victory-1": (4180, 1), "victory-7": (5470, 2), "victory-2": (4622, 1),
+    "victory-10": (3392, 2), "victory-13": (3860, 1), "victory-3": (3822, 2),
+    "victory-8": (5146, 1), "victory-15": (4898, 2), "victory-9": (3706, 1),
+    "victory-16": (4892, 2), "victory-6": (4950, 1), "victory-17": (4316, 2),
+    "victory-19": (3870, 1), "victory-12": (4630, 2),
+}
+
+
+def victory_trials() -> dict:
+    """Win the match by repeating each fighter's first knockout inputs."""
+    cases = {}
+    for _, _, _, who in ROSTER:
+        name = f"point-{who}" if f"point-{who}" in CASES else f"finish-{who}"
+        one, two, _, *scripts = CASES[name]
+        ko, _ = KNOCKOUTS[name]
+        # Resume the inputs 260 ticks after the hit. The countdown can
+        # hold a pose for an extra tick, so keep any delay in the trace.
+        shift = ko + 260 - selection(name)[0]
+        both = []
+        for text in scripts:
+            first = [row.split() for row in text.splitlines()]
+            both.append("\n".join(f"{int(t)+offset} {key} {duration}"
+                                  for offset in (0, shift) for t, key, duration in first if int(t) < ko))
+        tag = f"victory-{who}"
+        KNOCKOUTS[tag] = KNOCKOUTS[name]
+        cases[tag] = (one, two, SECOND_KNOCKOUTS[tag][0]+195, *both)
+    return cases
+
+
+add_suite("victories", victory_trials())
+
+
 def mcp_replay(name: str, tick: int) -> list[dict]:
     """Turn an observer tick into native tools/call parameters. No files or emulator required."""
     start, _, records = selection(name)
@@ -1211,10 +1247,58 @@ SHOT_FRAME = struct.Struct("<I24i")
 
 def trial_env(name: str, **options: str) -> dict[str, str]:
     env = dict(os.environ, **options)
+    env.pop("EHR_TRIAL_SCORE", None)
+    if name in SECOND_KNOCKOUTS:
+        env["EHR_TRIAL_SCORE"] = "1"
     env.pop("EHR_TRIAL_SHOTS", None)
     if name in FLIGHTS:
         env["EHR_TRIAL_SHOTS"] = "1"
     return env
+
+
+SCORE_FRAME = struct.Struct("<6I")
+
+
+def score_frames(path: Path, ticks: int) -> list[tuple]:
+    data = path.read_bytes()
+    if len(data) != ticks*SCORE_FRAME.size:
+        raise SystemExit(f"{path.name} incomplete score trace")
+    return list(SCORE_FRAME.iter_unpack(data))
+
+
+def check_score(name: str, folder: Path, start: int, last: int, *, live: bool) -> None:
+    """Compare both win counters, clock, verdict pulse, Ready and Result."""
+    if name not in SECOND_KNOCKOUTS:
+        return
+    native = score_frames(folder / "native-score.bin", last-start)
+    if live:
+        reference = score_frames(folder / "reference-score.bin", last-start)
+        for tick, (a, b) in enumerate(zip(native, reference), start+1):
+            if a != b:
+                raise SystemExit(f"{name} tick {tick} score native {a} reference {b}")
+    # Check the two points independently even if the recordings agree.
+    first, loser = KNOCKOUTS[name]
+    second, _ = SECOND_KNOCKOUTS[name]
+    winner = 3-loser
+    # Dome holds the first pose one tick longer in all these pairings
+    # except Koji vs. Inoba. Neither Ready nor a verdict runs the clock.
+    resume = first + (261 if name in ("victory-14", "victory-4") else 262)
+    for tick, (clock, one, two, verdict, ready, result) in enumerate(native, start+1):
+        if tick < first+132:
+            elapsed = min(tick-1, first)-start
+        else:
+            elapsed = max(0, min(tick, second+1)-resume)
+        if clock != 3840-elapsed or ready != (first+132 <= tick < resume):
+            raise SystemExit(f"{name} tick {tick} clock {clock}, Ready {ready}, "
+                             f"expected clock {3840-elapsed} and play at {resume}")
+        points = int(tick >= first+2) + int(tick >= second+2)
+        wins = (points, 0) if winner == 1 else (0, points)
+        decision = winner if tick in (first+1, second+1) else 0
+        if (one, two) != wins or verdict != decision or result != (tick == second+195):
+            raise SystemExit(f"{name} tick {tick} expected P{winner} at {points} points, verdict {decision}, "
+                             f"got {one}-{two}, verdict {verdict}, result {result}")
+    if live:
+        print(f"{name}  {len(native)} matching score samples  P{winner} won 2-0", flush=True)
 
 
 def shot_frames(path: Path, ticks: int) -> list[tuple]:
@@ -1282,16 +1366,22 @@ def fingerprints(traces: dict[str, str]) -> dict[str, str]:
 
 
 def first_knockout(name: str, start: int, trace: bytes) -> int:
-    """Validate the first zero-HP sample even in a native-only run."""
-    hp = struct.Struct("<i")
-    result = None
-    for n, pos in enumerate(range(13*hp.size, len(trace), RECORD)):
-        if hp.unpack_from(trace, pos)[0] == 0:
-            result = (start + n//2 + 1, n%2 + 1)
-            break
+    """Check each new drop to zero, returning the first KO for the report."""
     expected = KNOCKOUTS.get(name)
+    final = SECOND_KNOCKOUTS.get(name)
+    hp = struct.Struct("<i")
+    down = [False, False]
+    found = []
+    for n, pos in enumerate(range(13*hp.size, len(trace), RECORD)):
+        zero = hp.unpack_from(trace, pos)[0] == 0
+        if zero and not down[n%2]:
+            found.append((start + n//2 + 1, n%2 + 1))
+        down[n%2] = zero
+    result = found[0] if found else None
     if result != expected:
         raise SystemExit(f"{name} first knockout (tick, player) {result}, expected {expected}")
+    if found[1:] != ([final] if final else []):
+        raise SystemExit(f"{name} additional knockouts (tick, player) {found[1:]}, expected {final}")
     return result[0] if result else 0
 
 
@@ -1309,6 +1399,7 @@ def native_check(cc: str, disc: Path, root: Path, suite: str | None) -> None:
                 first_knockout(name, selection(name)[0], trace)
                 traces[name] = hashlib.sha256(trace).hexdigest()
                 del trace
+                check_score(name, folder, selection(name)[0], CASES[name][2], live=False)
                 check_shots(name, folder, selection(name)[0], CASES[name][2], live=False)
         actual = fingerprints(traces)
         wanted = {k: v for k, v in expected.items() if k.split("/")[0] == group}
@@ -1350,7 +1441,8 @@ def compare(name: str, folder: Path, start: int, last: int, trace: bytes) -> tup
                 raise SystemExit(f"{name} tick {tick} P{side+1} bone {i} native {x} reference {y}")
             poses += 1
     ko = first_knockout(name, start, trace)
-    print(f"{name}  {ticks} matching ticks for both players  KO {ko or '-'}  "
+    kos = f"{ko}, {SECOND_KNOCKOUTS[name][0]}" if name in SECOND_KNOCKOUTS else ko or "-"
+    print(f"{name}  {ticks} matching ticks for both players  KO {kos}  "
           f"{STATE.size // 4} fields and {poses} joint transforms  SHA-256 {digest.hexdigest()}", flush=True)
     return ticks, poses, digest.hexdigest()
 
@@ -1437,10 +1529,14 @@ def main():
                                                   EHR_TRIAL_LAST=str(last), EHR_TRIAL_VARIANT=str(variant)))
             if result.returncode != trial.launch.PSX_STOP_BUDGET:
                 raise SystemExit(f"{name} observer stopped {result.returncode}, {result.stderr[-300:]!r}")
+            check_score(name, folder, start, last, live=True)
             check_shots(name, folder, start, last, live=True)
             ticks, poses, traces[name] = compare(name, folder, start, last, trace)
             del trace
             (folder/"reference.bin").unlink()
+            if name in SECOND_KNOCKOUTS:
+                (folder/"native-score.bin").unlink()
+                (folder/"reference-score.bin").unlink()
             if name in FLIGHTS:
                 (folder/"native-shots.bin").unlink()
                 (folder/"reference-shots.bin").unlink()

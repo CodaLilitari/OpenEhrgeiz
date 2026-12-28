@@ -9,7 +9,7 @@
 void original_init(psx_cpu *cpu);
 static int half(unsigned at) { return ehr_s16(ehr_u16(psx_ram+at)); }
 static int word(unsigned at) { return ehr_s32(ehr_u32(psx_ram+at)); }
-static FILE *file, *shots;
+static FILE *file, *shots, *score;
 static unsigned start, end, variant;
 
 static void record(unsigned player) {
@@ -101,6 +101,18 @@ static void frame(psx_cpu *cpu, uint64_t n) {
     if (n == start+1 && getenv("EHR_TRIAL_SHOTS") &&
         !(shots = fopen("reference-shots.bin","wbx"))) exit(36);
     if (shots) record_shots();
+    if (n == start+1 && getenv("EHR_TRIAL_SCORE") &&
+        !(score = fopen("reference-score.bin","wbx"))) exit(39);
+    if (score) {
+        /* US EZ00.EXE 0x80019688 and 0x800199d8. The decision byte
+         * survives Ready. Sample it only on the actual verdict tick. */
+        unsigned phase = psx_ram[0xf6c88];
+        trial_score s = {
+            ehr_u32(psx_ram+0xf6c94), {ehr_u32(psx_ram+0xf6c20),ehr_u32(psx_ram+0xf6c6c)},
+            phase == 4 ? psx_ram[0xf6ca0] : 0, phase == 2, phase == 6
+        };
+        if (fwrite(&s,sizeof s,1,score) != 1 || (n == end && fclose(score))) exit(40);
+    }
     if (n == end && (fclose(file) || (shots && fclose(shots)))) exit(32);
 }
 

@@ -6,6 +6,7 @@ local r = ffi.cast('uint8_t*', PCSX.getMemPtr())
 local wanted = assert(dofile('trial.lua'))
 local result = assert(io.open('reference.bin', 'wb'))
 local shots = wanted.shots and assert(io.open('reference-shots.bin', 'wb'))
+local score = wanted.score and assert(io.open('reference-score.bin', 'wb'))
 local t, live = 0, nil
 local pads = {}
 for side = 1, 2 do
@@ -98,6 +99,17 @@ local function tips()
     return ffi.string(v, ffi.sizeof(v))
 end
 
+-- Keep the clock and score separate from the release pose records.
+-- US EZ00.EXE keeps its decision byte when it starts the next round.
+local function scoreboard()
+    local phase = r[0xf6c88]
+    local v = ffi.new('uint32_t[6]')
+    v[0], v[1], v[2] = word(0xf6c94), word(0xf6c20), word(0xf6c6c)
+    v[3] = phase == 4 and r[0xf6ca0] or 0
+    v[4], v[5] = phase == 2 and 1 or 0, phase == 6 and 1 or 0
+    return ffi.string(v, ffi.sizeof(v))
+end
+
 local function frame()
     t = t + 1
     if t <= 2700 then menus() end
@@ -115,11 +127,13 @@ local function frame()
     if tick > 0 then
         assert(result:write(record(0), record(1)))
         if shots then assert(shots:write(tips())) end
+        if score then assert(score:write(scoreboard())) end
     end
     for _, edge in ipairs(wanted.edges[tick] or {}) do set(unpack(edge)) end
     if tick == wanted.ticks then
         assert(result:close())
         if shots then assert(shots:close()) end
+        if score then assert(score:close()) end
         PCSX.quit(0)
     end
 end

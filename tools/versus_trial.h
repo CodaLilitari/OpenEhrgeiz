@@ -12,6 +12,12 @@ typedef struct trial_shots {
 } trial_shots;
 _Static_assert(sizeof(trial_shots) == 100, "unexpected shot layout");
 
+/* One sample for both players per tick in first-to-two wins. */
+typedef struct trial_score {
+    uint32_t clock, points[2], verdict, ready, result;
+} trial_score;
+_Static_assert(sizeof(trial_score) == 24, "unexpected score layout");
+
 enum { TRIAL_BONES = 70 };
 typedef struct trial_joint {
     int16_t axes[9], present;

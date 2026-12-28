@@ -269,7 +269,7 @@ For a fast regression check, use the original US BIN, Python and a C11 compiler.
 python3 -B tools/check_versus.py --disc US.bin --native-only --suite defense
 ~~~
 
-This builds just the native driver and checks [saved SHA-256 values](../data/versus-us.json). The test passes button inputs and poses through a binary pipe one match at a time. Only the small projectile traces use temporary files during `--native-only` checks. Each checksum includes the exact inputs, fighters, stage, frame range and full native trace hashes. The baseline uses the [published v0.7.0 traces](releases/v0.7.0-arenas.json). The other groups have one checksum per input sequence across the roster. No poses, original executable or game files are stored in that list.
+This builds just the native driver and checks [saved SHA-256 values](../data/versus-us.json). The test passes button inputs and poses through a binary pipe one match at a time. Only the small projectile and score records use temporary files during `--native-only` checks. Each checksum includes the exact inputs, fighters, stage, frame range and full native trace hashes. The baseline uses the [published v0.7.0 traces](releases/v0.7.0-arenas.json). The other groups have one checksum per input sequence across the roster. No poses, original executable or game files are stored in that list.
 
 For a fresh comparison with the US player, omit `--native-only`. A difference identifies the first tick, player and field or joint. A successful run over a complete suite prints its checksums so you can compare them with the saved list. This comparison needs psyq-recomp and an external [headless reference build](native-fighter.md) of TOP00 and EZ00. Provide the raw BIN and the directory containing both US executables. Keep observations and builds outside the checkout.
 
@@ -328,8 +328,12 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `claspright-11` | Right takes priority over Low. Tifa shoves Han away. | 760 | 38,760 |
 | `clasphigh-2` | P2 Godhand throws Doza for 40 damage at 1770. | 750 | 39,000 |
 | `clasplow-8` | P2 Yoko chooses Low. Lee loses 40 HP at 1657. | 746 | 38,046 |
+| `victory-10` | Cloud wins 2–0. Check Sephiroth’s HP at 2273 and 3392, then the [result at 3587](#winning-the-second-point). | 2,173 | 112,996 |
+| `victory-2` | P2 Godhand wins both rounds. The second point appears at 4624. | 3,407 | 177,164 |
+| `victory-11` | Tifa beats Han twice. After the first point the clock resets at 3098. | 3,587 | 182,937 |
+| `victory-8` | Yoko wins as P2. Lee reaches zero HP again at 5146. | 3,927 | 200,277 |
 
-All 37 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 30,253 paired ticks and 1,554,522 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All 41 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 43,347 paired ticks and 2,227,896 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -348,7 +352,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,984 recordings. The two players match across 2,491,394 paired ticks and 128,192,616 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 4,001 recordings. The two players match across 2,546,357 paired ticks and 131,025,255 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -378,6 +382,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `holds` | 14 | Change the timing of High and Guard during Koji’s hold on Inoba, including the last accepted tick and the first missed tick |
 | `rounds` | 16 | Koji and Inoba through the end of a round, including the last scoring kick, a late throw, a landing catch and the same buttons a tick apart |
 | `restarts` | 28 | Play into round two after a knockout or a draw on every stage and after a kick at the bell on six stages |
+| `victories` | 17 | [Two knockouts and the match result](#winning-the-second-point) with each fighter. Compare both scores and the clock on every tick. |
 | `chase` | 18 | Run and press Low with each fighter, then put Django on the receiving end. Seven bouts reach the next round. |
 | `points` | 11 | [Win a point](#a-knockout-for-every-fighter) with the remaining eleven fighters, including a linked Low and two launches into the ropes. |
 | `ropes` | 17 | Approach the ropes together and try a grab with [each fighter](#grabs-from-the-side-and-behind). |
@@ -472,6 +477,27 @@ To follow one exchange, run `python3 -B tools/check_versus.py --case point-13 --
 The defender’s `hit_interval` counts up to 60. A hit after that gap clears `rear_damage`. On shorter intervals, hits from behind add their base damage. At 40 the attack can select the stronger reaction even when the defender survives. Compare `point-19`, where Zack launches Vincent. See US `0x80033c7c`, `0x800508c0` and `0x80050de8`.
 
 In `point-9` watch Player 2 instead. Jo holds Back during her kick and enters `0x6236` at 1894. Her next Low turns her through half a circle at 1915. At 1996 she pivots back toward Clair. The input check reads a held direction even without a fresh button press. See US `0x80038fd4` and the raw facing curve at `0x80032c70`.
+
+### Winning the second point
+
+Run `--suite victories` for 17 first-to-two matches on Dome. Each fighter wins one match. The [input scripts](../tools/check_versus.py) repeat the [opening attack sequence](#a-knockout-for-every-fighter) after the first knockout. During the second countdown, Koji and Inoba resume play 261 ticks after the hit. The other pairings take 262 ticks.
+
+To follow Cloud against Sephiroth, run `python3 -B tools/check_versus.py --case victory-10 --mcp-at 3392`. Send the printed calls to the [native MCP server](../tools/native_mcp.py), then use `step` with `{"frames":1}` twice. The KO, verdict and score arrive on three different ticks.
+
+| US tick | Native match |
+| --- | --- |
+| 2273 | Sephiroth reaches zero HP for the first time. |
+| 2275 | Cloud leads 1–0. |
+| 2405 | Ready begins. Both fighters have full health again. |
+| 2535 | The second round goes live with 3840 ticks on the clock. |
+| 3392 | Sephiroth reaches zero HP again. Cloud still has one point. |
+| 3393 | Player 1 wins the round. The clock stops at 2982. |
+| 3394 | The score changes to 2–0. |
+| 3587 | The result screen names Player 1 as the match winner. |
+
+In `victory-2`, Godhand wins as Player 2. Check Doza’s HP at 2886 and 4622, then the 0–2 result at 4817. The [rematch test](../tests/test_native_fighter.py) returns to Ready, waits 128 ticks and plays the same inputs again. It checks the score reset, winner, duration and both final poses for every pairing.
+
+US `EZ00.EXE` stores the match phase at `0x800f6c88`, the clock at `0x800f6c94`, the decision at `0x800f6ca0` and the two point counters at `0x800f6c20` and `0x800f6c6c`. The [recompiled observer](../tools/observe_versus.c) and the [emulator observer](../tools/observe_redux.lua) read them independently. The decision byte persists into the countdown, so the checks use it on the verdict tick. They compare the clock, both scores, the verdict and the Ready and Result flags every tick.
 
 ### Running attacks at the wall
 

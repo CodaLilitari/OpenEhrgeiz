@@ -92,9 +92,10 @@ int viewer_command(int argc, char **argv) {
 #endif
     FILE *in = stream ? stdin : fopen("buttons.bin","rb");
     FILE *out = stream ? stdout : fopen("native.bin","wbx");
-    FILE *shots = NULL;
+    FILE *shots = NULL, *score = NULL;
     if (!in || !out || (getenv("EHR_TRIAL_SHOTS") &&
         !(shots = fopen("native-shots.bin","wbx")))) return 5;
+    if (getenv("EHR_TRIAL_SCORE") && !(score = fopen("native-score.bin","wbx"))) return 5;
     uint16_t input[2];
     unsigned points[2] = {0};
     while (fread(input,sizeof input,1,in) == 1) {
@@ -104,8 +105,17 @@ int viewer_command(int argc, char **argv) {
             if (!ehr_duel_prepare(&fight,&d->assets,data,&d->tables,fighter,fighter+1,
                                   fight.stage.index,&fight)) return 6;
         } else if (!ehr_duel_match_step(&fight,input[0],input[1],points,2)) return 6;
+        if (score) {
+            trial_score s = {
+                fight.clock, {points[0],points[1]}, fight.finish == 1 ? fight.winner+1 : 0,
+                /* The last idle pose still belongs to Ready, as in match_tick. */
+                !fight.elapsed, fight.finish >= EHR_MATCH_HOLD
+            };
+            if (fwrite(&s,sizeof s,1,score) != 1) return 6;
+        }
         if (!record(out,0) || !record(out,1) || (shots && !record_shots(shots))) return 6;
     }
     free(d);
-    return !feof(in) || ferror(in) || fclose(in) || fclose(out) || (shots && fclose(shots)) ? 7 : 0;
+    return !feof(in) || ferror(in) || fclose(in) || fclose(out) ||
+           (shots && fclose(shots)) || (score && fclose(score)) ? 7 : 0;
 }

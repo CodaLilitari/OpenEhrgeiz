@@ -123,6 +123,19 @@ class Replay(unittest.TestCase):
                         self.assertEqual(edge[3], check_versus.CASES["ropethrow-14"][3] +
                                          f"\n{tick} {button} 12")
                 continue
+            if suite == "victories":
+                self.assertEqual(set(names), {f"victory-{who}" for who in roster})
+                self.assertEqual(set(names), set(check_versus.SECOND_KNOCKOUTS))
+                for case in names:
+                    who = int(case.split("-")[1])
+                    one, two, last, *_ = check_versus.CASES[case]
+                    first, loser = check_versus.KNOCKOUTS[case]
+                    second, other = check_versus.SECOND_KNOCKOUTS[case]
+                    self.assertEqual((one, two)[2-loser], who)
+                    self.assertEqual(loser, other)
+                    self.assertGreater(second, first+262)
+                    self.assertEqual(last, second+195)
+                continue
             if suite == "points":
                 # Each member of the US roster must win a point. The
                 # winner can sit on either side and need not be human.
@@ -227,8 +240,42 @@ class Replay(unittest.TestCase):
             (folder / "reference.bin").write_bytes(trace)
             self.assertEqual(cv.compare("pressure-roof", folder, 2963, 2964, trace)[:2], (1, 140))
 
+        # Only a fresh drop to zero after recovery counts as another KO.
+        case = "victory-10"
+        initial, _ = cv.KNOCKOUTS[case]
+        final, _ = cv.SECOND_KNOCKOUTS[case]
+        reset = (standing + standing)*(final-initial-2)
+        opening = (standing + down)*2 + reset
+        self.assertEqual(cv.first_knockout(case, initial-1, opening + standing + down), initial)
+        for ending in (b"", down + standing, standing + standing + standing + down):
+            with self.assertRaisesRegex(SystemExit, "additional knockouts"):
+                cv.first_knockout(case, initial-1, opening + ending)
+
+    def test_live_score_and_native_verdict(self):
+        cv = check_versus
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            record = cv.SCORE_FRAME.pack
+            one = record(3840, 0, 0, 0, 0, 0)
+            other = record(3839, 0, 0, 0, 0, 0)
+            (folder / "native-score.bin").write_bytes(one)
+            (folder / "reference-score.bin").write_bytes(other)
+            with self.assertRaisesRegex(SystemExit, "tick 1415 score native"):
+                cv.check_score("victory-10", folder, 1414, 1415, live=True)
+            # Even matching samples cannot award the first point early.
+            early = record(3840, 1, 0, 0, 0, 0)
+            for prefix in ("native", "reference"):
+                (folder / f"{prefix}-score.bin").write_bytes(early)
+            for live in (True, False):
+                with self.assertRaisesRegex(SystemExit, "tick 1415 expected P1"):
+                    cv.check_score("victory-10", folder, 1414, 1415, live=live)
+            with self.assertRaisesRegex(SystemExit, "incomplete score"):
+                cv.check_score("victory-10", folder, 1414, 1416, live=True)
+
     def test_redux_uses_the_native_input_edges_and_verified_routes(self):
         self.assertRaises(ValueError, check_redux.schedule, "knockout")
+        self.assertIn("ticks = 2173, shots = false, score = true", check_redux.schedule("victory-10"))
+        self.assertIn("score = false", check_redux.schedule("point-13"))
         self.assertEqual({player for case in check_redux.CASES
                           for player in check_versus.CASES[case][:2]},
                          {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 13})
@@ -825,6 +872,31 @@ class NativeFighter(unittest.TestCase):
             self.assertEqual(states[a]["players"], states[b]["players"])
         self.assertEqual(states[9]["players"][1]["hp"], 0)
         self.assertEqual((states[11]["screen"], score(states[11])), ("result", (1, 1, 1, 0)))
+
+        # Finish a first-to-two match for each fighter, then press
+        # Accept. Quick start opens on the last Ready pose, so let the
+        # rematch play its first 128 idle ticks before repeating both pads.
+        for case, (second, loser) in check_versus.SECOND_KNOCKOUTS.items():
+            with self.subTest(case=case):
+                replay = check_versus.mcp_replay(case, second+195)
+                calls = [(r["name"], r["arguments"]) for r in replay]
+                size = len(calls)
+                repeat = [("rematch", {}), ("step", {"frames": 128})] + calls[1:]
+                replies = client(root, cli, image, calls + repeat + [("stop", {})])
+                self.assertFalse(any(r["isError"] for r in replies))
+                states = [json.loads(r["content"][0]["text"]) for r in replies[:-1]]
+                end, ready, last = states[size-2], states[size], states[-2]
+                duration = second+195-check_versus.selection(case)[0]
+                winner = 3-loser
+                self.assertEqual((end["screen"], end["frame"], end["finish_ticks"], end["round"]),
+                                 ("result", duration, 195, 2))
+                self.assertEqual(score(end), (winner, winner, 2*int(winner == 1), 2*int(winner == 2)))
+                self.assertFalse(end["timed_out"])
+                self.assertEqual(end["players"][loser-1]["hp"], 0)
+                self.assertEqual((ready["screen"], ready["round"], score(ready)), ("ready", 1, (0, 0, 0, 0)))
+                self.assertEqual((last["screen"], last["frame"], score(last)), ("result", 2*duration+128, score(end)))
+                for i in range(size):
+                    self.assertEqual(states[i]["players"], states[size+1+i]["players"])
 
     def agent_checks(self, root, cli, image, run):
         # The same two pad holds must reach the same state and pixels in a

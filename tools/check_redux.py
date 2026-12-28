@@ -23,7 +23,8 @@ CASES = ('taprun-7', 'volleymax-3', 'jumplow-2', 'liftlow-3', 'earlyreply-2', 'r
          'point-13', 'point-3', 'ropethrow-11', 'ropethrow-1', 'ropethrow-2', 'ropethrow-3',
          'gripsidelow-11', 'directhigh-3', 'rear-3', 'neck-3', 'jo-inoba', 'godhand-sasuke',
          'clasphigh-11', 'clasplow-11', 'claspearly-11', 'clasplate-11', 'claspgrip-11',
-         'claspright-11', 'clasphigh-2', 'clasplow-8')
+         'claspright-11', 'clasphigh-2', 'clasplow-8',
+         'victory-10', 'victory-2', 'victory-11', 'victory-8')
 
 
 def schedule(name: str) -> str:
@@ -48,7 +49,8 @@ def schedule(name: str) -> str:
             previous = mask
     edges = ",\n".join(f"    [{tick}] = {{{', '.join(changes[tick])}}}" for tick in sorted(changes))
     shots = "true" if name in cv.FLIGHTS else "false"
-    return f"return {{steps = {{{p1}, {p2}}}, ticks = {last-start}, shots = {shots}, edges = {{\n{edges}\n}}}}\n"
+    score = "true" if name in cv.SECOND_KNOCKOUTS else "false"
+    return f"return {{steps = {{{p1}, {p2}}}, ticks = {last-start}, shots = {shots}, score = {score}, edges = {{\n{edges}\n}}}}\n"
 
 
 def observe(name: str, emulator: Path, bios: Path, disc: Path, folder: Path) -> None:
@@ -101,6 +103,7 @@ def main():
                 actual = cv.run_native(name, native, disc, folder)
                 start, last = cv.selection(name)[0], cv.CASES[name][2]
                 cv.compare(name, folder, start, last, actual)
+                cv.check_score(name, folder, start, last, live=True)
                 cv.check_shots(name, folder, start, last, live=True)
 
 
