@@ -91,6 +91,7 @@ typedef struct ehr_projectile {
     unsigned caught, returning, pulling;
 } ehr_projectile;
 
+ehr_vec ehr_projectile_position(const ehr_projectile *shot);
 int ehr_projectile_launched(const ehr_projectile *shot);
 
 typedef struct ehr_duel {

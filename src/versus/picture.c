@@ -336,7 +336,7 @@ static int radial(match_frame *f, const lens *c, vec at, float radius, float pha
 static int effect(match_frame *f, const lens *c, const ehr_duel *d, unsigned i,
                   const ehr_projectile *s, int light) {
     if (!s->duration && !s->flash) return 1;
-    ehr_vec v = s->origin;
+    ehr_vec v = ehr_projectile_position(s);
     vec at = project(c,v.x,v.y,v.z);
     float phase = .27f*(float)(d->elapsed%120);
     vec black = {0}, white = {1,.97f,.85f}, tint;

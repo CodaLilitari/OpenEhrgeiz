@@ -67,9 +67,13 @@ static void record_shots(void) {
         unsigned flags = ehr_u32(psx_ram+at);
         unsigned mode = ehr_u32(psx_ram+at+4);
         int thrown = flags == 0x4840212 && (mode & 0x10000);
-        if (!thrown && flags != 0x4860212 && flags != 0x5860212 && flags != 0x4860252 &&
+        /* Free, caught and returning tips use +0xad8. The slot can
+         * retain its coordinates after the return flag at +0xc. */
+        int cord = (flags == 0x860212 || flags == 0x840212) &&
+                   (ehr_u32(psx_ram+at+8) & 12) && !ehr_u32(psx_ram+at+12);
+        if (!thrown && !cord && flags != 0x4860212 && flags != 0x5860212 && flags != 0x4860252 &&
             flags != 0x7960212 && !(flags == 0x4060202 && half(at+0xb90) <= 4)) continue;
-        unsigned point = thrown || (flags == 0x4860212 && mode == 0x10000) ? 0xad8 : 0xb60;
+        unsigned point = thrown || cord || (flags == 0x4860212 && mode == 0x10000) ? 0xad8 : 0xb60;
         for (unsigned k = 0; k < 3; ++k) f.position[f.count][k] = word(at+point+4*k);
         ++f.count;
     }

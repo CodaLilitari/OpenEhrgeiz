@@ -10,7 +10,9 @@ To reproduce a height change, follow the [arena checkpoints](arenas.md#reproduce
 
 For development builds, start with the [combat comparisons](native-versus.md#development-comparisons). The release inputs are in `--suite baseline`. Run `--native-only` with your US disc to check saved fighter and [projectile](native-versus.md#projectile-paths) results. Repeat a failing case against the separate US player before updating a checksum. The other suites cover all 17 fighters, including moves that differ by stance and timing. Try `--case grabup-14` for a shove into the ropes, `--case wakepower-1` for a returning missile and `--case doublepower-11` for a shot along the wall.
 
-Next compare longer strings, airborne projectile paths, interruptions while changing form, and the transition into the next round. Keep the US reference build separate from the native executable.
+Call `combat` after a replay to inspect the input window, pending attacks and every occupied projectile slot. Start with `slipm1-3` at tick 1513 for a running attack or `drivestep-8` at tick 1628 for the cord hitting a wall. Airborne casts, smoke and Yoko’s cord are now part of the projectile checks.
+
+Next compare longer strings, planted mines, interruptions while changing form and the transition into the next round. Keep the US reference build separate from the native executable.
 
 ### Latest release
 

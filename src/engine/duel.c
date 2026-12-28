@@ -3111,8 +3111,10 @@ static int tether(ehr_duel *d, unsigned i, ehr_projectile *s) {
             return 1;
         }
         if (!low) s->pitch -= s->reel_turn;
-        s->origin = ehr_stage_ball(&d->stage,
+        s->origin = s->step;
+        s->step = ehr_stage_ball(&d->stage,
             plus(emission(p),trajectory(s->yaw,s->pitch,s->length)),204);
+        if (s->caught || s->pulling) s->origin = s->step;
         s->length -= s->speed;
     } else if (low) {
         /* 0x80077870 and 0x80078a00. The low throw hangs beneath
@@ -3168,7 +3170,9 @@ static int tether(ehr_duel *d, unsigned i, ehr_projectile *s) {
         if (s->caught) s->origin = s->step;
         if (s->caught ? s->age == s->caught+5 :
             s->step.x != end.x || s->step.z != end.z || s->age*s->speed >= 8192) {
-            reel(d,i,s,s->step);
+            /* 0x80078b08 measures from the free end, before the
+             * arena clips the visible tip at the wall. */
+            reel(d,i,s,end);
             if (s->caught) s->speed = 170;
             else {
                 int len = s->length < 2048 ? 2048 : s->length > 8192 ? 8192 : s->length;
@@ -3189,14 +3193,14 @@ static int tether(ehr_duel *d, unsigned i, ehr_projectile *s) {
     return 1;
 }
 
-/* Han's heel missile steers after 40 ticks, including on the ground.
- * Airborne casts leave at a downward angle. The visible point, hit
- * vector and next velocity all update on different ticks. */
 static int opponent_heading(const ehr_duel *d, unsigned i) {
     ehr_vec v = minus(d->player[1-i].pelvis,d->player[i].pelvis);
     return ehr_heading(&d->volumes,v.x,v.z);
 }
 
+/* Han's heel missile steers after 40 ticks, including on the ground.
+ * Airborne casts leave at a downward angle. The visible point, hit
+ * vector and next velocity all update on different ticks. */
 static void flight_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
     const ehr_combatant *p = &d->player[i], *q = &d->player[1-i];
     int rocket = s->source == HAN;
@@ -3428,6 +3432,13 @@ static void detonate(ehr_duel *d, ehr_projectile *s) {
     }
 }
 
+/* The yo-yo's moving tip (+0xad8) leads its free contact sample
+ * (+0xb60). Use the same point for drawing, inspection and replays. */
+ehr_vec ehr_projectile_position(const ehr_projectile *s) {
+    if (s->source == YOKO && s->mode == EHR_NORMAL_SHOT && s->age) return s->step;
+    return s->origin;
+}
+
 int ehr_projectile_launched(const ehr_projectile *s) {
     /* Several casts reserve an emitter one tick before detachment.
      * Its initial position still belongs to the release pose. */
@@ -3436,7 +3447,7 @@ int ehr_projectile_launched(const ehr_projectile *s) {
         return s->age && (s->source != GODHAND || s->age < s->duration);
     if (s->mode == EHR_AIR_SHOT) return s->age || s->source == TIFA;
     return s->age || s->mode != EHR_NORMAL_SHOT || s->source == TIFA ||
-           s->source == DJANGO || s->source == YOKO || sword(s->source);
+           s->source == DJANGO || sword(s->source);
 }
 
 static int can_clash(const ehr_projectile *s) {

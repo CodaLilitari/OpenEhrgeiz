@@ -57,9 +57,10 @@ static int record_shots(FILE *out) {
     for (unsigned i = 0; i < 2; ++i) for (unsigned j = 0; j < EHR_SHOTS; ++j) {
         const ehr_projectile *s = &fight.shot[i][j];
         if (!ehr_projectile_launched(s)) continue;
-        f.position[f.count][0] = s->origin.x;
-        f.position[f.count][1] = s->origin.y;
-        f.position[f.count][2] = s->origin.z;
+        ehr_vec at = ehr_projectile_position(s);
+        f.position[f.count][0] = at.x;
+        f.position[f.count][1] = at.y;
+        f.position[f.count][2] = at.z;
         ++f.count;
     }
     return fwrite(&f,sizeof f,1,out) == 1;

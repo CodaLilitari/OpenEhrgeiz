@@ -199,8 +199,9 @@ int match_write_state(const match *g, FILE *f, const char *renderer) {
                   p->cost,p->form,p->weapon ? "true" : "false",p->actor.transformed ? "true" : "false",
                   p->post.x,p->post.y,p->post.z);
         if (shot->duration) {
+            ehr_vec at=ehr_projectile_position(shot);
             fprintf(f,"{\"age\":%u,\"position\":[%d,%d,%d],\"returning\":%s,\"caught\":%s}",
-                    shot->age,shot->origin.x,shot->origin.y,shot->origin.z,
+                    shot->age,at.x,at.y,at.z,
                     shot->returning ? "true" : "false",shot->caught ? "true" : "false");
         } else fputs("null",f);
         fputc('}',f);

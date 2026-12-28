@@ -541,6 +541,20 @@ class NativeFighter(unittest.TestCase):
                           (data(3)["players"][0], data(5)["players"][0])],
                          [(0x679b, 0x67c8, 1), (0x67c8, 0, 0)])
 
+        # The free end of Yoko's cord reaches the wall before its trailing
+        # contact sample. The match report and combat tool follow the tip.
+        calls = check_versus.mcp_replay("drivestep-8", 1628)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 1}), ("combat", {}),
+                          ("step", {"frames": 1}), ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        for state, i, point, returning in ((1, 3, [675, 204, -3931], False),
+                                           (4, 5, [654, 229, -4028], True),
+                                           (6, 7, [715, 458, -4028], True)):
+            tip = data(i)["players"][1]["projectiles"][0]
+            self.assertEqual((tip["position"], tip["returning"]), (point, returning))
+            self.assertEqual(data(state)["players"][1]["projectile"]["position"], point)
+
         # The yo-yo has connected, but has not finished retracting.
         calls = check_versus.mcp_replay("power-8", 1590)
         replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +

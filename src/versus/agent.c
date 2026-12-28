@@ -85,13 +85,14 @@ static void combat(const match *g) {
         for (unsigned j=0; j<EHR_SHOTS; ++j) {
             const ehr_projectile *s=&g->duel.shot[i][j];
             if (!s->duration) continue;
+            ehr_vec at=ehr_projectile_position(s);
             printf("%s{\"slot\":%u,\"source\":%u,\"mode\":\"%s\",\"aim\":\"%s\",\"launched\":%s,"
                    "\"age\":%u,\"duration\":%u,\"position\":[%d,%d,%d],"
                    "\"velocity\":[%d,%d,%d],\"step\":[%d,%d,%d],"
                    "\"impacts\":%u,\"damage\":%u,\"guided\":%s,\"returning\":%s,\"caught\":%s}",
                    first ? "" : ",",j,s->source,shot_mode(s->mode),shot_aim(s->aim),
                    boolean_text(ehr_projectile_launched(s)),
-                   s->age,s->duration,s->origin.x,s->origin.y,s->origin.z,
+                   s->age,s->duration,at.x,at.y,at.z,
                    s->velocity.x,s->velocity.y,s->velocity.z,s->step.x,s->step.y,s->step.z,
                    s->impacts,s->damage,boolean_text(s->guided),boolean_text(s->returning),boolean_text(s->caught));
             first=0;

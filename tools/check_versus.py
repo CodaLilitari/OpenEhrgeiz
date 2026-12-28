@@ -638,6 +638,11 @@ FLIGHTS = {
     f"{move}-{who}"
     for move in ("airpower", "shortair", "heldair", "farair", "rushpower")
     for who in (1, 2, 6, 7, 8, 11, 16, 17)
+} | {
+    f"{move}-8" for move in ("ptap", "doublepower", "max", "ultimate", "drivehigh", "drivelow",
+                            "driveheavy", "drivestep", "hold", "sidepower", "forwardpower", "backpower",
+                            "bladehigh", "powerlow", "stepblade", "guardcast", "powerguard", "slipp1",
+                            "runningpower", "chargedrush")
 }
 SHOT_FRAME = struct.Struct("<I24i")
 
