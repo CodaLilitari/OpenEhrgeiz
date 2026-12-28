@@ -127,6 +127,42 @@ static int take(const char **line, unsigned max, unsigned *out) {
     return 1;
 }
 
+/* Conditional steps use the same tick as STEP. Stop after resolving the
+ * event so a pose or combat request sees that frame, even at the very
+ * end of a hold. A round reset is never counted as damage. */
+enum until { UNTIL_ALL_TICKS, UNTIL_DAMAGE, UNTIL_BLOCK, UNTIL_ACTION, UNTIL_VERDICT, UNTIL_LIVE };
+
+static enum until trigger(const char **s) {
+    static const char *const words[] = {"", "damage", "block", "action", "verdict", "live"};
+    for (unsigned i=1; i<sizeof words/sizeof *words; ++i) {
+        size_t n=strlen(words[i]);
+        if (!strncmp(*s,words[i],n) && (*s)[n]==' ') {
+            *s+=n;
+            return (enum until)i;
+        }
+    }
+    return UNTIL_ALL_TICKS;
+}
+
+static int advance(match *g, unsigned ticks, unsigned one, unsigned two, enum until stop) {
+    const ehr_duel *d=&g->duel;
+    for (unsigned i=0; i<ticks && g->screen!=RESULT; ++i) {
+        play_screen before=g->screen;
+        unsigned hp[2]={d->player[0].life,d->player[1].life};
+        unsigned action[2]={d->player[0].action.id,d->player[1].action.id};
+        if (!match_tick(g,one,two)) return 0;
+        if ((stop==UNTIL_DAMAGE && (d->player[0].life<hp[0] || d->player[1].life<hp[1])) ||
+            (stop==UNTIL_BLOCK && (d->event[0]==EHR_DEFLECT || d->event[1]==EHR_DEFLECT)) ||
+            (stop==UNTIL_ACTION && (d->player[0].action.id!=action[0] || d->player[1].action.id!=action[1])) ||
+            (stop==UNTIL_VERDICT && before==PLAYING && g->screen==FINISHED) ||
+            (stop==UNTIL_LIVE && before==READY && g->screen==PLAYING)) {
+            fputs("BREAK ",stdout);
+            break;
+        }
+    }
+    return match_write_state(g,stdout,"cpu");
+}
+
 int match_agent(match *g) {
     if (!match_write_state(g,stdout,"cpu")) return 0;
     char line[96];
@@ -144,17 +180,17 @@ int match_agent(match *g) {
             combat(g);
         } else if (!strcmp(line,"STATE")) {
             if (!match_write_state(g,stdout,"cpu")) return 0;
-        } else if (!strncmp(line,"STEP ",5)) {
-            const char *s=line+4;
+        } else if (!strncmp(line,"STEP ",5) || !strncmp(line,"UNTIL ",6)) {
+            int conditional=line[0]=='U';
+            const char *s=conditional ? line+6 : line+4;
+            enum until stop=conditional ? trigger(&s) : UNTIL_ALL_TICKS;
             unsigned ticks,one,two;
-            if (!take(&s,7200,&ticks) || !ticks || !take(&s,EHR_PAD_MASK,&one) ||
+            if ((conditional && !stop) || !take(&s,7200,&ticks) || !ticks || !take(&s,EHR_PAD_MASK,&one) ||
                 !take(&s,EHR_PAD_MASK,&two) || *s) {
                 puts("ERROR");
                 continue;
             }
-            for (unsigned i=0; i<ticks && g->screen!=RESULT; ++i)
-                if (!match_tick(g,one,two)) return 0;
-            if (!match_write_state(g,stdout,"cpu")) return 0;
+            if (!advance(g,ticks,one,two,stop)) return 0;
         } else puts("ERROR");
     }
 }

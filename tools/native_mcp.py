@@ -21,6 +21,7 @@ import psxmcp  # noqa: E402
 
 BUTTONS = dict(left=1, right=2, up=4, down=8, triangle=16, square=16, cross=32, r2=64, l2=128, circle=256)
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+TRIGGERS = ("damage", "block", "action", "verdict", "live")
 
 
 def pad(bits: int) -> int:
@@ -54,8 +55,12 @@ def tools():
     step = tool["step"]
     step["description"] = ("Hold buttons for 60 Hz ticks or submit a sequence. Omitted buttons release. "
                            "Triangle/square high, cross low, r2 guard, l2 jump, circle power. "
-                           "Press r2 + triangle + cross together to grab. Stops at match result.")
+                           "Press r2 + triangle + cross together to grab. Stops at match result. "
+                           "Use until to pause at an event during the sequence.")
     props = step["inputSchema"]["properties"]
+    props["until"] = dict(type="string", enum=list(TRIGGERS),
+                          description="Pause on HP loss, a deflection, an action ID change, "
+                                      "the round verdict or the next transition from Ready to play.")
     for group in (props, props["sequence"]["items"]["properties"]):
         for key in ("p1", "p2"):
             group[key]["items"]["enum"] = list(BUTTONS)
@@ -106,10 +111,13 @@ class Session(psxmcp.Session):
         return [dict(stage=int(n), name=title) for n, title in
                 (line.split(maxsplit=1) for line in output.splitlines())]
 
-    def read_state(self, line, expected):
+    def read_state(self, line, expected, *, early=False):
         state = json.loads(line)
         actual = state["ticks"]
-        if actual != expected and not (state["screen"] == "result" and self.state["frame"] <= actual < expected):
+        if early:
+            if not self.state["frame"] < actual <= expected:
+                raise RuntimeError("The event belongs to another tick.")
+        elif actual != expected and not (state["screen"] == "result" and self.state["frame"] <= actual < expected):
             raise RuntimeError("Native player tick mismatch.")
         self.state = dict(state, running=True, frame=actual, target="native", project=self.project)
 
@@ -150,16 +158,27 @@ class Session(psxmcp.Session):
             args = {"preset": "native"}
         elif name == "step":
             # Reject a bad sequence before advancing even its first hold.
-            steps = [(n, pad(a), pad(b)) for n, a, b in psxmcp.holds(args)]
+            if "until" in args and args["until"] not in TRIGGERS:
+                raise ValueError("Use damage, block, action, verdict or live for until.")
+            until = args.get("until")
+            holds = {k: v for k, v in args.items() if k != "until"}
+            steps = [(n, pad(a), pad(b)) for n, a, b in psxmcp.holds(holds)]
             if not self.child:
                 raise ValueError("Start a session first.")
             deadline = time.monotonic() + 120
             try:
+                request = f"UNTIL {until}" if until else "STEP"
                 for count, one, two in steps:
                     if self.state["screen"] == "result":
                         break
-                    line = self.command(f"STEP {count} {one} {two}", deadline)
-                    self.read_state(line, self.state["frame"] + count)
+                    line = self.command(f"{request} {count} {one} {two}", deadline)
+                    hit = until is not None and line.startswith("BREAK ")
+                    self.read_state(line[6:] if hit else line, self.state["frame"] + count, early=hit)
+                    if hit:
+                        return result(dict(self.state, stop_reason=until))
+                if until:
+                    reason = "result" if self.state["screen"] == "result" else "limit"
+                    return result(dict(self.state, stop_reason=reason))
                 return result(self.state)
             except Exception:
                 self.stop()

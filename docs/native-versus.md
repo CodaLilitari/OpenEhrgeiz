@@ -180,6 +180,18 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 
 Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard, `l2` for jump and `circle` for Power. A step can include up to 128 holds with at most 7,200 ticks total. The result screen ends the simulation. Stop before changing the pair or arena. [Reproduce a vault, a drop and an Airship throw](arenas.md#reproduce-a-checkpoint).
 
+In the development build, add `until` to a `step` request to pause at the first matching tick. For example, run `python3 -B tools/check_versus.py --case grab-4 --mcp-at 1740`, send the printed `start`, then add `"until":"damage"` alongside `sequence` in the printed `step` arguments. Inoba's throw stops the replay at native tick 260 (US tick 1681), with Koji at 149 HP. You can now call `pose`, `combat` or `screenshot` on the impact frame.
+
+| `until` | Pause when |
+| --- | --- |
+| `damage` | Either player's HP drops, including on landing. |
+| `block` | An attack is deflected. |
+| `action` | Either player's action ID changes, including changes of stance. |
+| `verdict` | The round winner or draw is declared. |
+| `live` | The next countdown ends and play begins. |
+
+The reply's `stop_reason` is the matching event, `limit` if the supplied frames ran out or `result` if the match ended first. The rest of the inputs are discarded. Use `frame` to resume from the actual stop. The event applies to the whole request, including the last tick of each hold.
+
 In the development build, `state`, `step` and a CLI `--report` include the raw `clock` (3,840 at the start), displayed `seconds`, `lead_ticks`, `finish_ticks` and `timed_out`. Read `winner` for the round and `match_winner` for the result screen. Both fields use 0 for pending, 1 or 2 for the player and 3 for a draw. The point appears in `players[].wins` one tick after the verdict.
 
 To reproduce a tied match, call `start` with `{"wins":1}`, then `step` with `{"frames":3841}` and both pads released. The clock is zero. Advance one tick for the draw, one more for the 1–1 score and 193 more for the result. The [round tests](../tests/test_native_fighter.py) also cover a knockout and two different two-round results.
@@ -224,7 +236,7 @@ Two more cases isolate the turns at the ropes. Use the same command above with t
 | `--case run --mcp-at 1617` | 196 | 704 | 198 | 512 |
 | `--case guard --mcp-at 2289` | 868 | 768 | 131 | 133 |
 
-For direct testing without Python, run `--versus --disc US.bin --agent` in a scratch directory. Read one JSON state on startup. Each subsequent line can be `STATE`, `STEP ticks mask1 mask2`, `POSE`, `COMBAT`, `SHOT` or `STOP`. Use the decimal masks above. `SHOT` requires a fresh `agent.ppm`. The [test](../tests/test_native_fighter.py) compares the scripted match, [stdio controls](../src/versus/agent.c) and MCP session on the same input.
+For direct testing without Python, run `--versus --disc US.bin --agent` in a scratch directory. Read one JSON state on startup. Each subsequent line can be `STATE`, `STEP ticks mask1 mask2`, `POSE`, `COMBAT`, `SHOT` or `STOP`. Use the decimal masks above. The development build also accepts `UNTIL event ticks mask1 mask2`. A matching event prefixes the state line with `BREAK `, including the space. `SHOT` requires a fresh `agent.ppm`. The [test](../tests/test_native_fighter.py) compares the scripted match, [stdio controls](../src/versus/agent.c) and MCP session on the same input.
 
 ## Compare against the US player
 

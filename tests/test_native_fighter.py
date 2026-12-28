@@ -210,6 +210,9 @@ class NativeFighter(unittest.TestCase):
             self.assertEqual(init["protocolVersion"], "2025-06-18")
             self.assertEqual({t["name"] for t in tools["tools"]},
                              {"start", "step", "state", "pose", "combat", "roster", "stages", "screenshot", "stop"})
+            schemas = {t["name"]: t["inputSchema"]["properties"] for t in tools["tools"]}
+            self.assertEqual(schemas["start"]["wins"]["maximum"], 3)
+            self.assertEqual(schemas["step"]["until"]["enum"], ["damage", "block", "action", "verdict", "live"])
             self.assertEqual(len(json.loads(rows["content"][0]["text"])), 44)
             self.assertEqual(json.loads(arenas["content"][0]["text"]), stages)
             for reply in (missing, bad_args, bad_step, no_disc):
@@ -292,6 +295,7 @@ class NativeFighter(unittest.TestCase):
                 self.assertRegex(match.stdout, rb"\b[1-9]\d* power starts")
                 self.agent_checks(root, cli, image, run)
                 self.round_checks(root, cli, image)
+                self.conditional_checks(root, cli, image)
                 result = run(image, "--check")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(b"3797 clips, 287031 ticks, 914580 keys, 757 external streams", result.stdout)
@@ -334,6 +338,48 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(shot.read_bytes(), b"keep")
                 self.assertNotEqual(run(image, "--tick", "120", "--shot", "no.ppm").returncode, 0)
                 self.assertFalse((root / "no.ppm").exists())
+
+    def conditional_checks(self, root, cli, image):
+        # A pause in the middle or at the last tick of a hold must
+        # give the same state and pose as stopping at the known US tick.
+        def play(schedule):
+            replies = client(root, cli, image, schedule + [("pose", {}), ("state", {}), ("stop", {})])
+            self.assertFalse(any(r["isError"] for r in replies))
+            return [json.loads(r["content"][0]["text"]) for r in replies[-4:-1]]
+
+        def replay(case, tick):
+            start, step, _ = check_versus.mcp_replay(case, tick)
+            return [("start", start["arguments"]), ("step", step["arguments"])]
+
+        for case, event, tick, end in (("knockout", "damage", 1550, 3286), ("guard", "block", 1572, 2150),
+                                        ("grab-4", "action", 1423, 1740), ("grab-4", "damage", 1681, 1740)):
+            with self.subTest(case=case, event=event):
+                expected, pose, state = play(replay(case, tick))
+                calls = replay(case, end)
+                calls[1][1]["until"] = event
+                actual, paused, readback = play(calls)
+                self.assertEqual(actual.pop("stop_reason"), event)
+                self.assertEqual((actual, paused, readback), (expected, pose, state))
+                self.assertEqual(actual["frame"], tick-1421)
+
+        calls = replay("knockout", 1550)
+        calls[1][1].update(until="damage")
+        calls[1][1]["sequence"].append({"frames": 30, "p1": ["circle"]})
+        event, *_ = play(calls)
+        self.assertEqual((event["frame"], event["stop_reason"]), (129, "damage"))
+
+        replies = client(root, cli, image, [
+            ("start", {}), ("step", {"frames": 10, "until": "unknown"}),
+            ("step", {"frames": 20, "until": None}),
+            ("step", {"sequence": [{"frames": 5}, {"frames": 1, "p2": ["bad"]}], "until": "action"}),
+            ("state", {}), ("step", {"frames": 100, "until": "damage"}),
+            ("step", {"frames": 5000, "until": "verdict"}), ("step", {"frames": 500, "until": "live"}),
+            ("step", {"frames": 7200, "until": "damage"}), ("stop", {})])
+        self.assertEqual([r["isError"] for r in replies], [False]+[True]*3+[False]*6)
+        self.assertEqual(replies[0], replies[4])
+        states = [json.loads(r["content"][0]["text"]) for r in replies[5:-1]]
+        self.assertEqual([(s["frame"], s["stop_reason"]) for s in states],
+                         [(100, "limit"), (3842, "verdict"), (4102, "live"), (8137, "result")])
 
     def round_checks(self, root, cli, image):
         # Check US EZ00 phase, clock and victories at the frame boundaries.
@@ -425,6 +471,10 @@ class NativeFighter(unittest.TestCase):
         self.assertEqual(lines[-2:], [b"ERROR"]*2)
         self.assertEqual((root/"agent.ppm").read_bytes(), b"keep")
         self.assertEqual(json.loads(lines[9]), expected)
+        bad = (b"UNTIL 1 0 0\nUNTIL damagex 1 0 0\nUNTIL block 7201 0 0\n"
+               b"UNTIL action 2 1 0 extra\nUNTIL live 1 512 0\nSTATE\nSTOP\n")
+        check = subprocess.check_output([cli, *args, "--agent"], input=bad, cwd=root, timeout=30).splitlines()
+        self.assertEqual(check, [lines[0]] + [b"ERROR"]*5 + [lines[0]])
         raw_pose = json.loads(lines[10])
         self.assertEqual(len(raw_pose["players"][1]["bones"]), 34)
         replies = client(root, cli, image, [
