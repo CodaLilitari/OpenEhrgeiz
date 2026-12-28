@@ -574,6 +574,23 @@ class NativeFighter(unittest.TestCase):
                           for p in (data(i)["players"][0] for i in (2, 4, 6))],
                          [(0x592a, 15, 175), (0x4f10, 0, 175), (0x4f02, 30, 166)])
 
+        # A hit is consumed during Jo's transformation, even before
+        # the alternate mesh appears. A simultaneous grab also fails.
+        for key in (["triangle"], ["r2", "triangle", "cross"]):
+            with self.subTest(interruption=key):
+                calls = check_versus.mcp_replay("power-9", 1560)
+                replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                                 [("step", {"frames": 5, "p1": key, "p2": ["circle"]}),
+                                  ("step", {"frames": 5}), ("combat", {}), ("step", {"frames": 1}),
+                                  ("step", {"frames": 33}), ("combat", {}), ("stop", {})])
+                self.assertFalse(any(r["isError"] for r in replies))
+                before = data(5)["players"]
+                self.assertTrue(before[1]["hit_protected"])
+                self.assertEqual([p["hp"] for p in before], [184, 184])
+                self.assertEqual([p["hp"] for p in data(6)["players"]], [169, 184])
+                self.assertFalse(data(8)["players"][1]["hit_protected"])
+                self.assertEqual(data(8)["players"][1]["action"], 0x6190)
+
         # Jo reaches a full stride before the release. The longer
         # stop clip lasts 40 ticks, with a 16-tick blend at each end.
         calls = check_versus.mcp_replay("power-9", 1620)

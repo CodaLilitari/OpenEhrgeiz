@@ -56,6 +56,7 @@ typedef struct ehr_action {
     const uint8_t *range_link, *range_damage;
     const uint32_t *ignore_masks;
     unsigned drop_tick, mirror, fixed_stun, wall_start, wall_end;
+    unsigned protect, expose;
     unsigned reaction[4];
     int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, jump, air_mode;
 } ehr_action;
@@ -70,6 +71,8 @@ unsigned ehr_action_breakfall(const ehr_action *action, unsigned time, int *heig
 unsigned ehr_action_tumble(const ehr_action *action, unsigned time, int landing);
 unsigned ehr_action_debit(const ehr_action *action, unsigned tick);
 unsigned ehr_action_damage(const ehr_action *action, unsigned tick);
+/* One-based action time for the hit protection window. */
+int ehr_action_protected(const ehr_action *action, unsigned time);
 /* Two simultaneous strikes. Positive favors a, negative b, zero hits both. */
 int ehr_action_priority(const ehr_action *a, const ehr_action *b);
 

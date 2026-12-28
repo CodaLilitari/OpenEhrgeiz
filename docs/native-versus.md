@@ -167,7 +167,7 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 | `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
 | `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and the first occupied projectile slot. One revolution is 4,096 units. |
-| `combat` | `{}` | Development build only. Reads both players’ queues, charge counters, timing, hit pause and all occupied projectile slots. |
+| `combat` | `{}` | Development build only. Reads both players’ queues, charge counters, timing, hit protection, hit pause and all occupied projectile slots. |
 | `pose` | `{}` | Reads pelvis, torso and head on that tick. Pass `{"bones":[47,51]}` to inspect the skull and Django's jaw. Only bound joints are returned. Axes are row-major with 4,096 representing 1. Positions are in world space before the separate `post` displacement. |
 | `screenshot` | `{}` | Returns a PNG and the SHA-256 of its source PPM without advancing. |
 | `stop` | `{}` | Closes the test process and removes the temporary session directory. |
@@ -186,6 +186,7 @@ The development build adds `combat`. Use the adapter and player from the same ch
 - Use `--case drivelow-16 --mcp-at 1598` and call `combat`. Yuffie has three launched stars at `[306,1185,-143]` with `aim` set to `low`. Step 12 ticks holding P1 Power. The three heights are now 204, 352 and 453. `aim` describes the release (`level`, `high` or `low`). The actual trajectory can change in flight.
 - In `--case driveguard-3 --mcp-at 1586`, Lee still has `weapon` set with `weapon_mode` zero. His `cast_pending` is 0x5745. Step six ticks holding P1 Guard and Power. His staff is still visible and its contact mode is now 1.
 - Use `--case holdpower-12 --mcp-at 1581` to see P1 Django's `chain` of 26568 (0x67c8) and `chain_time` of 1. Step one tick. The queued ID becomes the current action and the queue clears. `buffered` is the pending button mask, `cast_pending` a deferred cast and `next` the pending reaction. Zero means empty.
+- `hit_protected` reads the action's protection against strikes and grabs. At `--case power-9 --mcp-at 1570`, Jo is protected before he changes form. The flag clears on wolf idle at tick 1604. See US `EZ00.EXE` at `0x8002f6b8` and `0x80030718` for setting bit 29, `0x8004ec10` for grabs and `0x80050070` for hit resolution.
 - `charging` tells whether the charge clock is running. `power_ticks` can retain the previous charge during the released move. Compare it to `power_limit` (75). `drain_phase` tracks equipment or transformation costs separately. `start`, `finish` and `fire` are action timing fields. `tick` counts from zero within the clip, while `ticks` is the match time.
 
 For a grab, send `["r2", "triangle", "cross"]` together after releasing the attack buttons. Run `python3 -B tools/check_versus.py --case grab-4 --mcp-at 1594` to inspect Inoba holding Koji. Advance 87 more ticks to see the 35 damage register at reference tick 1681.

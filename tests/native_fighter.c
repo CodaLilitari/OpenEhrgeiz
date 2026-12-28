@@ -351,6 +351,11 @@ static void options(void) {
     assert(ehr_action_priority(&quick,&heavy)>0 && ehr_action_priority(&heavy,&quick)<0);
     --heavy.start;
     assert(!ehr_action_priority(&quick,&heavy) && !ehr_action_priority(&heavy,&quick));
+    ehr_action change = {.protect=5,.expose=12};
+    assert(!ehr_action_protected(&change,4) && ehr_action_protected(&change,5));
+    assert(ehr_action_protected(&change,11) && !ehr_action_protected(&change,12));
+    change.expose = 0;
+    assert(ehr_action_protected(&change,12));
     assert(!ehr_action_ignore(&a,1) && ehr_action_ignore(&a,6) == 0x10100);
     assert(!ehr_action_ignore(&a,7));
     assert(!ehr_action_follow(&a,3,2) && !ehr_action_follow(&a,7,1));

@@ -44,7 +44,7 @@ def tools():
     tool["state"]["description"] = ("Read the paused match, actions, inputs, health, head/torso angles, "
                                     "arena, floor heights, power meter, equipment and the first occupied projectile slot.")
     tool["combat"] = dict(name="combat", description="Read both players' buffered inputs, queued actions, "
-                          "opening button window, attack damage, charge timing, weapon mode, hit and pause counters "
+                          "opening button window, attack damage, charge timing, weapon mode, hit protection and pause counters "
                           "and all active projectile slots with aim. "
                           "Includes attached emitters. Does not advance the match.",
                           inputSchema=psxmcp.object_schema({}))

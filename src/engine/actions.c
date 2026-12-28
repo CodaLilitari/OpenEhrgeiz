@@ -274,6 +274,11 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
     return 1;
 }
 
+int ehr_action_protected(const ehr_action *action, unsigned time) {
+    return action && action->protect && time >= action->protect &&
+           (!action->expose || time < action->expose);
+}
+
 /* US EZ00 0x8004db7c. A difference of at most five damage points
  * leaves priority to the earlier opening key, even if the two players
  * started their moves on different ticks. */
@@ -344,6 +349,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
     out->wall_start = out->wall_end = 0;
+    out->protect = out->expose = 0;
     out->entry_turn = out->exit_turn = 0;
     out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
     const uint8_t *c = out->commands.data;
@@ -377,6 +383,13 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0xa1 && !c[1]) out->free_aim = c[2];
         if (c[0] == 0x21) out->mirror = ehr_u16(c+2);
         if (c[0] == 0x2f) out->fixed_stun = c[1];
+        /* US EZ00 0x8002f6b8 and 0x80030718. Bit 29 of the flags
+         * at +0x2c can start set or be toggled during the action. */
+        if (c[1] == 29) {
+            if (c[0] == 0x14) out->protect = 1;
+            if (c[0] == 0xa9) out->protect = c[2];
+            if (c[0] == 0xaa) out->expose = c[2];
+        }
         if (c[0] == 0xa9 && c[1] == 11) out->wall_start = c[2];
         if (c[0] == 0xaa && c[1] == 11) out->wall_end = c[2];
         if (c[0] == 0x13 && out->kind == 41) out->tumble = 1;

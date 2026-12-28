@@ -2421,7 +2421,7 @@ static int separate(ehr_duel *d) {
 }
 
 static int touch(ehr_duel *d, const ehr_collision *before, unsigned i) {
-    const ehr_combatant *p = &d->player[i];
+    ehr_combatant *p = &d->player[i];
     ehr_combatant *q = &d->player[1-i];
     q->hit_joint = 0;
     const ehr_action *a = &p->action;
@@ -2439,6 +2439,12 @@ static int touch(ehr_duel *d, const ehr_collision *before, unsigned i) {
      * 0x8004eb14 checks the full set to decide if a grab can latch. */
     for (uint32_t bits = mask >> 1; bits; bits >>= 1) ++q->hit_joint;
     if (reaching(p)) mask &= q->state == EHR_BLOCKING ? 0x8001bccfu : 0x8001bc47u;
+    /* 0x8004ec10, 0x80050070. A contact can still identify a limb
+     * during protection, but neither a grab nor a hit can latch. */
+    if (ehr_action_protected(&q->action,q->tick+1)) {
+        if (mask && !reaching(p)) p->contact = 1;
+        return 0;
+    }
     return mask != 0;
 }
 
