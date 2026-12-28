@@ -195,7 +195,7 @@ To repeat a trial in a development build, call `rematch`, then `step` with `{"fr
 
 In the development build, each player in `combat` has a `directions` list of the last 22 direction samples, newest first. Add Left (1), Right (2), Up (4) and Down (8) for diagonals. Zero means neutral. `run_window` counts how many polls remain to try a run reversal. The move still depends on the fighter, direction and action. Try `--case tapdodge-14 --mcp-at 1507` and `--case latereverse-14 --mcp-at 1508`. The first has three neutral samples and one poll left. In the second the fourth neutral sample has closed the window.
 
-In `combat`, read `run_key` for a reserved running input, `run_wait` for ticks until it can start, and `wall_move` for the alternative action. Zero means there is no pending choice. The wall option can disappear while the fighter is turning. Follow Koji in `finish-14` from US tick 1991 to 1994. The wait falls from 3 to 0 and the action switches to `0x520e`. In `finish-17`, Vincent loses the same option at 1912. The `wall_pressure` count saturates at 5. `hit_joint` is the last selected reaction joint and can persist through the next pose.
+In `combat`, read `run_key` for a reserved running input, `run_wait` for ticks until it can start, and `wall_move` for the alternative action. Zero means there is no pending choice. The wall option can disappear while the fighter is turning. Follow Koji in `finish-14` from US tick 1991 to 1994. The wait falls from 3 to 0 and the action switches to `0x520e`. In `finish-17`, Vincent loses the same option at 1912. The `wall_pressure` count saturates at 5. `hit_joint` is the last selected reaction joint and can persist through the next pose. Use `hit_interval` and `rear_damage` to inspect [hits from behind](#a-knockout-for-every-fighter).
 
 In the development build, add `until` to a `step` request to pause at the first matching tick. For example, run `python3 -B tools/check_versus.py --case grab-4 --mcp-at 1740`, send the printed `start`, then add `"until":"damage"` alongside `sequence` in the printed `step` arguments. Inoba's throw stops the replay at native tick 260 (US tick 1681), with Koji at 149 HP. You can now call `pose`, `combat` or `screenshot` on the impact frame.
 
@@ -304,8 +304,10 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `finish-11` | Han survives the wall hit with 1 HP. Tifa knocks him out at 2966. Her next attack turns back toward him as the controls cut out. | 1,980 | 100,980 |
 | `finish-2` | Godhand chases Doza from Player 2. Doza hits 1 HP at 2852 and loses the point at the next impact, at 2886. | 1,970 | 102,440 |
 | `finish-10` | Cloud takes the wall branch against Sephiroth. The strike at 2040 costs 15 HP and the landing at 2062 takes another 5. | 1,966 | 102,232 |
+| `point-13` | Sephiroth’s rear hits launch Cloud at 2242. The ropes leave Cloud on 1 HP and the next hit knocks him out at 2507. | 2,066 | 107,432 |
+| `point-3` | Lee knocks Yoko out at 2488. At 2518 her fall starts blending toward the floor pose while she is still in the air. | 2,066 | 105,366 |
 
-All seventeen runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 13,112 paired ticks and 676,138 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All nineteen runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 17,244 paired ticks and 888,936 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -324,7 +326,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,823 recordings. The two players match across 2,355,675 paired ticks and 121,256,778 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,834 recordings. The two players match across 2,379,026 paired ticks and 122,447,925 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -355,6 +357,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `rounds` | 16 | Koji and Inoba through the end of a round, including the last scoring kick, a late throw, a landing catch and the same buttons a tick apart |
 | `restarts` | 28 | Play into round two after a knockout or a draw on every stage and after a kick at the bell on six stages |
 | `chase` | 18 | Run and press Low with each fighter, then put Django on the receiving end. Seven bouts reach the next round. |
+| `points` | 11 | [Win a point](#a-knockout-for-every-fighter) with the remaining eleven fighters, including a linked Low and two launches into the ropes. |
 | `matches` | 4 | Two mirror matches, Zack and Cloud drawing their swords on Elevator and Yuffie's juggle against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
@@ -374,6 +377,24 @@ P2 starts the jump at US tick 1902 and switches to the jumping kick at 1910. At 
 In `lifthigh-19`, Vincent guards Zack's jumping punch at US tick 1522. The [contact solver](../src/engine/contact.c) projects the sweep from the current sphere back to the previous one. Rounding each projection separately decides whether the punch connects. See US `EZ00.EXE` at `0x80054554` and `0x8005499c` and the adjacent hit and miss in [the contact test](../tests/native_fighter.c).
 
 The [match tests](../tests/test_native_fighter.py) also check scores and control timing. In `knockout`, Inoba reaches zero HP at US tick 3247. The verdict arrives at 3248 and the point at 3249. The next countdown starts at 3379. Koji's first look still uses Inoba's previous hip and neck positions. The first playable pose at 3508 has a full clock. With both pads released throughout the match, the first timeout is at 5263, the second at 9364 and the 2–2 result at 9558. See US `EZ00.EXE` at `0x80019688` and `0x8001b048` for time and health, `0x800199d8` and `0x80019d54` for points and the two countdowns, and `0x800980ac` for the clock display.
+
+### A knockout for every fighter
+
+The `chase` and `points` suites together record a win for each of the 17 fighters on Dome. After each knockout the tests continue into the next round. The [expected knockout list](../tools/check_versus.py) checks the first tick at zero HP and which player lost. A matching score alone would miss a change in timing.
+
+To follow one exchange, run `python3 -B tools/check_versus.py --case point-13 --mcp-at 2242`. Send the printed requests, call `combat`, then advance one tick at a time. Sephiroth is Player 2.
+
+| US tick | What happens to Cloud |
+| --- | --- |
+| 2117 | A kick from behind counts 12 damage toward a launch. He has 38 HP left. |
+| 2195 | After two more hits the running total is 34. He has 16 HP left and still takes a standing reaction. |
+| 2242 | The total reaches 44. His next action is `0x4f15` with 6 HP left. |
+| 2243–2244 | The ropes take another 5 HP. He enters `0x4fa3` with 1 HP. |
+| 2507 | The next hit knocks him out. |
+
+The defender’s `hit_interval` counts up to 60. A hit after that gap clears `rear_damage`. On shorter intervals, hits from behind add their base damage. At 40 the attack can select the stronger reaction even when the defender survives. Compare `point-19`, where Zack launches Vincent. See US `0x80033c7c`, `0x800508c0` and `0x80050de8`.
+
+In `point-9` watch Player 2 instead. Jo holds Back during her kick and enters `0x6236` at 1894. Her next Low turns her through half a circle at 1915. At 1996 she pivots back toward Clair. The input check reads a held direction even without a fresh button press. See US `0x80038fd4` and the raw facing curve at `0x80032c70`.
 
 ### Running attacks at the wall
 

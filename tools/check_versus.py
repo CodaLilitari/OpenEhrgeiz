@@ -928,9 +928,38 @@ def chase_trials() -> dict:
     return cases
 
 
+def point_trials() -> dict:
+    """Continue through a scored point with the other eleven attackers."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        if who in (14, 11, 2, 6, 17, 12):
+            continue  # Already scored in the running attack sweep.
+        if who in (7, 8):
+            # Doza and Yoko need a few more runs.
+            step, period, attacks, repeat, last = 18, 80, (10,), 24, 3750
+        elif who == 4:
+            # Inoba stops and kicks from standing.
+            step, period, attacks, repeat, last = 8, 62, (20,), 24, 3560
+        else:
+            # A second press during recovery can start a linked Low.
+            step, period, attacks, repeat, last = 8, 78, (24, 51), 21, 3480
+        commands = ["", ""]
+        directions = ("right", "left")
+        commands[1-side] = f"1500 {directions[1-side]} 8"
+        sequence = []
+        for n in range(repeat):
+            at = 1500 + n*period
+            sequence.append(f"{at} {directions[side]} {step}")
+            sequence.extend(f"{at+delay} cross 6" for delay in attacks)
+        commands[side] = "\n".join(sequence)
+        cases[f"point-{who}"] = (one, two, last, *commands)
+    return cases
+
+
 add_suite("rounds", round_trials())
 add_suite("restarts", stage_rounds())
 add_suite("chase", chase_trials())
+add_suite("points", point_trials())
 
 
 # First zero-HP sample in US title ticks and the player who lost it.
@@ -944,6 +973,9 @@ KNOCKOUTS = {
     "pressure-underground": (3266, 2), "pressure-computer": (2956, 2),
     "finish-14": (2753, 2), "finish-11": (2966, 2), "finish-2": (2886, 1), "finish-6": (3058, 1),
     "finish-17": (2730, 2), "finish-12": (2887, 2), "chase-django": (2588, 2),
+    "point-4": (2966, 1), "point-1": (2660, 1), "point-7": (3310, 2),
+    "point-10": (2273, 2), "point-13": (2507, 1), "point-3": (2488, 2), "point-8": (3150, 1),
+    "point-15": (3027, 2), "point-9": (2431, 1), "point-16": (3029, 2), "point-19": (2507, 1),
 }
 
 

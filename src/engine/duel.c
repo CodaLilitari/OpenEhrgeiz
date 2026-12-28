@@ -836,7 +836,8 @@ static int facing_yaw(const ehr_combatant *p) {
              ((p->action.face_after && p->tick+1 >= p->action.face_after) ||
               p->wake_power || (p->action.damage && !(p->action.commands.data[3]&0x10))))
         yaw += p->action.exit_turn;
-    else if ((p->state == EHR_RUNNING || p->state == EHR_EVADING) && p->action.face_from)
+    else if ((p->state == EHR_RUNNING || p->state == EHR_EVADING ||
+              p->state == EHR_STRIKING) && p->action.face_from)
         yaw += p->turn_sample;
     else if (p->state == EHR_RUNNING || p->state == EHR_GETTING_UP || p->state == EHR_TURNING)
         yaw += p->targets.rotation[1];
@@ -891,6 +892,16 @@ static unsigned sector(const ehr_duel *d, const ehr_combatant *p, int dir) {
     return pad_sector(d,facing_yaw(p),dir);
 }
 
+/* US EZ00 0x80036dd4 and 0x80038fd4. A diagonal sets both bits.
+ * The clip's link order decides which one wins. */
+static unsigned direction_keys(const ehr_duel *d, const ehr_combatant *p, int dir, unsigned *keys) {
+    if (dir < 0) return 0;
+    unsigned way = 8 - sector(d,p,dir);
+    keys[0] = 0x50 + ((way >> 1)&3);
+    if (way&1) keys[1] = 0x50 + (((way+1) >> 1)&3);
+    return 1 + (way&1);
+}
+
 /* US EZ00.EXE 0x80038a58. Test all matching conditions together.
  * Cloud's draw checks a guarded slash before Guard itself, while
  * Sephiroth's draw checks Guard first. A held stance and a draw
@@ -909,13 +920,7 @@ static unsigned stance_link(const ehr_duel *d, const ehr_combatant *p, int dir, 
     if ((press&EHR_POWER) && p->meter) keys[n++] = 1;
     if (press&EHR_LOW) keys[n++] = 2;
     if (!floor && (p->input&EHR_POWER)) keys[n++] = 0x47;
-    if (dir >= 0) {
-        /* US EZ00 0x80036dd4 and 0x80038fd4. A diagonal sets
-         * both bits. The clip's link order decides which one wins. */
-        unsigned way = 8 - sector(d,p,dir);
-        keys[n++] = 0x50 + ((way >> 1)&3);
-        if (way&1) keys[n++] = 0x50 + (((way+1) >> 1)&3);
-    }
+    n += direction_keys(d,p,dir,keys+n);
     /* The edge queue uses the upcoming command tick. A held
      * direction is polled against the current stance instead. */
     unsigned edge = p->state == EHR_CHARGING && (press&(EHR_HIGH|EHR_LOW));
@@ -1119,7 +1124,9 @@ static int start_link(ehr_duel *d, unsigned i, unsigned link) {
     ehr_combatant *p = d->player+i;
     p->chain = p->chain_time = 0;
     d->event[i] = EHR_SWING;
+    if (p->action.kind == 45) p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
     if (!start_move(d,p,link)) return 0;
+    if (p->action.kind == 45) p->state = EHR_RECOILING;
     if (p->action.fire) {
         /* A Power link starts with an empty counter. The first
          * charge update happens one tick after entering the move. */
@@ -1854,6 +1861,13 @@ static int decide(ehr_duel *d, unsigned i) {
     if (p->state == EHR_STRIKING || p->state == EHR_RECOILING ||
         (p->state == EHR_CASTING && !p->air_attack)) {
         unsigned link = chain_input(p);
+        /* A held direction can open a branch without a fresh button
+         * edge, as in Jo's 61d7 into 6236. Keep any queued attack. */
+        if (!link && !p->chain && dir >= 0) {
+            unsigned keys[2];
+            unsigned n = direction_keys(d,p,dir,keys);
+            link = ehr_action_choose(&p->action,p->tick,keys,n);
+        }
         if (link) return start_link(d,i,link);
         /* A timed stance return can come after the last attack link.
          * Han's six-hit string ends in a crouch with its own branches. */
@@ -2156,7 +2170,8 @@ static int decide(ehr_duel *d, unsigned i) {
         if ((p->state == EHR_RECOILING ||
              (p->state == EHR_CASTING && !p->air_attack && p->action.release && !yoyo_cast(id))) &&
             p->tick >= p->action.release) recovered = 1;
-        if (!done && recovered && p->state == EHR_STRIKING && p->action.slow_turn_end &&
+        if (!done && recovered && p->state == EHR_STRIKING &&
+            (p->action.slow_turn_end || (p->action.face_after && p->tick >= p->action.face_after)) &&
             (p->buffered || dir >= 0 || (p->pressed&EHR_GUARD)))
             p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
         if (done && (p->state == EHR_STRIKING || p->state == EHR_REELING || p->state == EHR_DEFLECTING))
@@ -2389,12 +2404,15 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     /* EZ00 0x800483e0 and 0x80032c70. A run interrupted during
      * its turn inherits the raw heading curve, before pose blending.
      * Table 0x800e189c selects the last channel of each layout. */
-    if ((p->state == EHR_RUNNING || p->state == EHR_EVADING) && a->face_from) {
+    if ((p->state == EHR_RUNNING || p->state == EHR_EVADING ||
+         p->state == EHR_STRIKING) && a->face_from) {
         int turning = p->tick+1 >= a->face_from && (!a->face_after || p->tick+1 < a->face_after);
         p->turn_sample = turning ? sample.channel[62+3*(a->clip.flags&3)] : a->exit_turn;
     }
     int collapse = p->state == EHR_STUMBLING && p->response == EHR_FALLING && a->kind == 40;
-    if (p->life && !rig->quadruped && (collapse || (p->state == EHR_STUMBLING && floor_slide(a)) ||
+    /* A lethal launch still blends toward the floor pose. For
+     * example, 4f15 is still in the air when the blend begins. */
+    if (!rig->quadruped && (collapse || (p->state == EHR_STUMBLING && floor_slide(a)) ||
                     (p->state == EHR_FALLING && (slides(a) || floor_slide(a)))) &&
         (floor_slide(a) || a->kind == 40 || a->kind == 41) &&
         !p->skip_recovery) {
@@ -2631,7 +2649,7 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             /* US EZ00 0x80033c0c, 0x800329b4. Bit 12 permits
              * tracking within 70 degrees. Timed A5/A6 bit 19 rushes
              * and 1c releases can turn past that limit. */
-            int facing = ((unsigned)(p->actor.yaw-p->heading+796)&4095) < 1592;
+            int facing = ((unsigned)(facing_yaw(p)-p->heading+796)&4095) < 1592;
             int rush = a->pursue && p->tick >= a->pursue && (!a->lock || p->tick < a->lock);
             int active = a->lock ? p->tick < a->lock :
                          (p->contact != 1 || cycling) && p->tick < a->finish;
@@ -3303,10 +3321,18 @@ static void impact(ehr_duel *d, unsigned i) {
     int down = other->state == EHR_FALLING && other->grounded;
     int ground_hit = (other->state == EHR_PRONE || down) &&
                      a->ground_response;
-    /* US EZ00 0x80050d80..0x80050e14. Lethal damage selects the
-     * force row of option 20, even on a normally grounded strike. */
+    /* US EZ00 0x80033c7c, 0x800508c0. A gap of 60 ticks starts a
+     * new sequence. Only subsequent blows from behind add damage,
+     * before the counter and combo adjustments. */
+    if (!guard) {
+        if (other->hit_interval >= 60) other->rear_damage = 0;
+        else if ((p->heading-facing+3072)&2048) other->rear_damage += a->damage;
+        other->hit_interval = 0;
+    }
+    /* US EZ00 0x80050d80..0x80050e14. A lethal strike or a
+     * buildup of 40 damage selects the force row of option 20. */
     int lethal = !guard && damage >= other->life;
-    int launcher = (!row || lethal) && force;
+    int launcher = (!row || lethal || (!guard && other->rear_damage >= 40)) && force;
     if (launcher) row = force;
     int pounce = p->actor.transformed && a->id == beast_slot(d,EHR_PUNCH);
     if (pounce) guard = 0;
@@ -4653,10 +4679,11 @@ static int idle_step(ehr_duel *d) {
     if (!d->lead) {
         /* The stance and the angle to the other fighter can differ
          * even before either player moves, as on Train and Hong Kong. */
-        focus(d);
         ehr_focus_start(&d->framing,&d->stage,d->player[0].pelvis,d->player[1].pelvis);
     }
-    if (++d->lead == EHR_LEAD_IN) focus(d);
+    /* Ready freezes the pad. Idle poses still move both hips. */
+    focus(d);
+    ++d->lead;
     return 1;
 }
 
@@ -4666,7 +4693,8 @@ static int idle_step(ehr_duel *d) {
 static int repeat_ready(unsigned stage, unsigned one, unsigned two) {
     if (stage == EHR_DOME) {
         static const unsigned pairs[][2] = {
-            {186,126}, {162,132}, {216,156}, {222,234}, {192,204}, {204,192}
+            {186,126}, {162,132}, {180,198}, {138,168}, {210,174},
+            {216,156}, {222,234}, {192,204}, {204,192}
         };
         for (size_t i = 0; i < sizeof pairs / sizeof pairs[0]; ++i)
             if (one == pairs[i][0] && two == pairs[i][1]) return 1;
@@ -4723,6 +4751,7 @@ int ehr_duel_prepare(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
         if (!bank || bank > 17 || bank == 5 || !ehr_actions_open(assets,294+bank,&p->actions))
             return 0;
         p->life = p->trail = EHR_LIFE;
+        p->hit_interval = 60;
         /* US EZ00 0x80034acc selects the base or charged cost by fighter. */
         p->meter = EHR_METER;
         p->cost = data.data[0xcedcc - EHR_EZ_DATA_OFFSET + bank];
@@ -4886,6 +4915,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
             --p->pause_length;
             continue;
         }
+        if (p->hit_interval < 60) ++p->hit_interval;
         if (p->pause_delay) --p->pause_delay;
         int front = ((p->heading-facing_yaw(p)+3072)&2048) != 0;
         int moving = p->state == EHR_WALKING || p->state == EHR_RUNNING;

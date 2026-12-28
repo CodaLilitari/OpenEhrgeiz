@@ -58,6 +58,7 @@ typedef struct ehr_combatant {
     unsigned opening_key, opening_time, opening_run;
     unsigned chain, chain_time, high_history, low_history, power_history;
     unsigned combo_hits, air_hits, guard_window;
+    unsigned hit_interval, rear_damage;
     unsigned next, recover, contact, hit_joint, impact, stun, floor_lock, align_hit, charge, wall_ticks;
     int ground, last_ground, landing;   /* current and previous footing, surface below */
     unsigned drop, slide, running_jump, touchdown;  /* unsupported ticks and landing inertia */

@@ -63,6 +63,24 @@ class Replay(unittest.TestCase):
                     self.assertEqual(check_versus.selection(name), (1421, (0, 0), [204, 144]))
                     self.assertGreater(check_versus.CASES[name][2], 5523 if name.startswith("bell-") else 3508)
                 continue
+            if suite == "points":
+                # Each member of the US roster must win a point. The
+                # winner can sit on either side and need not be human.
+                winners = set()
+                for case in names + check_versus.SUITES["chase"]:
+                    if case in names:
+                        self.assertIn(case, check_versus.KNOCKOUTS)
+                    if case not in check_versus.KNOCKOUTS:
+                        continue
+                    fighters = check_versus.CASES[case]
+                    ko, loser = check_versus.KNOCKOUTS[case]
+                    winner = fighters[2-loser]
+                    if case.startswith("point-"):
+                        self.assertEqual(winner, int(case.split("-")[1]))
+                    self.assertGreater(fighters[2], ko+262, case)
+                    winners.add(winner)
+                self.assertEqual(winners, roster)
+                continue
             if suite == "chase":
                 self.assertEqual(set(names), {f"finish-{who}" for who in roster} | {"chase-django"})
                 self.assertEqual(check_versus.selection("chase-django"), (1404, (0, 0), [204, 192]))
@@ -154,6 +172,9 @@ class Replay(unittest.TestCase):
         self.assertIn("steps = {7, -2}, ticks = 1966", check_redux.schedule("finish-10"))
         self.assertIn('[100] = {{2, "CROSS", true}}', check_redux.schedule("finish-2"))
         self.assertIn('[1630] = {{1, "CROSS", true}}', check_redux.schedule("finish-11"))
+        self.assertIn("steps = {7, -2}, ticks = 2066", check_redux.schedule("point-13"))
+        self.assertIn('[110] = {{2, "CROSS", true}}', check_redux.schedule("point-13"))
+        self.assertIn('[137] = {{1, "CROSS", true}}', check_redux.schedule("point-3"))
         run = check_redux.schedule("taprun-7")
         self.assertIn("steps = {4, 0}, ticks = 460", run)
         self.assertEqual([line.strip().rstrip(",") for line in run.splitlines() if "[" in line], [
@@ -594,6 +615,15 @@ class NativeFighter(unittest.TestCase):
                     lead = 1 + int(tick == 3974 and live == 4102)
                     self.assertEqual((state["lead_ticks"], state["players"][0]["tick"]), (lead, lead-1))
 
+        for case, ko, winner, live in (("point-13", 2507, 2, 2769), ("point-3", 2488, 1, 2750),
+                                       ("point-4", 2966, 2, 3227)):
+            with self.subTest(case=case):
+                self.assertEqual(score(round_sample(case, ko+2)), (winner, 0, int(winner == 1), int(winner == 2)))
+                last_ready = round_sample(case, live-1)
+                first_live = round_sample(case, live)
+                self.assertEqual((last_ready["screen"], first_live["screen"]), ("ready", "playing"))
+                self.assertEqual((first_live["round"], first_live["clock"]), (2, 3840))
+
         # The starting height changes on Django's first two poses after
         # a knockout. Later, a hit against the ropes carries him below
         # the floor plane for a tick before subtracting one more HP.
@@ -775,6 +805,34 @@ class NativeFighter(unittest.TestCase):
             result = client(root, cli, image, calls + [("combat", {}), ("stop", {})])
             self.assertFalse(any(r["isError"] for r in result))
             return tuple(json.loads(r["content"][0]["text"])["players"] for r in result[-3:-1])
+
+        # US 3c88 and 3c8c. The fourth rear hit launches Cloud
+        # with 6 HP left. The ropes take a further 5 on the next tick.
+        for tick, gap, rear, life, next_move in (
+                (2116, 30, 0, 50, 0), (2117, 0, 12, 38, 0x4fa8),
+                (2195, 0, 34, 16, 0x4fa8), (2242, 0, 44, 6, 0x4f15),
+                (2243, 1, 44, 1, 0), (2507, 0, 0, 0, 0x4f65)):
+            with self.subTest(case="point-13", tick=tick):
+                _, values = sample("point-13", tick)
+                self.assertEqual(tuple(values[0][k] for k in
+                                      ("hit_interval", "rear_damage", "hp", "next")),
+                                 (gap, rear, life, next_move))
+
+        for case in ("point-13", "point-19"):
+            _, values = sample(case, 2244)
+            self.assertEqual((values[0]["action"], values[0]["hp"]), (0x4fa3, 1))
+
+        # Jo takes the held Back branch and turns out of the
+        # crouch before the next Low. Her pivot faces the other player.
+        for tick, move, yaw in ((1894, 0x6236, 3713), (1915, 0x624a, 1665), (1996, 0x51d5, 3713)):
+            with self.subTest(case="point-9", tick=tick):
+                _, values = sample("point-9", tick)
+                self.assertEqual((values[1]["action"], values[1]["yaw"]), (move, yaw))
+
+        # A stance on the Ready screen can move the hips enough
+        # to change the bearing even before the players can act.
+        _, values = sample("point-15", 3165)
+        self.assertEqual((values[0]["yaw"], values[0]["heading"]), (3072, 3073))
 
         # The US running reservation at 3b80 counts to zero. The
         # alternative at 3b88 is cancelled when contact is lost.

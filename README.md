@@ -41,7 +41,7 @@ Select **PlayStation** or **Enhanced** and choose **Native Versus**. On **Arena*
 
 **In the development build**, tap a direction and hold it on the second press to jump. Try the same double tap with Guard held to roll, then tap High or Low to [attack out of the roll](docs/native-versus.md#attacking-from-a-dodge). Press Leap with High or Low for a jumping attack. With Koji, try High, High, Low, High and have a second player try to interrupt the string. After throwing Inoba, use Power while he’s down to [catch his leg](docs/native-versus.md#attacks-on-the-floor). Run toward the ropes and press Low to try a [wall attack](docs/native-versus.md#running-attacks-at-the-wall).
 
-[See the controls](docs/native-versus.md#play-a-match), [compare native fights with the US game](docs/native-versus.md#development-comparisons) or [replay specific moves from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator), including Yoko's roll and a one-tick difference between blocking a punch and taking damage. The downloads below are still v0.7.0.
+The development tests now include [a knockout win for each fighter](docs/native-versus.md#a-knockout-for-every-fighter). [See the controls](docs/native-versus.md#play-a-match), [compare native fights with the US game](docs/native-versus.md#development-comparisons) or [replay specific moves from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator), including Yoko's roll and a one-tick difference between blocking a punch and taking damage. The downloads below are still v0.7.0.
 
 ## Play on Windows or Linux
 
