@@ -192,6 +192,13 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
         c += 8;
         size -= 8;
     }
+    /* A directional shove orients the victim before the paired command. */
+    while (!lead && size >= 8 && (c[0] == 3 || c[0] == 0x0a)) {
+        if (c[0] == 3) out->turn += ehr_s16(ehr_u16(c+2));
+        else out->turn = ehr_s16(ehr_u16(c+2));
+        c += 4;
+        size -= 4;
+    }
     if (c[0] == 2 && ehr_u16(c+2) == 0xffff) {
         if (!lead) return 1;
         if (size < 12) return 0;
@@ -293,7 +300,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->release = bank->commands.data[7+4*index];
     for (unsigned i = 0; i < 4; ++i) out->reaction[i] = 0;
     out->range_link = NULL;
-    out->drop_tick = out->mirror = out->free_aim = out->turn_after = out->lighten = out->face_after = 0;
+    out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->turn_after = out->lighten = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
     out->exit_turn = out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
@@ -327,6 +334,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0xa4 && c[1] == 19) out->turn_after = c[2];
         if (c[0] == 0xa1 && !c[1]) out->free_aim = c[2];
         if (c[0] == 0x21) out->mirror = ehr_u16(c+2);
+        if (c[0] == 0x2f) out->fixed_stun = c[1];
         if (c[0] == 0x13 && out->kind == 41) out->tumble = 1;
         if (c[0] == 0x28 && c[1] == 4) out->track = 1;
         if (c[0] == 0x28 && c[1] == 20) out->pierce = 1;

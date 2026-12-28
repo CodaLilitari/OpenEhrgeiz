@@ -457,6 +457,19 @@ def recovery_trials() -> dict:
     return cases
 
 
+def clinch_trials() -> dict:
+    cases = {}
+    for one, two, side, who in ROSTER:
+        forward = "left" if side else "right"
+        for tag, player, keys in (("grabmove", side, chord(forward, 1580, 27)),
+                                  ("holdthrow", side, chord("triangle", 1580, 7)),
+                                  ("throwout", 1-side, chord("triangle", 1570, 7))):
+            pad = list(close_range(GRAB, side))
+            pad[player] += "\n" + keys
+            cases[f"{tag}-{who}"] = (one, two, 2120, *pad)
+    return cases
+
+
 def footwork_trials() -> dict:
     cases = {}
     for one, two, side, who in ROSTER:
@@ -514,6 +527,7 @@ add_suite("exchanges", exchange_trials())
 add_suite("timing", timing_trials())
 add_suite("defense", defense_trials())
 add_suite("recovery", recovery_trials())
+add_suite("clinch", clinch_trials())
 add_suite("footwork", footwork_trials())
 add_suite("wake", wake_trials())
 

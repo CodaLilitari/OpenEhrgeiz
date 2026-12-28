@@ -8,7 +8,7 @@
 enum {
     STOP_FRONT = 0x5142, STOP_SIDE = 0x520a, INTERRUPT = 0x4faa, FALL = 0x4f12,
     BLAST = 0x4f17, BOUNCE = 0x4fa3, DOWN = 0x4f01, PARRY_LOW = 0x4ff2,
-    DJANGO_HURT = 0x67b7, DJANGO_FALL = 0x67b3, DJANGO_DOWN = 0x6786,
+    BREAK_HOLD = 0x509f, DJANGO_HURT = 0x67b7, DJANGO_FALL = 0x67b3, DJANGO_DOWN = 0x6786,
     BEAST_IDLE = 0x6190, REVERT = 0x618d, BLADE_CHARGE = 0x63d0,
     YOYO_CAST = 0x5fb6, YOYO_WAIT = 0x5faf, YOYO_END = 0x5fb8, PULLED = 0x5275
 };
@@ -114,7 +114,28 @@ static int advance_grapple(ehr_duel *d) {
     /* The shared hold lasts one tick before the character-specific
      * release. A branch can take the pair directly into a second throw. */
     int lead = p->state == EHR_GRAPPLING;
-    if (lead && p->action.kind == 8) return paired(d,slot(p,g->special ? EHR_SLAM : EHR_THROW));
+    /* US EZ00 0x8003afc8. During the catch either strike releases
+     * the grip early. In the hold a direction selects a shove. */
+    if (lead && !g->special && p->action.kind == 6 && p->action.id == slot(p,EHR_CLINCH) &&
+        (p->pressed & (EHR_HIGH | EHR_LOW))) {
+        unsigned key = (p->pressed&EHR_HIGH) ? EHR_CLINCH_HIGH : EHR_CLINCH_LOW;
+        if (!load(d,p,slot(p,key),EHR_STRIKING) || !load(d,q,BREAK_HOLD,EHR_REELING)) return 0;
+        p->buffered = p->buffer_time = q->buffered = q->buffer_time = 0;
+        q->stun = 29;
+        q->align_hit = 1;
+        q->action.exit_turn = 2048;
+        d->event[g->lead] = EHR_SWING;
+        return 1;
+    }
+    if (lead && p->action.kind == 8) {
+        unsigned move = g->special ? EHR_SLAM : EHR_THROW;
+        int dir = direction(p->input);
+        if (!g->special && dir >= 0) {
+            int relative = dir+d->stage.angle-p->actor.yaw;
+            move = EHR_PUSH+(((unsigned)(relative+512)>>10)&3);
+        }
+        return paired(d,slot(p,move));
+    }
     if (lead && g->attack.branch && p->tick+1 == g->attack.branch_tick) {
         g->yaw = (g->yaw+g->attack.turn)&4095;
         p->actor.yaw = g->yaw;
@@ -594,7 +615,8 @@ static int facing_yaw(const ehr_combatant *p) {
     int yaw = p->actor.yaw;
     /* 0x80032c70 uses the outgoing direction once option a4
      * releases the animated turn, before the stance is selected. */
-    if (p->state == EHR_GETTING_UP && p->action.face_after && p->tick+1 >= p->action.face_after)
+    if (p->action.id == BREAK_HOLD) yaw += 2048;
+    else if (p->state == EHR_GETTING_UP && p->action.face_after && p->tick+1 >= p->action.face_after)
         yaw += p->action.exit_turn;
     else if (p->state == EHR_RUNNING || p->state == EHR_GETTING_UP || p->state == EHR_TURNING)
         yaw += p->targets.rotation[1];
@@ -1230,7 +1252,7 @@ static int decide(ehr_duel *d, unsigned i) {
         return 1;
     }
     if (p->state == EHR_REELING && !(p->action.commands.data[0]&8) && !animal &&
-        p->action.release && p->stun >= p->action.release && p->tick+1 >= p->action.release) {
+        p->action.release && p->stun+1 >= p->action.release && p->tick+1 >= p->action.release) {
         p->stun -= p->tick;
         return load(d,p,slot(p,EHR_HURT_HOLD),EHR_REELING);
     }
@@ -1816,7 +1838,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             ((a->clip.flags&32) && (last == a->id ||
              (a->id == 0x4fb4 && last != slot(p,EHR_CROUCH) && last != slot(p,EHR_FAR_CROUCH) &&
               last != slot(p,EHR_BLOCK) && last != slot(p,EHR_FAR_BLOCK)))))) align_origin(p);
-        if (rig->quadruped) duration = p->state == EHR_FALLING ? 16 : 4;
+        if (a->id == BREAK_HOLD) duration = a->clip.ticks/2;
+        else if (rig->quadruped) duration = p->state == EHR_FALLING ? 16 : 4;
         else if (a->id == DOWN) duration = 16;
         if (p->state == EHR_REELING && a->id != INTERRUPT && a->id != 0x4fb4 &&
             !(a->commands.data[0] == 0x29 && (a->commands.data[3]&2)))
@@ -2045,7 +2068,10 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             break;
         }
     }
-    if (p->state == EHR_GRAPPLING) {
+    if (a->id == BREAK_HOLD) {
+        ehr_rig_clinch(rig,&p->targets,&actor,&other->costume->rig,&other->pose,0,
+                       p->tick,1,&g->hands,&p->pose);
+    } else if (p->state == EHR_GRAPPLING) {
         const ehr_combatant *attacker = &d->player[g->lead];
         int clinch = attacker->action.id == slot(attacker,EHR_CLINCH) || low_clinch(d);
         int hold = !g->special && d->player[g->lead].action.kind == 8;
@@ -2231,7 +2257,7 @@ static void impact(ehr_duel *d, unsigned i) {
     int air_hit = other->was_airborne && !other->costume->rig.quadruped;
     if (air_hit)
         damage = damage * ehr_u16(d->data.data + (0xd4088-EHR_EZ_DATA_OFFSET))/100;
-    else if (vulnerable)
+    else if (vulnerable && other->action.id != BREAK_HOLD)
         damage = damage * ehr_u16(d->data.data + (0xd40b2-EHR_EZ_DATA_OFFSET))/100;
     /* 0x80051a44 reads the linked recovery when contact changes
      * the attacker's motion, including on a deflection. */
@@ -2254,6 +2280,9 @@ static void impact(ehr_duel *d, unsigned i) {
         int more = 4 + force_damage/10 + a->counter_delay;
         if (more > 0) stun += limit(more,15);
     }
+    /* US EZ00 0x80051314. Option 2f supplies the final stun
+     * duration, including the last tick of an authored reaction. */
+    if (!guard && a->fixed_stun) stun = (int)a->fixed_stun;
     other->stun = stun > 0 ? (unsigned)stun-1 : 0;
     /* An attack selects a row for a normal hit or a counter. The victim's
      * stance, impulse quadrant and guard select one of the sixteen columns

@@ -25,7 +25,8 @@ enum {
     EHR_BACK_GRAB = 312, EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
     EHR_LOW_GRAB = 357, EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_LOW_CLINCH = 373,
     EHR_BEAST_CATCH = 414, EHR_CATCH = 415, EHR_MAX_CATCH = 427,
-    EHR_THROW = 454, EHR_SLAM = 493
+    EHR_PUSH = 439, EHR_THROW = 454, EHR_CLINCH_HIGH = 467, EHR_CLINCH_LOW = 468,
+    EHR_SLAM = 493
 };
 
 typedef struct ehr_actions {
@@ -53,7 +54,7 @@ typedef struct ehr_action {
     int exit_turn, track, pierce, tumble;
     const uint8_t *range_link;
     const uint32_t *ignore_masks;
-    unsigned drop_tick, mirror;
+    unsigned drop_tick, mirror, fixed_stun;
     unsigned reaction[4];
     int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, jump, air_mode;
 } ehr_action;

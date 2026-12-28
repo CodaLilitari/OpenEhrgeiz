@@ -41,6 +41,7 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Hold High or Low, or press one with Low guard | The fighter's action data can select a held follow-up or a low attack. |
 | Start running, then press High, Low, Grab or Power | Running attacks and catches use their own timing. Try changing the direction of a grab. |
 | Tap High three times, or High, Low, High | An early press can reserve a follow-up through block recoil. Whether it links depends on the fighter, the hit and the timing. |
+| After a standing catch, hold forward or tap High | Try a shove or an early strike while you have a grip. Lee goes straight into his throw. Django strikes on the grab input. |
 | Hold Low guard and a direction | Walk facing your opponent. Doza opens with a dash. Django can dodge to the side. |
 | Tap Low guard briefly | The rise starts partway through, based on how far you ducked. |
 | Press High, Low, Leap or Low guard after a knockdown | Choose a recovery from the floor. Try a fresh press after landing. |
@@ -243,6 +244,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `timing` | 153 | Two Power taps at different intervals and distances, High, Low or a step after Power, a backward jump with High, a running jump with Low, a late guard against Power and a long Power hold against a short one |
 | `defense` | 85 | Late grab and guard attempts, guarded Low against guard, Heavy against High and a return punch into two High inputs |
 | `recovery` | 102 | High after defending Heavy, late low guard, Low against Low, High then a delayed grab, Low twice with time to recover and High on the way up from guard |
+| `clinch` | 51 | Forward or High after a grab and the defender pressing High on the catch |
 | `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
 | `wake` | 119 | Forward, back, side, High, Low, Leap and Guard after a knockdown from the other fighter’s throw or Power |
 
