@@ -16,7 +16,7 @@ import check_versus as cv
 # Limit the check to routes verified with an empty memory card.
 ROUTES = {(7, 2): (4, 0), (3, 8): (1, 5)}
 CASES = ('taprun-7', 'volleymax-3', 'jumplow-2', 'liftlow-3', 'earlyreply-2', 'reply-2',
-         'turnguard-7', 'guardroll-8')
+         'turnguard-7', 'guardroll-8', 'lowcast-8', 'spring-7')
 
 
 def schedule(name: str) -> str:
@@ -40,7 +40,8 @@ def schedule(name: str) -> str:
                     changes.setdefault(tick, []).append(f'{{{side}, "{key.upper()}", {down}}}')
             previous = mask
     edges = ",\n".join(f"    [{tick}] = {{{', '.join(changes[tick])}}}" for tick in sorted(changes))
-    return f"return {{steps = {{{p1}, {p2}}}, ticks = {last-start}, edges = {{\n{edges}\n}}}}\n"
+    shots = "true" if name in cv.FLIGHTS else "false"
+    return f"return {{steps = {{{p1}, {p2}}}, ticks = {last-start}, shots = {shots}, edges = {{\n{edges}\n}}}}\n"
 
 
 def observe(name: str, emulator: Path, bios: Path, disc: Path, folder: Path) -> None:
@@ -91,7 +92,9 @@ def main():
                 digest = hashlib.sha256((folder / "reference.bin").read_bytes()).hexdigest()
                 print(f"{name}  PCSX-Redux full reference SHA-256 {digest}", flush=True)
                 actual = cv.run_native(name, native, disc, folder)
-                cv.compare(name, folder, cv.selection(name)[0], cv.CASES[name][2], actual)
+                start, last = cv.selection(name)[0], cv.CASES[name][2]
+                cv.compare(name, folder, start, last, actual)
+                cv.check_shots(name, folder, start, last, live=True)
 
 
 if __name__ == "__main__":

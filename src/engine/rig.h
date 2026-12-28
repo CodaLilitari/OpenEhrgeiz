@@ -47,10 +47,14 @@ typedef struct ehr_skeleton {
 
 typedef struct ehr_grip {
     ehr_vec start, contact;
+    ehr_axes shoulder, elbow;
 } ehr_grip;
 
 /* Keep the solved wrist position while orienting the held weapon. */
 void ehr_rig_staff(ehr_skeleton *pose, int yaw, const int16_t rotation[3]);
+
+void ehr_rig_floor_grip(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *actor,
+                        const ehr_skeleton *opponent, int entering, ehr_grip *grip, ehr_skeleton *pose);
 
 /* Resolve a two-person clinch after solving the authored positions. */
 void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,

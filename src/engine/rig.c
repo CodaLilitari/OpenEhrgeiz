@@ -610,7 +610,7 @@ static int quarter_step(int from, int to, int time) {
  * Include the palm for the reach calculation, then place the wrist at
  * the end of the forearm. US EZ00 0x8004590c and 0x800488b0. */
 static void grasp(const ehr_rig *rig, const ehr_targets *q, ehr_skeleton *pose, unsigned side,
-                  vec target, int lead, int entering, int leaving) {
+                  vec target, int lead, int entering, int leaving, const ehr_grip *floor) {
     const vec *b = rig->bind;
     const int16_t *arm = q->rotation + 3*(8+3*side);
     unsigned j = 12 + 4*side, id = 34 + 6*side;
@@ -627,24 +627,51 @@ static void grasp(const ehr_rig *rig, const ehr_targets *q, ehr_skeleton *pose, 
                       quarter_step(shoulder.z,common.z,leaving)};
     }
     vec v = sub(target,pivot);
-    if (square(v.x)+square(v.y)+square(v.z) <= 30000) return;
     int upper = b[j+2].x, lower = b[j+3].x + b[34].x;
     int16_t angles[3];
     for (unsigned i = 0; i < 3; ++i)
-        angles[i] = lead ? arm[3+i] : entering == 4 ? 0 : ehr_s16(quarter_step(arm[3+i],0,entering));
+        angles[i] = lead || floor ? arm[3+i] : entering == 4 ? 0 : ehr_s16(quarter_step(arm[3+i],0,entering));
     if (!lead) {
         int u = rig->standard[j+2].x, l = rig->standard[j+3].x;
         upper = leaving ? quarter_step(upper,u,leaving) : entering < 4 ? quarter_step(u,upper,entering) : upper;
         lower = leaving ? quarter_step(lower,l,leaving) : entering < 4 ? quarter_step(l,lower,entering) : lower;
     }
     axes a, f;
-    limb(euler(collar,angles),v,upper,lower,1,&a,&f);
+    axes basis = euler(collar,angles);
+    /* 0x80045d4c checks the quantized local vector. Near the
+     * shoulder, keep the previous bend and move only the anchor. */
+    vec local = rotate(transpose(basis),v);
+    if (square(local.x)+square(local.y)+square(local.z) <= 30000) {
+        if (!floor) return;
+        a = floor->shoulder;
+        f = floor->elbow;
+    } else limb(basis,v,upper,lower,1,&a,&f);
     vec elbow = add(shoulder,rotate(a,b[j+2]));
     bone[id] = (joint){a,shoulder};
     bone[id+2] = (joint){f,elbow};
     bone[id+4] = (joint){euler(f,arm+6),add(elbow,rotate(f,b[j+3]))};
     bone[id+1] = seam(bone[id],bone[id+2],4000,16);
     if (rig->used[id-1]) bone[id-1] = seam((joint){0},bone[id],0,0);
+}
+
+/* US EZ00 0x80047094, 0x800473bc and 0x80047488. On the first
+ * frame the low grip tracks the attacker's leg at hip height. While
+ * the opponent has no matching grip it eases toward the authored hand
+ * by one quarter of the remaining distance on each update. */
+void ehr_rig_floor_grip(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *actor,
+                        const ehr_skeleton *opponent, int entering, ehr_grip *grip, ehr_skeleton *pose) {
+    vec s = entering ? grip->start : grip->contact;
+    vec t = q->point[4];
+    if (entering) {
+        t = opponent->bone[6].origin;
+        t.y = opponent->bone[2].origin.y;
+        t.x += (int)ehr_down(51*ehr_sine(actor->yaw),10);
+        t.z += (int)ehr_down(51*ehr_sine(actor->yaw+1024),10);
+    }
+    grip->contact = (vec){quarter_step(s.x,t.x,1),quarter_step(s.y,t.y,1),quarter_step(s.z,t.z,1)};
+    grasp(rig,q,pose,0,grip->contact,0,entering ? 1 : 4,!entering,grip);
+    grip->shoulder = pose->bone[34].axes;
+    grip->elbow = pose->bone[36].axes;
 }
 
 void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *actor,
@@ -663,8 +690,8 @@ void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *a
         for (unsigned i = 0; i < EHR_BONES; ++i)
             pose->bone[i].origin = add(pose->bone[i].origin,delta);
         pose->torso.origin = add(pose->torso.origin,delta);
-        grasp(rig,q,pose,0,left,1,0,0);
-        grasp(rig,q,pose,1,right,1,0,0);
+        grasp(rig,q,pose,0,left,1,0,0,NULL);
+        grasp(rig,q,pose,1,right,1,0,0,NULL);
         return;
     }
     int time = tick < 3 ? (int)tick+1 : 4;
@@ -685,7 +712,7 @@ void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *a
         vec s = releasing ? grip->contact : grip->start;
         t = (vec){quarter_step(s.x,t.x,time),quarter_step(s.y,t.y,time),quarter_step(s.z,t.z,time)};
     }
-    grasp(rig,q,pose,1,t,0,releasing ? 4 : time,releasing ? time : 0);
+    grasp(rig,q,pose,1,t,0,releasing ? 4 : time,releasing ? time : 0,NULL);
     /* The opponent then places both hands on the turned chest.
      * A low clinch can retain visible torso twist past tick three. */
     pose->torso.axes = swivel(pose->torso.axes,tracking(actor->twist));

@@ -5,6 +5,7 @@ local bit = require('bit')
 local r = ffi.cast('uint8_t*', PCSX.getMemPtr())
 local wanted = assert(dofile('trial.lua'))
 local result = assert(io.open('reference.bin', 'wb'))
+local shots = wanted.shots and assert(io.open('reference-shots.bin', 'wb'))
 local t, live = 0, nil
 local pads = {}
 for side = 1, 2 do
@@ -78,6 +79,23 @@ local function record(player)
     return ffi.string(v, 2608)
 end
 
+-- The only single-caster launch on these routes is Yoko's cord.
+-- Record the visible tip, including the empty frames either side of
+-- flight. A slot may keep its last coordinates after the cord returns.
+local function tips()
+    local v = ffi.new('int32_t[25]')
+    for i = 0, 5 do
+        local a = 0x163fa8 + i*0xd74
+        local flags = word(a)
+        if (flags == 0x860212 or flags == 0x840212) and
+           bit.band(word(a+8), 12) ~= 0 and word(a+12) == 0 then
+            for k = 0, 2 do v[1+v[0]*3+k] = word(a+0xad8+4*k) end
+            v[0] = v[0]+1
+        end
+    end
+    return ffi.string(v, ffi.sizeof(v))
+end
+
 local function frame()
     t = t + 1
     if t <= 2700 then menus() end
@@ -94,10 +112,12 @@ local function frame()
     if tick < 0 then return end
     if tick > 0 then
         assert(result:write(record(0), record(1)))
+        if shots then assert(shots:write(tips())) end
     end
     for _, edge in ipairs(wanted.edges[tick] or {}) do set(unpack(edge)) end
     if tick == wanted.ticks then
         assert(result:close())
+        if shots then assert(shots:close()) end
         PCSX.quit(0)
     end
 end

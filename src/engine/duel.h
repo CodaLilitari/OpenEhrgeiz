@@ -76,7 +76,8 @@ typedef struct ehr_grapple {
     ehr_pairing attack, victim;
     ehr_grip hands;
     unsigned lead, next;
-    int yaw, lift, release_grip, special, carry_hit;
+    int yaw, lift, release_grip, special, carry_hit, floor_catch;
+    unsigned rewind;
 } ehr_grapple;
 
 typedef enum ehr_shot_mode {

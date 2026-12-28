@@ -658,6 +658,51 @@ def turn_trials() -> dict:
     return cases
 
 
+def ground_trials() -> dict:
+    """Strike or use Power again while the other fighter is on the floor."""
+    # The opening knockdown and the first free tick differ across the
+    # roster. Keep each setup identical to its earlier, separate trial.
+    openings = {
+        14: ("grab", 1969), 4: ("drivehigh", 1746), 11: ("runninglow", 1602),
+        1: ("runninglow", 1603), 7: ("runninglow", 1602), 2: ("grab", 1731),
+        10: ("runninglow", 1602), 13: ("runninglow", 1602), 3: ("drivehigh", 1677),
+        8: ("grab", 1738), 15: ("runninglow", 1603), 9: ("runninglow", 1602),
+        16: ("grab", 1778), 6: ("grab", 1778), 17: ("grab", 1731),
+        19: ("runninglow", 1602), 12: ("power", 1663),
+    }
+    cases = {}
+    for one, two, side, who in ROSTER:
+        setup, at = openings[who]
+        for move, button in (("pursue", "triangle"), ("stomp", "cross"), ("lowcast", "circle"),
+                             ("sweep", "r2 cross"), ("spring", "l2 cross")):
+            pads = list(CASES[f"{setup}-{who}"][3:])
+            pads[side] += "\n" + chord(button, at, 6)
+            # Follow Koji's floor hold through both loops and separation.
+            end = 2740 if who == 14 and move == "lowcast" else at + (160 if who == 14 else 238)
+            cases[f"{move}-{who}"] = (one, two, end, *pads)
+    return cases
+
+
+def hold_trials() -> dict:
+    """Vary High and Guard during the same prone catch."""
+    one, two, end, left, right = CASES["lowcast-14"]
+    cases = {}
+    for name, taps in (("double", ((2027, 5),)), ("triple", ((2027, 5), (2110, 2))),
+                       ("last", ((2081, 5),)), ("late", ((2082, 5),))):
+        extra = "\n".join(chord("triangle", tick, length) for tick, length in taps)
+        cases[f"koji-{name}"] = (one, two, end, left + "\n" + extra, right)
+    for tick in (2078, 2079, 2080, 2083, 2084, 2085):
+        cases[f"koji-{tick}"] = (one, two, 2149, left + "\n" + chord("triangle", tick, 1), right)
+    # A tap of Guard can also select a throw before or during the
+    # two-hit follow-up. Check the last accepted and first ignored tap.
+    for name, tick in (("guard", 2000), ("limit", 2022), ("expired", 2023), ("throw", 2110)):
+        chain = name == "throw"
+        source = cases["koji-double"][3] if chain else left
+        cases[f"koji-{name}"] = (one, two, 2418 if chain else 2292,
+                                  source + "\n" + chord("r2", tick, 1), right)
+    return cases
+
+
 def takeoff_trials() -> dict:
     """Separate initial Leap chords from strikes before the launch frame."""
     cases = {}
@@ -755,16 +800,21 @@ add_suite("taps", tap_trials())
 add_suite("turns", turn_trials())
 add_suite("takeoff", takeoff_trials())
 add_suite("combos", combo_trials())
+add_suite("ground", ground_trials())
+add_suite("holds", hold_trials())
 
 # Fixed digital inputs from a native demo. Freeze both pads so a later
 # change in the demo AI cannot silently invalidate the reference fight.
 ARENAS["elevator-vincent"] = (9, 15, 15, 1356)
+ARENAS["swords-elevator"] = (9, 15, 15, 1359)
 add_suite("matches", {
     # The next strike catches Sasuke in his first fall. The entry turn
     # of his second flight follows option 0b.
     "yuffie-juggle": (16, 6, 2010,
                       "1553 right 9\n1560 r2 4\n1560 cross 4\n1607 triangle 10\n1640 triangle 20",
                       "1635 left 9"),
+    # Same turns and simultaneous draw as the SDL software frame test.
+    "swords-elevator": (19, 10, 1519, "1389 left 11\n1437 circle 5", "1389 right 11\n1437 circle 5"),
     "elevator-vincent": (17, 17, 2340, *(
         (trial.ROOT / "tests" / f"elevator-vincent-p{pad}.txt").read_text(encoding="ascii").strip()
         for pad in (1, 2)
@@ -822,7 +872,7 @@ def selection(name: str):
     start = OPENING.get((one, two), START)
     if name in ARENAS:
         start = ARENAS[name][3]
-    outfits = (0, int(one == two or name == "django-guard"))
+    outfits = (0, int(one == two or name in ("django-guard", "swords-elevator")))
     if name == "elevator-vincent":
         outfits = (1, 0)
     if name in ALTERNATES:
@@ -876,7 +926,7 @@ FLIGHTS = {
     f"{move}-2" for move in ("forwardpower", "backpower", "sidepower", "runningpower", "chargedrush",
                              "moveguard", "moveagain", "stackguard", "stackpower")
 } | {
-    f"{move}-8" for move in ("ptap", "doublepower", "max", "ultimate", "drivehigh", "drivelow",
+    f"{move}-8" for move in ("ptap", "doublepower", "max", "ultimate", "lowcast", "drivehigh", "drivelow",
                             "driveheavy", "drivestep", "hold", "sidepower", "forwardpower", "backpower",
                             "bladehigh", "powerlow", "stepblade", "guardcast", "powerguard", "slipp1",
                             "runningpower", "chargedrush")

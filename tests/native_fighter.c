@@ -383,6 +383,40 @@ static void options(void) {
     toss[10]=21;
     assert(!ehr_action_pair(&victim,0,&pair));
 
+    /* A floor pair can have a state header, a command with an
+     * eight-byte payload and a timed rewind. A header on its own,
+     * truncated loop or reversed interval is not playable. */
+    uint8_t lead[] = {
+        0x61,0,0,0,0,0,0,0, 1,0,0,0,5,1,1,0,
+        5,3,9,1,0,0,0,0, 4,0,0,0,3,0,1,0,
+        9,0x1a,10,1,20,21,0,0, 0x1a,3,19,0,25,0,0,0
+    };
+    ehr_action hold = {.clip={.ticks=24},.commands={lead,sizeof lead}};
+    assert(ehr_action_pair(&hold,1,&pair));
+    assert(pair.partner==265 && pair.damage==3 && pair.turn==0);
+    assert(pair.branch==266 && pair.branch_tick==20);
+    assert(pair.loop_from==3 && pair.loop_to==19 && pair.timer==25 && pair.loops==1);
+    for (size_t n=0; n<24; ++n) {
+        hold.commands.length=n;
+        assert(!ehr_action_pair(&hold,1,&pair));
+    }
+    for (size_t n=41; n<sizeof lead; ++n) {
+        hold.commands.length=n;
+        assert(!ehr_action_pair(&hold,1,&pair));
+    }
+    hold.commands.length=sizeof lead;
+    lead[42]=25;
+    assert(!ehr_action_pair(&hold,1,&pair));
+    lead[42]=3;
+    assert(!ehr_action_pair(&hold,1,&pair));
+    lead[42]=19;
+    lead[43]=2;
+    lead[44]=0;
+    assert(ehr_action_pair(&hold,1,&pair) && pair.timer==0 && pair.loops==2);
+    uint8_t follow[] = {0x61,0x40,0,0x80,0,0,0,0, 0x27,7,0,0, 6,0,5,0};
+    victim.commands=(ehr_bytes){follow,sizeof follow};
+    assert(ehr_action_pair(&victim,0,&pair) && pair.hit==5 && pair.floor==EHR_FLOOR+1);
+
     assert(!ehr_action_ignore(&a,1) && ehr_action_ignore(&a,6) == 0x10100);
     assert(!ehr_action_ignore(&a,7));
     assert(!ehr_action_follow(&a,3,2) && !ehr_action_follow(&a,7,1));

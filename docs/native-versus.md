@@ -288,8 +288,10 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `reply-2` | Shift that tap to 1576. Doza starts his punch at 1588. Godhand catches him on the first tick and leaves him at 172 HP. | 640 | 33,280 |
 | `turnguard-7` | Doza taps Up twice and presses Guard during the turn. At 1514 he is still turning at yaw 4032, with torso twist −512. | 460 | 23,920 |
 | `guardroll-8` | P2 Yoko holds Guard before tapping Up twice. She begins the roll at 1507 with yaw 1086. | 456 | 23,256 |
+| `lowcast-8` | After a throw, Yoko uses Power on the grounded Lee. All 16 visible yo-yo positions match, including the floor contact at 1773. | 562 | 28,662 |
+| `spring-7` | Doza knocks Godhand down with a running Low and follows with Leap + Low. The second attack takes Godhand from 165 to 135 HP at 1643. | 430 | 22,360 |
 
-All eight runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 4,088 paired ticks and 211,088 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All ten runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 5,080 paired ticks and 262,110 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -308,7 +310,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,540 recordings. The two players match across 2,102,297 paired ticks and 108,252,624 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,640 recordings. The two players match across 2,159,237 paired ticks and 111,177,626 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -333,14 +335,18 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `turns` | 136 | Reverse after seven or eight ticks, reverse after three or four neutral ticks, tap Up for seven or eight ticks in guard, or repeat Up with early or late guard |
 | `takeoff` | 68 | Press Leap with High or Low, High four ticks later or Low eight ticks later, for all 17 fighters |
 | `combos` | 85 | Three to six timed presses per fighter against a neutral opponent, low guard, a fixed reply and two replies a tick apart |
+| `ground` | 85 | Try High, Low, Power, Guard + Low or Leap + Low after knocking down the opponent, for all 17 fighters |
+| `holds` | 14 | Change the timing of High and Guard during Koji’s hold on Inoba, including the last accepted tick and the first missed tick |
 | `rounds` | 16 | Koji and Inoba through the end of a round, including the last scoring kick, a late throw, a landing catch and the same buttons a tick apart |
-| `matches` | 2 | Play both sides of a 984-tick Vincent mirror match on Elevator and Yuffie's 584-tick juggle trial against Sasuke in the Dome |
+| `matches` | 3 | Vincent's mirror match and Zack and Cloud drawing their swords on Elevator, plus Yuffie's juggle against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
 | `interrupt` | 119 | Opposing grab at five offsets, or a simultaneous High or Low against Power |
 | `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
 | `rolls` | 51 | Hold Back, Forward or Up through a knockdown, repeated rolls, a run and a stop |
+
+In `swords-elevator`, Zack and Cloud run apart and tap Power at 1437. Both turn before drawing at 1453. The draw tracks by up to 32 angle units per tick. The software frame test uses the same inputs and checks the camera and final image at 1519.
 
 In `elevator-vincent`, [P1](../tests/elevator-vincent-p1.txt) and [P2](../tests/elevator-vincent-p2.txt) replay fixed digital inputs from a native demo. Use `--case elevator-vincent --mcp-at 2340` and send the four calls in order. Both `step` calls are necessary because the replay has 149 input intervals including the initial neutral hold. The first step ends at native frame 839. The second reaches frame 984 with P1 at 103 HP and P2 at 184 HP. The [MCP test](../tests/test_native_fighter.py) checks all 48 visible joints at this point.
 
@@ -406,11 +412,23 @@ Use `python3 -B tools/check_versus.py --case hhh-4 --mcp-at 1617` to print repla
 
 The [92 values per fighter](../tools/versus_trial.h) include motion, facing, positions, health, separation, head angles, torso twist, power remaining, weapon visibility and transformation state. Humans use six target points and 51 rotation components. Django uses the spare target entries for additional rotations. On each tick the test compares nine matrix components and three position coordinates for every joint bound to the active mesh, including any weapon or alternate body. This checks specific combat sequences. The separate CPU round test checks playability, and the screenshots show the renderer.
 
+### Attacks on the floor
+
+To try Koji's hold, select Koji against Inoba in the Dome. Run toward each other, use Grab with Koji and tap Power as Koji recovers. For exact timing, use `--case lowcast-14 --mcp-at 2252`. Both players start moving at US tick 1500. P1 holds Right for ten ticks and P2 holds Left for eight. P1 presses Guard + High + Low for five ticks at 1560 and Power for six at 1969.
+
+Koji catches Inoba at 1994. The grip tracks the leg while the arms ease into place. At 2252 Koji's move rewinds to tick 89 while Inoba still displays tick 168. Both show 90 on the next pose. The second rewind comes at 2331. With no extra buttons Inoba has 84 HP on separation at 2525. US `EZ00.EXE` selects the prone pair at `0x80033c34` and `0x80052504`. See `0x8002a3b4` and `0x8002f738` for the repeat timer.
+
+Try a single tap of Guard at 2022 (`koji-limit`) or 2023 (`koji-expired`). Only the first changes the throw. A tap of High at 2083 (`koji-2083`) still starts the follow-up. At 2084 (`koji-2084`) the repeating hold has taken over. For the extra hits in `koji-triple`, press High for five ticks at 2027 and two ticks at 2110. Inoba finishes the recording with 69 HP. In `koji-throw`, change the second press to a tap of Guard.
+
+Some attacks pass over a grounded opponent. The action data at US `0x8004e68c` distinguishes them. Compare Koji's guarded Low at 1988 in `sweep-14` with Tifa's jumping Low at 1641 in `spring-11`. Inoba stays down with 111 HP while Han goes into a new reaction at 142 HP.
+
 ### Projectile paths
 
-The test also compares every active projectile position in [128 single-caster recordings](../data/versus-shots-us.json) across 12 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). Thrown explosives use `0xad8` while airborne. Yoko's charges keep moving there after arming, with contact one tick behind. Yoko’s cord uses its moving tip at `0xad8` through extension, catch and return. The renderer, match report and MCP read the same point. Planted mines have a separate list at `0x801ea240`. Each live entry indexes a world object at `0x801e631c` with a stride of 100 bytes. The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
+The test also compares every active projectile position in [129 single-caster recordings](../data/versus-shots-us.json) across 12 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). Thrown explosives use `0xad8` while airborne. Yoko's charges keep moving there after arming, with contact one tick behind. Yoko’s cord uses its moving tip at `0xad8` through extension, catch and return. The renderer, match report and MCP read the same point. Planted mines have a separate list at `0x801ea240`. Each live entry indexes a world object at `0x801e631c` with a stride of 100 bytes. The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
 
-These 83,628 ticks contain 14,716 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters and impact art. The fighter and joint checks still run on all of these attacks.
+In `lowcast-8`, Yoko catches Lee on the floor. At tick 1773 his simulation hip follows the cord to (−2641, 193, 989). The visible tip stops at (−2641, 204, 989). Compare the first player's `position` from `step` with the second player's `projectiles[0].position` from `combat`.
+
+These 84,190 ticks contain 14,732 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters and impact art. The fighter and joint checks still run on all of these attacks.
 
 | Replay | What to check |
 | --- | --- |

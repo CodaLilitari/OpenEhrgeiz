@@ -213,6 +213,18 @@ unsigned ehr_action_ignore(const ehr_action *action, unsigned time) {
     return ignore;
 }
 
+/* A state header can introduce an input window (01) for the lead
+ * or a stance option (27) for the victim before the pair command. */
+static size_t pair_offset(ehr_bytes data) {
+    size_t pos = (data.data[0]&0x60) == 0x60 ? 8 : 0;
+    while (pos+4 <= data.length) {
+        if (data.data[pos] == 1) pos += 8;
+        else if (data.data[pos] == 0x27) pos += 4;
+        else break;
+    }
+    return pos;
+}
+
 /* US EZ00. The command at the start of a coupled motion can be
  * preceded by a state header or by a link to the next phase. */
 int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
@@ -222,12 +234,11 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
     size_t size = a->commands.length;
     if (a->kind == 14 || a->kind == 15) out->floor = EHR_FLOOR;
     if (!lead) out->turn = 2048;
-    if ((c[0]&0x60) == 0x60) {
-        if (size < 12) return 0;
-        if (c[1]&0x40) out->floor = EHR_FLOOR + (c[3]>>7);
-        c += 8;
-        size -= 8;
-    }
+    size_t pos = pair_offset(a->commands);
+    if (pos+4 > size) return 0;
+    if ((c[0]&0x60) == 0x60 && (c[1]&0x40)) out->floor = EHR_FLOOR + (c[3]>>7);
+    c += pos;
+    size -= pos;
     /* A directional shove orients the victim before the paired command. */
     while (!lead && size >= 8 && (c[0] == 3 || c[0] == 0x0a)) {
         if (c[0] == 3) out->turn += ehr_s16(ehr_u16(c+2));
@@ -254,11 +265,16 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
         c += 4;
         size -= 4;
     }
-    while (size >= 4) {
+    while (size) {
+        if (size < 4) return 0;
         size_t len = 4;
         if (c[0] == 2) out->next = ehr_u16(c+2);
         else if (c[0] == 3) out->turn += ehr_s16(ehr_u16(c+2));
-        else if (c[0] == 0x0a) out->turn = ehr_s16(ehr_u16(c+2));
+        else if (c[0] == 0x0a) {
+            /* Even a zero entry turn keeps authored ankle axes on exit. */
+            out->entry = 1;
+            out->turn = ehr_s16(ehr_u16(c+2));
+        }
         else if (c[0] == (lead ? 0x11 : 0x12)) out->lift = c[2];
         else if (!lead && c[0] == 0x1b) {
             if (size < 20 || !c[2] || ehr_u16(c+4) < c[2] ||
@@ -267,13 +283,31 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
             out->toss = c;
             len = 20;
         }
-        else if (c[0] == 9 && size >= 8) {
+        else if (c[0] == 9) {
+            if (size < 8) return 0;
+            if (lead && c[4] && c[5] >= c[4] && !c[6] && !c[7] && ehr_u16(c+2)) {
+                if (c[1] == 0) out->high = c;
+                if (c[1] == 2) out->low = c;
+                if (c[1] == 0x37) out->guard = c;
+            }
             if (c[1] == 0x1a && c[4] && c[5] >= c[4]) {
                 out->branch = ehr_u16(c+2);
                 out->branch_tick = c[4];
             }
             len = 8;
-        } else if (c[0] == 0x0d && size >= 8) len = 8;
+        } else if (lead && c[0] == 0x1a) {
+            /* US EZ00 0x8002f738. A timer keeps a paired loop live
+             * until its last rewind. Positions in the clip start at one. */
+            if (size < 8 || !c[1] || c[1] >= c[2] || c[2] > a->clip.ticks) return 0;
+            out->loop_from = c[1];
+            out->loop_to = c[2];
+            out->timer = ehr_u16(c+4);
+            out->loops = out->timer ? 1 : c[3];
+            len = 8;
+        } else if (c[0] == 0x0d || (lead && c[0] == 4)) {
+            if (size < 8) return 0;
+            len = 8;
+        }
         else if (c[0] != 0x0e && c[0] != 0x14 && c[0] != 0x27 && c[0] != 0x28) break;
         c += len;
         size -= len;
@@ -299,7 +333,7 @@ unsigned ehr_action_damage(const ehr_action *action, unsigned tick) {
     if (!action || !action->commands.data || action->commands.length < 4) return 0;
     unsigned damage = 0;
     ehr_bytes s = action->commands;
-    size_t pos = (s.data[0]&0x60) == 0x60 ? 8 : 0;
+    size_t pos = pair_offset(s);
     if (s.length < pos+4 || s.data[pos] != 6) return 0;
     pos += 4;
     const uint8_t *c;
@@ -361,7 +395,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->protect = out->expose = out->stun_tick = out->stun_time = 0;
     out->entry_turn = out->exit_turn = 0;
     out->hit_window = out->counter_window = 0;
-    out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
+    out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = out->skip_prone = 0;
     const uint8_t *c = out->commands.data;
     out->impulse = out->profile = 0;
     size_t hit = contact_offset(out);
@@ -383,6 +417,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     }
     size_t pos = options(out);
     while ((c = next_option(out,&pos))) {
+        if (c[0] == 0x28 && c[1] == 15) out->skip_prone = 1;
         if (c[0] == 0x33) out->roll_start = c[2];
         if (c[0] == 0x27 && c[1] == 19) out->turn_after = ~0u;
         /* Both a single-bit clear and a full mask can release the

@@ -63,8 +63,17 @@ class Replay(unittest.TestCase):
                     self.assertEqual(check_versus.selection(name), (1421, (0, 0), [204, 144]))
                     self.assertGreater(check_versus.CASES[name][2], 5523 if name.startswith("bell-") else 3508)
                 continue
+            if suite == "holds":
+                self.assertEqual(len(names), 14)
+                _, _, _, p1, p2 = check_versus.CASES["lowcast-14"]
+                for name in names:
+                    self.assertEqual(check_versus.selection(name), (1421, (0, 0), [204, 144]))
+                    self.assertTrue(check_versus.CASES[name][3].startswith(p1 + "\n"))
+                    self.assertEqual(check_versus.CASES[name][4], p2)
+                continue
             if suite == "matches":
-                self.assertEqual(set(names), {"elevator-vincent", "yuffie-juggle"})
+                self.assertEqual(set(names), {"elevator-vincent", "yuffie-juggle", "swords-elevator"})
+                self.assertEqual(check_versus.selection("swords-elevator"), (1359, (0, 1), [234, 183]))
                 self.assertEqual(check_versus.selection("elevator-vincent"), (1356, (1, 0), [225, 222]))
                 self.assertEqual(check_versus.selection("yuffie-juggle"), (1426, (0, 0), [216, 156]))
                 continue
@@ -127,6 +136,10 @@ class Replay(unittest.TestCase):
         self.assertIn('[86] = {{2, "UP", true}}', roll)
         self.assertIn('[90] = {{2, "UP", false}}', roll)
         self.assertIn('[92] = {{2, "UP", true}}', roll)
+        ground = check_redux.schedule("lowcast-8")
+        self.assertIn("steps = {1, 5}, ticks = 562, shots = true", ground)
+        self.assertIn('[324] = {{2, "CIRCLE", true}}', ground)
+        self.assertIn('[192] = {{1, "CROSS", true}, {1, "L2", true}}', check_redux.schedule("spring-7"))
 
     def test_projectile_positions_keep_count_and_order_in_time(self):
         saved = json.loads((ROOT / "data/versus-shots-us.json").read_text(encoding="ascii"))
@@ -630,8 +643,10 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(koji["record"], 204)
                 self.assertEqual((koji["look_z"], koji["look_y"], koji["twist"]), angles)
 
-        def sample(case, tick):
+        def sample(case, tick, bones=None):
             replay = check_versus.mcp_replay(case, tick)
+            if bones is not None:
+                replay[-1]["arguments"]["bones"] = bones
             calls = [(r["name"], r["arguments"]) for r in replay]
             result = client(root, cli, image, calls + [("combat", {}), ("stop", {})])
             self.assertFalse(any(r["isError"] for r in result))
@@ -691,6 +706,38 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(player[1-side]["hp"], hp)
                 if case == "earlyreply-19":
                     self.assertEqual(pose[0]["bones"][0]["origin"], [-2206, 902, -2])
+
+        # A grounded catch targets Inoba's leg. Koji rewinds first
+        # on both loops. The receiver displays one last pose at 168.
+        pose, _ = sample("lowcast-14", 2032, [36, 38])
+        arms = {bone["id"]: bone["origin"] for bone in pose[1]["bones"]}
+        self.assertEqual((arms[36], arms[38]), ([141, 507, 90], [19, 272, 136]))
+        for case, tick, attacker, victim, hp in (
+                ("lowcast-14", 2252, (0x6bc6, 89), (0x6bc7, 168), 107),
+                ("lowcast-14", 2253, (0x6bc6, 90), (0x6bc7, 90), 106),
+                ("lowcast-14", 2331, (0x6bc6, 89), (0x6bc7, 168), 103),
+                ("lowcast-14", 2525, (0x6b81, 0), (0x4f01, 0), 84),
+                ("koji-limit", 2023, (0x6c56, 0), (0x6c55, 0), 111),
+                ("koji-expired", 2023, (0x6bbe, 29), (0x6bbf, 29), 111),
+                ("koji-2083", 2084, (0x6c46, 0), (0x6c47, 0), 111),
+                ("koji-2084", 2084, (0x6bc6, 0), (0x6bc7, 0), 111),
+                ("koji-throw", 2129, (0x6c5a, 0), (0x6c5b, 0), 101),
+                ("koji-triple", 2740, (0x6b81, 0), (0x4f01, 0), 69),
+                ("spring-11", 1641, (0x5140, 38), (0x4f06, 0), 142),
+                ("sweep-14", 1988, (0x6c18, 18), (0x4f01, 45), 111)):
+            with self.subTest(case=case, tick=tick):
+                _, (p1, p2) = sample(case, tick)
+                self.assertEqual((p1["action"], p1["tick"]), attacker)
+                self.assertEqual((p2["action"], p2["tick"]), victim)
+                self.assertEqual(p2["hp"], hp)
+
+        # The cord pulls Lee below the minimum height of the visible tip.
+        replay = check_versus.mcp_replay("lowcast-8", 1773)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in replay[:-1]] +
+                         [("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual(data(1)["players"][0]["position"], [-2641, 193, 989])
+        self.assertEqual(data(2)["players"][1]["projectiles"][0]["position"], [-2641, 204, 989])
 
         # Yoko catches Lee mid-cast. US tick 1592 changes the root by
         # (-468,-14), but the hip stays in place until the next pose.

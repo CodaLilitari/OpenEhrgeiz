@@ -60,15 +60,16 @@ typedef struct ehr_action {
     unsigned protect, expose, stun_tick, stun_time;
     unsigned reaction[4];
     int guard_delay, hit_delay, counter_delay, hit_window, counter_window;
-    int immediate, slow, rebound, air_mode;
+    int immediate, slow, rebound, air_mode, skip_prone;
     unsigned jump_start;  /* One-based startup pose from option 0c, or zero when absent. */
 } ehr_action;
 
 /* A coupled action names the other actor's clip in the same bank. */
 typedef struct ehr_pairing {
     unsigned partner, next, damage, hit, branch, branch_tick, floor, lift;
-    int turn;
-    const uint8_t *toss;
+    unsigned loop_from, loop_to, loops, timer;
+    int turn, entry;
+    const uint8_t *toss, *high, *low, *guard;
 } ehr_pairing;
 int ehr_action_pair(const ehr_action *action, int lead, ehr_pairing *out);
 unsigned ehr_action_breakfall(const ehr_action *action, unsigned time, int *height);
