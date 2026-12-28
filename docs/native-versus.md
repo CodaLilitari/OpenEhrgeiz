@@ -224,7 +224,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `standing` | 238 | Forward, back, side, guarded and held attacks, directional Power and two attack + Power chords |
 | `run` | 102 | High, Low, guarded High, Grab, tapped and held Power after a run-in |
 | `air` | 204 | Short, long, running and ranged jumps, guard + Power together or from a crouch, attacks, landing Low and airborne casts |
-| `throws` | 68 | Forward, back and side grabs and a late duck |
+| `throws` | 85 | Forward, back and side grabs, a late duck and grabbing an already crouched opponent |
 | `links` | 136 | Eight strings of three presses, including High, High, Power |
 | `pressure` | 221 | Heavy attack, early and late low guard, Power against guard, a return punch, takeoff and airborne interceptions, a run into Low, turns, interruptions, simultaneous strikes and a second grab |
 
@@ -242,6 +242,7 @@ The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by t
 
 - Standing throws use action slots 352, 365 and 454. The paired records name a partner clip, damage, impact time and optional follow-up. Lee enters the throw directly. See `0x8002a27c` for placement, `0x80046cf8`, `0x80047174` and `0x80047384` for hand contact, `0x80047d14` for height adjustment and `0x8004ab00` and `0x8004adf0` for landing transitions. The replay cases cover standing grabs from the front, a miss and both sides of Django's matchup. The `throws` and `pressure` groups also exercise directional grabs and responses. This does not establish all escape timings.
 
+- A duck before the grab can switch a standing reach to the low reach and clinch (slots 357 and 373, `0x80037bf8`). The victim has a longer entrance blend. The lead fighter’s hands follow the turned chest during it. Compare `grabguard-14` with `defendgrab-14`.
 - [Action options](../src/engine/actions.c) use separate command width tables at file offsets `0xcee6b` and `0xceeb4` (`0x8002fd40`, `0x80030e70`). See `0x8003095c`, `0x80039b70` and `0x8003dd4c` for timed substitutions and early follow-ups. The charge loop is at `0x8002b1f8`–`0x8002b734`. Meter debits occur at `0x80030d74`.
 - Link priority follows the order in which conditions are registered at `0x80030164` and visited at `0x80038a58`. Compare Yuffie's `hhl-16` with Doza's `hhh-7`. A new press can qualify for both an ordinary and a fresh-press follow-up.
 - The guarded stance uses the previous facing mask (`0x800339fc`, `0x80033be0`). For a runner, the response calculation at `0x80052ce8` includes the rotation of the root joint. The recovery pose keeps the marked foot planted.

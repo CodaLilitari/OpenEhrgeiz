@@ -21,7 +21,8 @@ enum {
     EHR_RUN_PUNCH = 280, EHR_RUN_KICK = 282, EHR_RUN_DUCK_HIGH = 288,
     EHR_MOVE_POWER = 350, EHR_RUN_GRAB = 364,
     EHR_BACK_GRAB = 312, EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
-    EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_CATCH = 415, EHR_MAX_CATCH = 427,
+    EHR_LOW_GRAB = 357, EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_LOW_CLINCH = 373,
+    EHR_CATCH = 415, EHR_MAX_CATCH = 427,
     EHR_THROW = 454, EHR_SLAM = 493
 };
 
@@ -37,7 +38,7 @@ typedef struct ehr_action {
     ehr_bytes commands;
     const uint8_t *option_words;
     const uint8_t *air; /* validated eight-byte flight command */
-    unsigned start, finish, recovery, level, damage, group;
+    unsigned start, finish, recovery, level, damage, group, impulse, profile;
     unsigned recoil, release, response, counter, kind;
     unsigned prepare, loop_end, cycles, fire, emitter, lock;
     unsigned force, force_counter, height[3], distance[3], on_hit, on_contact;

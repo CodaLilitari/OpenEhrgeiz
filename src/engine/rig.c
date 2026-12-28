@@ -669,6 +669,9 @@ void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *a
         t = (vec){quarter_step(s.x,t.x,time),quarter_step(s.y,t.y,time),quarter_step(s.z,t.z,time)};
     }
     grasp(rig,q,pose,1,t,0,releasing ? 4 : time,releasing ? time : 0);
+    /* The opponent then places both hands on the turned chest.
+     * A low clinch can retain visible torso twist past tick three. */
+    pose->torso.axes = swivel(pose->torso.axes,tracking(actor->twist));
 }
 
 /* Put the targets beyond full extension along the principal axes. The

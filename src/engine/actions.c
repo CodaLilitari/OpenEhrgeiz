@@ -35,8 +35,16 @@ static const uint8_t *next_option(const ehr_action *action, size_t *pos) {
     return c;
 }
 
+/* The contact command (04) can follow stance options. A low
+ * grab, for example, has a 27 command before its attack profile. */
+static size_t contact_offset(const ehr_action *a) {
+    size_t pos = 8;
+    while (pos < a->commands.length && a->commands.data[pos] == 0x27) pos += 4;
+    return pos;
+}
+
 static size_t options(const ehr_action *a) {
-    if (a->damage) return 16;
+    if (a->damage) return contact_offset(a)+8;
     unsigned first = a->commands.data[0];
     if (first == 0x0b) return 0;
     return first == 5 || first == 0x21 || (first&0x60) == 0x60 ? 8 : 4;
@@ -123,7 +131,7 @@ unsigned ehr_action_tumble(const ehr_action *action, unsigned time, int landing)
 
 unsigned ehr_action_ignore(const ehr_action *action, unsigned time) {
     if (!action || !action->damage) return 0;
-    size_t pos = 16;
+    size_t pos = options(action);
     unsigned ignore = 0;
     const uint8_t *c;
     while ((c = next_option(action,&pos))) {
@@ -244,17 +252,21 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
     out->exit_turn = out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
     const uint8_t *c = out->commands.data;
-    if (out->commands.length >= 16 && ((ehr_u16(c) & 0x260) == 0x260 ||
+    out->impulse = out->profile = 0;
+    size_t hit = contact_offset(out);
+    if (out->commands.length >= hit+8 && c[hit] == 4 && ((ehr_u16(c) & 0x260) == 0x260 ||
                                        (ehr_u32(c) & 0x40060) == 0x40060)) {
         /* Windows are one-based on disc. Some commands only start another
          * action. Only count an attack with a nonempty window and damage. */
-        if (c[4] && c[4] <= c[5] && c[4] <= out->clip.ticks && c[10]) {
+        if (c[4] && c[4] <= c[5] && c[4] <= out->clip.ticks && c[hit+2]) {
             out->start = c[4];
             out->finish = c[5];
             out->recovery = c[6];
-            out->level = c[9];
-            out->damage = c[10];
-            out->group = c[11];
+            out->level = c[hit+1];
+            out->damage = c[hit+2];
+            out->group = c[hit+3];
+            out->impulse = ehr_u16(c+hit+4);
+            out->profile = ehr_u16(c+hit+6);
             out->counter = out->response = out->level == 2 ? 24 : 1;
         }
     }

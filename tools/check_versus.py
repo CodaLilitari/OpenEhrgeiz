@@ -308,6 +308,9 @@ def combat_suites() -> None:
         pad = list(close_range(GRAB, side, 6))
         pad[1-side] += "\n" + chord("r2", 1566, 10)
         grab[f"defendgrab-{who}"] = (one, two, 1975, *pad)
+        pad = list(close_range(GRAB, side, 6))
+        pad[1-side] += "\n" + chord("r2", 1540, 80)
+        grab[f"grabguard-{who}"] = (one, two, 2230, *pad)
     for name, cases in (("standing", standing), ("run", run), ("air", jump), ("throws", grab)):
         add_suite(name, cases)
 

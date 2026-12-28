@@ -599,6 +599,11 @@ static int in_reach(const ehr_duel *d, unsigned i) {
     return p->in_front && d->stance_distance < (p->state == EHR_BLOCKING ? 0xb99 : 0xc00);
 }
 
+static int reaching(const ehr_combatant *p) {
+    return !p->costume->rig.quadruped && (p->action.id == slot(p,EHR_GRAB) ||
+           p->action.id == slot(p,EHR_LOW_GRAB));
+}
+
 static int start_move(ehr_duel *d, ehr_combatant *p, unsigned id) {
     if (!load(d,p,id,id == slot(p,EHR_CHARGE) ? EHR_CHARGING : EHR_STRIKING)) return 0;
     if ((id == slot(p,EHR_BACK_GRAB) || p->action.kind == 44) && !p->action.damage &&
@@ -989,7 +994,7 @@ static int decide(ehr_duel *d, unsigned i) {
             /* US 0x8002ce48 advances three extra frames while ducking
              * under an imminent high attack or standing grab. */
             const ehr_combatant *q = &d->player[1-i];
-            if (q->state == EHR_STRIKING && !q->action.level &&
+            if (q->state == EHR_STRIKING && !q->action.level && q->action.id != slot(q,EHR_LOW_GRAB) &&
                 q->tick+1 < q->action.finish && q->tick+8 > q->action.start &&
                 d->stance_distance < 2048) {
                 p->tick += 3;
@@ -1131,6 +1136,8 @@ static int decide(ehr_duel *d, unsigned i) {
             if (act == EHR_GRAB) act = EHR_RUN_GRAB;
             if (act == EHR_PUNCH+1 && slot(p,EHR_RUN_DUCK_HIGH)) act = EHR_RUN_DUCK_HIGH;
         }
+        if (!animal && act == EHR_GRAB && d->player[1-i].state == EHR_BLOCKING &&
+            slot(p,EHR_LOW_GRAB)) act = EHR_LOW_GRAB;
         /* The second set of seven normal attacks starts from a low pose. */
         if (p->state == EHR_STRIKING && (p->action.commands.data[0]&8) &&
             act >= EHR_PUNCH && act <= EHR_HEAVY && slot(p,act+7)) act += 7;
@@ -1239,6 +1246,11 @@ static void settle(ehr_combatant *p, const ehr_targets *next) {
         settle_target(p,next,i,shift);
         tr->point_time[i] = (unsigned char)(1u<<shift);
     }
+}
+
+static int low_clinch(const ehr_duel *d) {
+    const ehr_combatant *lead = &d->player[d->grapple.lead];
+    return lead->action.id == slot(lead,EHR_LOW_CLINCH);
 }
 
 static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
@@ -1446,9 +1458,9 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         /* A pending catch (2) can still turn for its confirmation tick. */
         else if (!(p->air_attack && p->actor.absolute_y) && (a->track || (a->lock ? p->tick < a->lock : (p->contact != 1 || (a->cycles && (p->tick >= a->prepare || p->loops))) && p->tick < a->finish)) &&
                  (a->track || abs(wrap(p->heading-p->actor.yaw)) < 1024))
-            steer(p,p->heading,a->id == slot(p,EHR_GRAB) && !rig->quadruped ? 128 :
+            steer(p,p->heading,reaching(p) ? 128 :
                   a->cycles && (p->tick >= a->prepare || p->loops) ? 32 : 64);
-        if (!rig->quadruped && a->id == slot(p,EHR_GRAB)) duration = 16;
+        if (reaching(p)) duration = a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
         if (p->tick < a->recovery) p->actor.aim = EHR_FREE;
         if (a->clip.flags&128) anchor = 2;
         if (!a->change && !(a->commands.data[0]&8) && !p->skip_recovery)
@@ -1456,7 +1468,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         break;
     case EHR_GRAPPLING:
         p->actor.aim = EHR_FREE;
-        duration = a->kind == 7 && !d->grapple.special ? 4 : a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
+        duration = a->kind == 7 && !d->grapple.special && !low_clinch(d) ?
+                   4 : a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
         if (!(a->kind >= 6 && a->kind <= 9) &&
             !(p == &d->player[d->grapple.lead] && d->grapple.attack.branch)) recovery = 16;
         if (p == &d->player[d->grapple.lead]) {
@@ -1715,7 +1728,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         }
     }
     if (p->state == EHR_GRAPPLING) {
-        int clinch = d->player[g->lead].action.id == slot(&d->player[g->lead],EHR_CLINCH);
+        const ehr_combatant *attacker = &d->player[g->lead];
+        int clinch = attacker->action.id == slot(attacker,EHR_CLINCH) || low_clinch(d);
         int hold = !g->special && d->player[g->lead].action.kind == 8;
         if (!lead && g->special && a->kind == 7) clinch = 1;
         int release = g->release_grip || (g->special && a->kind == 9);
@@ -1756,7 +1770,7 @@ static int mass(const ehr_combatant *p, const ehr_combatant *other) {
     int rush = other->state == EHR_RUNNING || other->state == EHR_BRAKING ||
                other->state == EHR_BEAST_MOVE || other->state == EHR_BEAST_STOP;
     int aim = other->state == EHR_STRIKING && !other->contact &&
-              (!slot(other,EHR_CLINCH) || other->action.id != slot(other,EHR_GRAB)) &&
+              (!slot(other,EHR_CLINCH) || !reaching(other)) &&
               other->tick+1 < other->action.finish;
     return (int)p->weight * (rush || aim ? 16 : 1);
 }
@@ -1793,7 +1807,8 @@ static int touch(const ehr_duel *d, const ehr_collision *before, unsigned i) {
         p->contact == 1 || p->state != EHR_STRIKING || !a->damage ||
         p->tick+1 < a->start || p->tick+1 >= a->finish) return 0;
     const ehr_combatant *q = &d->player[1-i];
-    if (q->state == EHR_BLOCKING && a->level == 0 && !(ehr_u16(a->commands.data)&0x400))
+    if (q->state == EHR_BLOCKING && a->level == 0 && a->id != slot(p,EHR_LOW_GRAB) &&
+        !(ehr_u16(a->commands.data)&0x400))
         return 0;
     /* US EZ00 0x800542a0 excludes the weapon on joint 17 for three
      * action banks. It can still push the fighters apart. */
@@ -1831,7 +1846,7 @@ static void impact(ehr_duel *d, unsigned i) {
     }
     int tackle = p->action.group == 20 && slot(p,EHR_TACKLE) &&
                  !p->costume->rig.quadruped;
-    if (tackle || special || (p->action.id == slot(p,EHR_GRAB) && slot(p,EHR_CLINCH))) {
+    if (tackle || special || (reaching(p) && slot(p,EHR_CLINCH))) {
         if (other->costume->rig.quadruped || other->state == EHR_FALLING ||
             other->state == EHR_JUMPING || other->state == EHR_DESCENDING ||
             other->state == EHR_PRONE ||
@@ -1840,6 +1855,8 @@ static void impact(ehr_duel *d, unsigned i) {
         /* Lee skips the shared clinch on a successful standing grab. */
         unsigned grab = p->costume->mesh.character == LEE ? EHR_THROW : EHR_CLINCH;
         /* US EZ00 0x800524ec selects a second block of twelve catches. */
+        if (grab == EHR_CLINCH && p->action.id == slot(p,EHR_LOW_GRAB))
+            grab = EHR_LOW_CLINCH;
         if (special) grab = p->power_ticks >= MAX_POWER_TICKS ? EHR_MAX_CATCH : EHR_CATCH;
         if (tackle) {
             grab = EHR_TACKLE;
@@ -1867,8 +1884,7 @@ static void impact(ehr_duel *d, unsigned i) {
     p->contact = 1;
     p->rebounding = p->air_attack && p->action.rebound;
     other->impact = 1;
-    int angle = ehr_u16(p->action.commands.data+12);
-    other->impulse_yaw = (p->actor.yaw+angle)&4095;
+    other->impulse_yaw = (p->actor.yaw+p->action.impulse)&4095;
     /* US EZ00 0x80052ce8 reads +dac, the rendered facing, including
      * the root turn while the runner is changing direction. */
     int facing = facing_yaw(other);
@@ -1959,7 +1975,7 @@ static void impact(ehr_duel *d, unsigned i) {
             (0xd40d0-EHR_EZ_DATA_OFFSET) + 2*joint) : 0;
         unsigned reaction = region == 1 ? EHR_AIR_LEGS :
                             region == 2 ? EHR_AIR_BODY : EHR_AIR_HIT;
-        unsigned profile = ehr_u16(a->commands.data+14);
+        unsigned profile = a->profile;
         int reverse = abs(wrap(p->heading-p->actor.yaw)) >= 1024;
         if ((profile&255) == 3) {
             reaction = reverse ? EHR_AIR_REVERSE :
