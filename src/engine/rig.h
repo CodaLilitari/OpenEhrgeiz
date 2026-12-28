@@ -34,6 +34,7 @@ typedef struct ehr_actor {
     ehr_aim aim;
     int absolute_y; /* an airborne root already has its world height */
     int transformed; /* alternate head pivot on the biped skeleton */
+    int neck_hold; /* rotate the spine basis before aiming at the neck */
 } ehr_actor;
 
 typedef struct ehr_targets {
@@ -45,6 +46,11 @@ typedef struct ehr_skeleton {
     ehr_joint bone[EHR_BONES]; /* command -3 indices, in world space */
     ehr_joint torso; /* before the costume's upper-body rotations */
 } ehr_skeleton;
+
+/* The three shared off-axis catches use different hand targets. */
+typedef enum ehr_hold {
+    EHR_FRONT_HOLD, EHR_ELBOW_HOLD, EHR_NECK_HOLD, EHR_REAR_HOLD
+} ehr_hold;
 
 typedef struct ehr_grip {
     ehr_vec start, contact;
@@ -59,6 +65,11 @@ void ehr_rig_staff(ehr_skeleton *pose, int yaw, const int16_t rotation[3]);
 
 void ehr_rig_floor_grip(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *actor,
                         const ehr_skeleton *opponent, int entering, ehr_grip *grip, ehr_skeleton *pose);
+
+void ehr_rig_side_grip(const ehr_rig *rig, const ehr_targets *q, const ehr_actor *actor,
+                       const ehr_rig *other, const ehr_skeleton *opponent, int lead,
+                       ehr_hold hold, unsigned tick, int releasing,
+                       ehr_grip hands[2], ehr_skeleton *pose);
 
 /* Resolve a two-person clinch after solving the authored positions. */
 void ehr_rig_clinch(const ehr_rig *rig, const ehr_targets *targets, const ehr_actor *actor,

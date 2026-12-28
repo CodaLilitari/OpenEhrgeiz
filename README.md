@@ -39,9 +39,15 @@ Select **PlayStation** or **Enhanced** and choose **Native Versus**. On **Arena*
 
 **Native Versus** includes basic attacks, standing throws and [fighter powers](docs/native-versus.md#fighter-powers). Try **X** for P1, **M** for P2 or click the **right stick** to draw Cloud’s sword or transform as Jo. For a standing grab, get close and press **F**, **H** or the **east face button**. Django strikes instead.
 
-**In the development build**, tap a direction and hold it on the second press to jump. Try the same double tap with Guard held to roll, then tap High or Low to [attack out of the roll](docs/native-versus.md#attacking-from-a-dodge). Press Leap with High or Low for a jumping attack. With Koji, try High, High, Low, High and have a second player try to interrupt the string. After throwing Inoba, use Power while he’s down to [catch his leg](docs/native-versus.md#attacks-on-the-floor). Run toward the ropes and press Low to try a [wall attack](docs/native-versus.md#running-attacks-at-the-wall).
+### Try these moves in the development build
 
-The development tests now include [a knockout win for each fighter](docs/native-versus.md#a-knockout-for-every-fighter). [See the controls](docs/native-versus.md#play-a-match), [compare native fights with the US game](docs/native-versus.md#development-comparisons) or [replay specific moves from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator), including Yoko's roll and a one-tick difference between blocking a punch and taking damage. The downloads below are still v0.7.0.
+The downloads below are still **v0.7.0**. To try these additions, use a build from `main`.
+
+- **Jump or roll.** Tap a direction, then hold it on the second press to jump. Hold Guard during the double tap to roll, then tap High or Low to [attack out of the roll](docs/native-versus.md#attacking-from-a-dodge). For a jumping attack, press Leap with High or Low.
+- **Fight near the ropes.** Run toward the ropes and press Low for a [wall attack](docs/native-versus.md#running-attacks-at-the-wall). With Tifa, [grab Han from behind](docs/native-versus.md#grabs-from-the-side-and-behind) and tap Low early to drop him sooner.
+- **Try Koji against Inoba.** Press High, High, Low, High and have a second player try to interrupt. After throwing Inoba, press Power while he’s down to [catch his leg](docs/native-versus.md#attacks-on-the-floor).
+
+The [combat tests](docs/native-versus.md#development-comparisons) include [a knockout win for every fighter](docs/native-versus.md#a-knockout-for-every-fighter). You can also [replay specific moves from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator), including Yoko’s roll and the one-tick difference between blocking a punch and taking damage.
 
 ## Play on Windows or Linux
 

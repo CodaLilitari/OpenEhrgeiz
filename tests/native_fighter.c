@@ -159,6 +159,16 @@ static void transitions(void) {
         ehr_transition_apply(&d, tick, &t);
         assert(t.point[0].x == expected[tick]);
     }
+    /* The planted arm outlives the rotation blend in the Low release. */
+    d.point_time[1] = 16;
+    d.step[1].x = 5;
+    d.rotation[3] = 27;
+    ehr_targets t = first;
+    ehr_transition_apply(&d,10,&t);
+    assert(t.point[1].x == 25 && !t.rotation[3] && !t.point[0].x);
+    t = first;
+    ehr_transition_apply(&d,15,&t);
+    assert(!t.point[1].x);
 }
 
 static void skeleton(void) {
@@ -395,6 +405,16 @@ static void options(void) {
     assert(!ehr_action_pair(&victim,0,&pair));
     toss[10]=21;
     assert(!ehr_action_pair(&victim,0,&pair));
+    /* A separate fall has its own timeline. Its last key need not fit
+     * inside the held clip. */
+    toss[18]=0x63; toss[19]=0x4f;
+    assert(ehr_action_pair(&victim,0,&pair) && pair.launch==toss+4 && !pair.toss);
+
+    uint8_t direct[20] = {5,0,9,1,0,0,0,0, 1,0,0,0,0,0,0x10,0, 3,0,0,8};
+    ehr_action grab = {.kind=24,.commands={direct,sizeof direct}};
+    assert(ehr_action_pair(&grab,1,&pair) && pair.snap && pair.turn==2048);
+    grab.commands.length=12;
+    assert(!ehr_action_pair(&grab,1,&pair));
 
     /* A floor pair can have a state header, a command with an
      * eight-byte payload and a timed rewind. A header on its own,

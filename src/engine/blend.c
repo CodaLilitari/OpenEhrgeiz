@@ -17,6 +17,17 @@ static int step(int delta, unsigned duration) {
 
 static int wrap(int a) { return (int)((unsigned)(a + 2048) & 4095) - 2048; }
 
+void ehr_rotation_delta(const int16_t *a, const int16_t *b, int delta[3]) {
+    int direct[3], alternate[3], cost = 0;
+    for (unsigned i = 0; i < 3; ++i) {
+        direct[i] = wrap(a[i] - b[i]);
+        alternate[i] = wrap(2048 + (i == 1 ? -a[i] : a[i]) - b[i]);
+        cost += abs(direct[i]) - abs(alternate[i]);
+    }
+    for (unsigned i = 0; i < 3; ++i)
+        delta[i] = cost > 0 ? alternate[i] : direct[i];
+}
+
 /* Two sets of Euler angles can describe the same orientation. Select the
  * representation that moves least, then divide each shortest arc. */
 static void rotation(const int16_t *a, const int16_t *b, unsigned duration, unsigned joint,
@@ -27,14 +38,10 @@ static void rotation(const int16_t *a, const int16_t *b, unsigned duration, unsi
         out[0] = out[1] = out[2] = 0;
         return;
     }
-    int direct[3], alternate[3], cost = 0;
-    for (unsigned i = 0; i < 3; ++i) {
-        direct[i] = wrap(a[i] - b[i]);
-        alternate[i] = wrap(2048 + (i == 1 ? -a[i] : a[i]) - b[i]);
-        cost += abs(direct[i]) - abs(alternate[i]);
-    }
+    int delta[3];
+    ehr_rotation_delta(a,b,delta);
     for (unsigned i = 0; i < 3; ++i)
-        out[i] = (int16_t)step(cost > 0 ? alternate[i] : direct[i], duration);
+        out[i] = (int16_t)step(delta[i], duration);
 }
 
 void ehr_recover(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
@@ -142,8 +149,9 @@ void ehr_blend_paw(const ehr_targets *from, const ehr_targets *to, ehr_vec delta
 
 void ehr_transition_apply(const ehr_transition *change, unsigned tick, ehr_targets *targets) {
     if (!change || !targets || change->duration > 16 || change->duration <= 1 ||
-        tick >= change->duration - 1) return;
-    int factor = (int)(change->duration - 1 - tick);
+        tick >= 15) return;
+    /* A planted target can keep its own sixteen-tick timer after
+     * the shorter rotation blend ends, as on the side throw 5065. */
     for (unsigned i = 0; i < 6; ++i) {
         if (tick+1 >= change->point_time[i]) continue;
         int left = (int)(change->point_time[i]-1-tick);
@@ -151,6 +159,8 @@ void ehr_transition_apply(const ehr_transition *change, unsigned tick, ehr_targe
         targets->point[i] = tick ? (ehr_vec){p.x + left*d.x, p.y + left*d.y, p.z + left*d.z}
                                  : change->initial[i];
     }
+    if (tick >= change->duration - 1) return;
+    int factor = (int)(change->duration - 1 - tick);
     for (unsigned i = 0; i < EHR_ROTATIONS; ++i)
         targets->rotation[i] = ehr_s16(targets->rotation[i] + factor*change->rotation[i]);
 }

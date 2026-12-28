@@ -75,9 +75,10 @@ typedef struct ehr_combatant {
 
 typedef struct ehr_grapple {
     ehr_pairing attack, victim;
-    ehr_grip hands;
+    ehr_hold hold;
+    ehr_grip hands[2][2]; /* [follower/lead][left/right] */
     unsigned lead, next;
-    int yaw, lift, release_grip, special, carry_hit, floor_catch;
+    int yaw, lift, release_grip, special, carry_hit, floor_catch, side_strike;
     unsigned rewind;
 } ehr_grapple;
 

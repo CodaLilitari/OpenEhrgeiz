@@ -52,6 +52,7 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Start running, then press High, Low, Grab or Power | Running attacks and catches use their own timing. Try changing the direction of a grab. |
 | Tap High three times, or High, Low, High | An early press can reserve a follow-up through block recoil. Whether it links depends on the fighter, the hit and the timing. |
 | After a standing catch, hold forward or tap High | Try a shove or an early strike while you have a grip. Lee goes straight into his throw. Django strikes on the grab input. |
+| Come up beside or behind a fighter and tap Grab | The [angle of the catch](#grabs-from-the-side-and-behind) can change the throw. Press High or Low early to interrupt a shared hold. |
 | Hold Low guard and a direction | Walk facing your opponent. Doza opens with a dash. Django can dodge to the side. |
 | Hold Low guard and tap Up, then tap Up again | Most fighters sidestep and roll. Try a short first tap, two ticks of neutral and a second press. Django has a separate dodge. |
 | Tap High or Low during a sidestep or roll | Queue an [attack out of the dodge](#attacking-from-a-dodge). Try releasing Guard while holding the direction to run instead. |
@@ -306,8 +307,14 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `finish-10` | Cloud takes the wall branch against Sephiroth. The strike at 2040 costs 15 HP and the landing at 2062 takes another 5. | 1,966 | 102,232 |
 | `point-13` | Sephiroth’s rear hits launch Cloud at 2242. The ropes leave Cloud on 1 HP and the next hit knocks him out at 2507. | 2,066 | 107,432 |
 | `point-3` | Lee knocks Yoko out at 2488. At 2518 her fall starts blending toward the floor pose while she is still in the air. | 2,066 | 105,366 |
+| `ropethrow-11` | Tifa catches Han from behind at 1611 and takes him from 184 to 144 HP at 1691. | 700 | 35,700 |
+| `ropethrow-1` | P2 Han catches Tifa by the elbow. He starts his own throw at 1642 and the hit lands at 1692. | 700 | 35,700 |
+| `ropethrow-2` | Godhand catches Doza around the neck. His throw takes 40 HP at 1696. | 690 | 35,880 |
+| `ropethrow-3` | Lee goes straight into his own throw at 1611. Yoko takes 40 damage at 1644. | 686 | 34,986 |
+| `gripsidelow-11` | Tifa taps Low at 1624. Han breaks away from the hold at 1670 with 156 HP. | 700 | 35,700 |
+| `directhigh-3` | Lee holds High after releasing the grab buttons. He switches to `570c` at 1571 and both return to standing with full health. | 746 | 38,046 |
 
-All nineteen runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 17,244 paired ticks and 888,936 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All 25 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 21,466 paired ticks and 1,104,948 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -326,7 +333,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,834 recordings. The two players match across 2,379,026 paired ticks and 122,447,925 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,885 recordings. The two players match across 2,414,243 paired ticks and 124,246,708 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -358,6 +365,8 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `restarts` | 28 | Play into round two after a knockout or a draw on every stage and after a kick at the bell on six stages |
 | `chase` | 18 | Run and press Low with each fighter, then put Django on the receiving end. Seven bouts reach the next round. |
 | `points` | 11 | [Win a point](#a-knockout-for-every-fighter) with the remaining eleven fighters, including a linked Low and two launches into the ropes. |
+| `ropes` | 17 | Approach the ropes together and try a grab with [each fighter](#grabs-from-the-side-and-behind). |
+| `grips` | 34 | Interrupt twelve catches with High and Low, move Koji’s press by a tick and vary the held buttons for Lee and Inoba. |
 | `matches` | 4 | Two mirror matches, Zack and Cloud drawing their swords on Elevator and Yuffie's juggle against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
@@ -377,6 +386,24 @@ P2 starts the jump at US tick 1902 and switches to the jumping kick at 1910. At 
 In `lifthigh-19`, Vincent guards Zack's jumping punch at US tick 1522. The [contact solver](../src/engine/contact.c) projects the sweep from the current sphere back to the previous one. Rounding each projection separately decides whether the punch connects. See US `EZ00.EXE` at `0x80054554` and `0x8005499c` and the adjacent hit and miss in [the contact test](../tests/native_fighter.c).
 
 The [match tests](../tests/test_native_fighter.py) also check scores and control timing. In `knockout`, Inoba reaches zero HP at US tick 3247. The verdict arrives at 3248 and the point at 3249. The next countdown starts at 3379. Koji's first look still uses Inoba's previous hip and neck positions. The first playable pose at 3508 has a full clock. With both pads released throughout the match, the first timeout is at 5263, the second at 9364 and the 2–2 result at 9558. See US `EZ00.EXE` at `0x80019688` and `0x8001b048` for time and health, `0x800199d8` and `0x80019d54` for points and the two countdowns, and `0x800980ac` for the clock display.
+
+### Grabs from the side and behind
+
+Get alongside an opponent near the ropes, tap Grab, then try Low as soon as you catch them. With Tifa behind Han, an early Low changes a 40 HP throw into a quicker 28 HP release. Han starts falling on the tick that he takes damage. Try the same approach from the other side or with Lee. The angle and the buttons still held at contact affect which throw starts.
+
+Use `--suite ropes` to repeat the approach with all 17 fighters. The attacker moves for 41 ticks and the partner for 46, with a short sidestep at the start. Twelve fighters start a shared elbow, neck or rear hold. Lee, Yoko, Yuffie and Sasuke start their own throws directly in these matchups. Django strikes.
+
+Use `--suite grips` to replay both strikes during each of the twelve catches and check the input boundaries. Try these [MCP replays](#offline-test-controls) with `--case` and `--mcp-at`.
+
+| Case | US tick | What to inspect |
+| --- | ---: | --- |
+| `ropethrow-1` | 1614 | Check Han’s wrists on P2, bones 38 and 44. His elbow catch uses different contact points from Godhand’s neck catch in `ropethrow-2`. |
+| `edgehigh-14` | 1641 | Koji pressed High at 1640. He interrupts the catch with action `502d`. |
+| `latehigh-14` | 1641 | Moving the press to 1641 leaves Koji in `5016`. His throw `6b99` starts on the next tick. |
+| `gripsidelow-14` | 1657 | Inoba stays on pose 21 for a second tick as Koji moves ahead. At 1658 Inoba enters `4f63` with 156 HP. |
+| `gripsidelow-11` | 1670 | Han enters the same fall from Tifa’s rear hold. The unmodified grab in `ropethrow-11` deals its damage at 1691. |
+
+US `EZ00.EXE` checks the approach angle and available throws at `0x800522b4`. See `0x8003ab50` for the input during the catch and `0x8002ac2c` for the launch. The [native grip solver](../src/engine/rig.c) follows both hands during the catch. On release, a planted target can keep blending after the rotations finish.
 
 ### A knockout for every fighter
 

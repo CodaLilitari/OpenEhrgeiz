@@ -232,7 +232,7 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
     *out = (ehr_pairing){0};
     const uint8_t *c = a->commands.data;
     size_t size = a->commands.length;
-    if (a->kind == 14 || a->kind == 15) out->floor = EHR_FLOOR;
+    if (a->kind == 14 || a->kind == 15 || a->kind == 17) out->floor = EHR_FLOOR;
     if (!lead) out->turn = 2048;
     size_t pos = pair_offset(a->commands);
     if (pos+4 > size) return 0;
@@ -277,10 +277,15 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
         }
         else if (c[0] == (lead ? 0x11 : 0x12)) out->lift = c[2];
         else if (!lead && c[0] == 0x1b) {
-            if (size < 20 || !c[2] || ehr_u16(c+4) < c[2] ||
-                ehr_u16(c+6) <= ehr_u16(c+4) || ehr_u16(c+6) > a->clip.ticks ||
-                ehr_u16(c+14)) return 0;
-            out->toss = c;
+            if (size < 20 || !c[2]) return 0;
+            /* The off-axis Low throws hand off to a separate fall.
+             * Their flight keys address that clip, not the held body. */
+            if (ehr_u16(c+14)) out->launch = c;
+            else {
+                if (ehr_u16(c+4) < c[2] || ehr_u16(c+6) <= ehr_u16(c+4) ||
+                    ehr_u16(c+6) > a->clip.ticks) return 0;
+                out->toss = c;
+            }
             len = 20;
         }
         else if (c[0] == 9) {
@@ -303,6 +308,12 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
             out->loop_to = c[2];
             out->timer = ehr_u16(c+4);
             out->loops = out->timer ? 1 : c[3];
+            len = 8;
+        } else if (lead && c[0] == 1) {
+            /* On Lee's held High throw the lead goes straight to
+             * the authored pose. Its exit turn follows this mask. */
+            if (size < 8) return 0;
+            if (ehr_u32(c+4)&0x100000) out->snap = 1;
             len = 8;
         } else if (c[0] == 0x0d || (lead && c[0] == 4)) {
             if (size < 8) return 0;
@@ -392,7 +403,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump_start = out->air_mode = 0;
     out->slow_turn_end = 0;
-    out->wall_start = out->wall_end = 0;
+    out->wall_start = out->wall_end = out->split_tick = 0;
     out->protect = out->expose = out->stun_tick = out->stun_time = 0;
     out->entry_turn = out->exit_turn = 0;
     out->hit_window = out->counter_window = 0;
@@ -451,6 +462,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x28 && c[1] == 20) out->pierce = 1;
         if (c[0] == 0x22 && (c[1] == 0x3b || c[1] == 0x3c)) out->range_link = c;
         if (c[0] == 0x8a) out->drop_tick = c[2];
+        if (c[0] == 0x8b && (c[1]&32)) out->split_tick = c[2];
         if (c[0] == 2) out->stop = ehr_u16(c+2);
         if (c[0] == 0xc0 && c[2] && c[2] <= c[1]) {
             out->stop_tick = c[1];

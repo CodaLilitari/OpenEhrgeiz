@@ -956,10 +956,54 @@ def point_trials() -> dict:
     return cases
 
 
+def rope_trials() -> dict:
+    """Send both fighters to the ropes, stop, then try a standing grab."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        forward, flank = ("right", "up") if not side else ("left", "down")
+        pads = [f"1500 {forward} {41 if i == side else 46}\n1500 {flank} 3" for i in range(2)]
+        pads[side] += "\n1600 r2 5\n1600 triangle 5\n1600 cross 5"
+        cases[f"ropethrow-{who}"] = (one, two, 2100, *pads)
+    return cases
+
+
+def grip_trials() -> dict:
+    """Vary the button at contact, during the catch and at the release."""
+    cases = {}
+    ropes = rope_trials()
+    for one, two, side, who in ROSTER:
+        if who in (3, 6, 8, 12, 16):
+            continue  # These approaches never enter the shared hold.
+        for strike, key in (("high", "triangle"), ("low", "cross")):
+            at = 1624 if who in (7, 10, 11) else 1634
+            times = [("gripside", at)]
+            if who == 14:
+                # The last interrupt and the first automatic release are adjacent.
+                times.extend((("edge", 1640), ("late", 1641)))
+            for name, tick in times:
+                pads = list(ropes[f"ropethrow-{who}"][3:])
+                pads[side] += f"\n{tick} {key} 12"
+                cases[f"{name}{strike}-{who}"] = (one, two, 2100, *pads)
+    # Bring Inoba in from behind, then vary the button in the one-tick hold.
+    left = "1500 left 35\n1500 down 3"
+    right = "1500 left 38\n1500 down 3\n1600 r2 5\n1600 triangle 5\n1600 cross 5"
+    for tag, key in (("hold", ""), ("high", "triangle"), ("low", "cross")):
+        press = f"\n1631 {key} 5" if key else ""
+        cases[f"gripback{tag}-4"] = (14, 4, 2100, left, right + press)
+    # Lee bypasses the catch. Keep one or both strikes down after Guard lifts.
+    one, two, last, left, right = CASES["grab-3"]
+    for tag, keys in (("high", "triangle"), ("low", "cross"), ("both", "triangle cross")):
+        hold = "".join(f"\n1565 {key} 8" for key in keys.split())
+        cases[f"direct{tag}-3"] = (one, two, last, left + hold, right)
+    return cases
+
+
 add_suite("rounds", round_trials())
 add_suite("restarts", stage_rounds())
 add_suite("chase", chase_trials())
 add_suite("points", point_trials())
+add_suite("ropes", rope_trials())
+add_suite("grips", grip_trials())
 
 
 # First zero-HP sample in US title ticks and the player who lost it.

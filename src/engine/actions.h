@@ -27,7 +27,8 @@ enum {
     EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
     EHR_LOW_GRAB = 357, EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_LOW_CLINCH = 373,
     EHR_BEAST_CATCH = 414, EHR_CATCH = 415, EHR_MAX_CATCH = 427,
-    EHR_PUSH = 439, EHR_THROW = 454, EHR_CLINCH_HIGH = 467, EHR_CLINCH_LOW = 468,
+    EHR_PUSH = 439, EHR_THROW = 454, EHR_DIRECT_THROW = 455,
+    EHR_CLINCH_HIGH = 467, EHR_CLINCH_LOW = 468,
     EHR_SLAM = 493
 };
 
@@ -57,7 +58,7 @@ typedef struct ehr_action {
     int entry_turn, exit_turn, track, pierce, tumble;
     const uint8_t *range_link, *range_damage;
     const uint32_t *ignore_masks;
-    unsigned drop_tick, mirror, fixed_stun, wall_start, wall_end;
+    unsigned drop_tick, mirror, fixed_stun, wall_start, wall_end, split_tick;
     unsigned protect, expose, stun_tick, stun_time;
     unsigned reaction[4];
     int guard_delay, hit_delay, counter_delay, hit_window, counter_window;
@@ -69,8 +70,8 @@ typedef struct ehr_action {
 typedef struct ehr_pairing {
     unsigned partner, next, damage, hit, branch, branch_tick, floor, lift;
     unsigned loop_from, loop_to, loops, timer;
-    int turn, entry;
-    const uint8_t *toss, *high, *low, *guard;
+    int turn, entry, snap;
+    const uint8_t *toss, *launch, *high, *low, *guard;
 } ehr_pairing;
 int ehr_action_pair(const ehr_action *action, int lead, ehr_pairing *out);
 unsigned ehr_action_breakfall(const ehr_action *action, unsigned time, int *height);

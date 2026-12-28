@@ -63,6 +63,19 @@ class Replay(unittest.TestCase):
                     self.assertEqual(check_versus.selection(name), (1421, (0, 0), [204, 144]))
                     self.assertGreater(check_versus.CASES[name][2], 5523 if name.startswith("bell-") else 3508)
                 continue
+            if suite == "grips":
+                # Include every shared side/rear catch, then vary the
+                # button exactly across Koji's one-tick release window.
+                self.assertEqual(len(names), 34)
+                paired = roster - {3, 6, 8, 12, 16}
+                for key, button in (("high", "triangle"), ("low", "cross")):
+                    self.assertEqual({int(n.split("-")[1]) for n in names
+                                      if n.startswith(f"gripside{key}-")}, paired)
+                    for prefix, tick in (("edge", 1640), ("late", 1641)):
+                        edge = check_versus.CASES[f"{prefix}{key}-14"]
+                        self.assertEqual(edge[3], check_versus.CASES["ropethrow-14"][3] +
+                                         f"\n{tick} {button} 12")
+                continue
             if suite == "points":
                 # Each member of the US roster must win a point. The
                 # winner can sit on either side and need not be human.
@@ -175,6 +188,10 @@ class Replay(unittest.TestCase):
         self.assertIn("steps = {7, -2}, ticks = 2066", check_redux.schedule("point-13"))
         self.assertIn('[110] = {{2, "CROSS", true}}', check_redux.schedule("point-13"))
         self.assertIn('[137] = {{1, "CROSS", true}}', check_redux.schedule("point-3"))
+        self.assertIn('[224] = {{1, "CROSS", true}}', check_redux.schedule("gripsidelow-11"))
+        grip = check_redux.schedule("directhigh-3")
+        self.assertIn('[159] = {{1, "TRIANGLE", false}}', grip)
+        self.assertEqual(grip.count('{1, "TRIANGLE", true}'), 1)
         run = check_redux.schedule("taprun-7")
         self.assertIn("steps = {4, 0}, ticks = 460", run)
         self.assertEqual([line.strip().rstrip(",") for line in run.splitlines() if "[" in line], [
@@ -806,6 +823,17 @@ class NativeFighter(unittest.TestCase):
             self.assertFalse(any(r["isError"] for r in result))
             return tuple(json.loads(r["content"][0]["text"])["players"] for r in result[-3:-1])
 
+        # The shared rear, elbow and neck catches solve different wrists
+        # before the two bodies separate. Keep the lead on either pad.
+        for case, side, wrist38, wrist44 in (
+                ("ropethrow-11", 0, [3868, 1143, -132], [3915, 1105, 125]),
+                ("ropethrow-1", 1, [-3873, 1128, -220], [-3637, 1274, -635]),
+                ("ropethrow-2", 1, [-3598, 1288, 377], [-3842, 1462, 682])):
+            with self.subTest(case=case, side=side):
+                pose, _ = sample(case, 1614, [38, 44])
+                arms = {b["id"]: b["origin"] for b in pose[side]["bones"]}
+                self.assertEqual((arms[38], arms[44]), (wrist38, wrist44))
+
         # US 3c88 and 3c8c. The fourth rear hit launches Cloud
         # with 6 HP left. The ropes take a further 5 on the next tick.
         for tick, gap, rear, life, next_move in (
@@ -944,6 +972,14 @@ class NativeFighter(unittest.TestCase):
         arms = {bone["id"]: bone["origin"] for bone in pose[1]["bones"]}
         self.assertEqual((arms[36], arms[38]), ([141, 507, 90], [19, 272, 136]))
         for case, tick, attacker, victim, hp in (
+                ("directhigh-3", 1571, (0x570c, 0), (0x570d, 0), 184),
+                ("edgehigh-14", 1641, (0x502d, 0), (0x502e, 0), 184),
+                ("latehigh-14", 1641, (0x5016, 0), (0x5015, 0), 184),
+                ("gripsidelow-11", 1669, (0x5067, 44), (0x5069, 44), 184),
+                ("gripsidelow-11", 1670, (0x5067, 45), (0x4f63, 0), 156),
+                ("gripsidelow-14", 1656, (0x5063, 21), (0x5065, 21), 184),
+                ("gripsidelow-14", 1657, (0x5063, 22), (0x5065, 21), 184),
+                ("gripsidelow-14", 1658, (0x5063, 23), (0x4f63, 0), 156),
                 ("lowcast-14", 2252, (0x6bc6, 89), (0x6bc7, 168), 107),
                 ("lowcast-14", 2253, (0x6bc6, 90), (0x6bc7, 90), 106),
                 ("lowcast-14", 2331, (0x6bc6, 89), (0x6bc7, 168), 103),

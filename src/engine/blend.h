@@ -11,6 +11,9 @@ typedef struct ehr_transition {
     unsigned char point_time[6];
 } ehr_transition;
 
+/* Shortest equivalent Euler rotation from b to a, in 4096ths of a turn. */
+void ehr_rotation_delta(const int16_t *a, const int16_t *b, int delta[3]);
+
 /* In a bout, a transition may hold an ankle in place. Use point 0 for
  * the pelvis, 1 or 2 for an ankle, or -1 to blend in world space.
  * Durations include the destination tick and range from 1 to 16. */
