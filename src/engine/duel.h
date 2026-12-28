@@ -45,6 +45,7 @@ typedef struct ehr_combatant {
     ehr_skeleton pose;
     ehr_transition transition;
     ehr_vec post;      /* displacement applied for this presentation */
+    ehr_vec anchor;    /* stage-clipped simulation root before knockback or a pull */
     ehr_vec origin;    /* next tick starts here, after hit displacement */
     ehr_vec pelvis;
     ehr_vec footing, stride; /* last supported X/Z and actual ground travel */

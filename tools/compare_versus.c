@@ -23,7 +23,8 @@ static int record(FILE *file, unsigned side) {
         .origin = {p->actor.origin.x,p->actor.origin.y,p->actor.origin.z},
         .yaw = p->actor.yaw&4095, .aim = p->actor.aim, .next = {p->origin.x,p->origin.z},
         .pelvis = {p->pelvis.x,p->pelvis.y,p->pelvis.z}, .heading = p->heading,
-        .life = (int)p->life, .trail = (int)p->trail, .separation = {p->post.x,p->post.z},
+        .life = (int)p->life, .trail = (int)p->trail,
+        .separation = {p->anchor.x-p->actor.origin.x,p->anchor.z-p->actor.origin.z},
         .look_z = p->actor.look_z, .look_y = p->actor.look_y, .twist = p->actor.twist,
         .meter = (int)p->meter, .equipped = !!p->weapon, .transformed = !!p->actor.transformed
     };

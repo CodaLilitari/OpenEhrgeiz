@@ -526,6 +526,19 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(koji["record"], 204)
                 self.assertEqual((koji["look_z"], koji["look_y"], koji["twist"]), angles)
 
+        # Yoko catches Lee mid-cast. US tick 1592 changes the root by
+        # (-468,-14), but the hip stays in place until the next pose.
+        replay = check_versus.mcp_replay("volleymax-3", 1592)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in replay] +
+                         [("step", {"frames": 1}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        lee = data(1)["players"][0]
+        self.assertEqual((lee["action"], lee["tick"]), (0x570e, 31))
+        hip = data(2)["players"][0]["bones"][0]
+        self.assertEqual((hip["id"], hip["origin"]), (2, [-1342, 782, 4]))
+        self.assertEqual(lee["post"], [0, 0, 0])
+        self.assertEqual(data(3)["players"][0]["action"], 0x5275)
+
         # P2 Inoba grabs P1 Koji. Check both sides of the hold, the impact
         # frame and the release. The input is the same as the SDL shortcut.
         replay = check_versus.mcp_replay("grab-4", 1561)

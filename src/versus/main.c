@@ -350,14 +350,23 @@ static int check(match *g) {
                         if (g->duel.finish>=8 && (shot->duration || shot->flash)) return 0;
                     }
                     if (p->state==EHR_CHARGING && !p->tick) ++powers;
+                    /* Impact can aim the next step past a ledge after this
+                     * tick's floor clip. Check both the current support and
+                     * the hip used by ehr_rig_vertices, including hitstop. */
+                    ehr_vec hip=p->pose.bone[2].origin;
+                    hip.x+=p->post.x;
+                    hip.y+=p->post.y;
+                    hip.z+=p->post.z;
                     if (p->tick>=p->action.clip.ticks || p->life>EHR_LIFE || p->meter>EHR_METER ||
                         (p->weapon && p->state==EHR_STANDING) ||
                         p->form>=p->costume->mesh.parts ||
-                        abs(p->pelvis.y)>10000 ||
-                        ehr_stage_floor(&g->duel.stage,p->pelvis.x,p->pelvis.z,
+                        abs(p->pelvis.y)>10000 || abs(hip.y)>10000 ||
+                        ehr_stage_floor(&g->duel.stage,hip.x,hip.z,INT32_MAX,INT32_MIN)==INT32_MIN ||
+                        ehr_stage_floor(&g->duel.stage,p->footing.x,p->footing.z,
                                         INT32_MAX,INT32_MIN)==INT32_MIN) {
-                        fprintf(stderr,"P%d action %04x frame %u at (%d,%d,%d) floor %d\n",
-                                side+1,p->action.id,p->tick,p->pelvis.x,p->pelvis.y,p->pelvis.z,p->ground);
+                        fprintf(stderr,"P%d action %04x frame %u hip (%d,%d,%d) support (%d,%d) floor %d\n",
+                                side+1,p->action.id,p->tick,hip.x,hip.y,hip.z,
+                                p->footing.x,p->footing.z,p->ground);
                         return 0;
                     }
                 }

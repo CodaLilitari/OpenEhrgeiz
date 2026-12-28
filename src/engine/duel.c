@@ -3321,14 +3321,13 @@ static int tether(ehr_duel *d, unsigned i, ehr_projectile *s) {
                    !q->costume->rig.quadruped && intersects(s,q)) {
             s->caught = s->age;
             s->origin = q->pelvis;
-            /* 0x8002e964 cancels the victim's authored root offset. */
-            q->post.x += q->pelvis.x-q->origin.x;
-            q->post.z += q->pelvis.z-q->origin.z;
             if (q->weapon) {
                 q->weapon = 0;
                 q->form = 0;
                 if (!ehr_contact_equip(d->data,1-i,fighter_bank(q->costume->mesh.character),0,&d->volumes)) return 0;
             }
+            /* 0x8002e964 rebases the next action at the victim's hip.
+             * The current solved skeleton still uses its own origin. */
             q->origin.x = q->pelvis.x;
             q->origin.z = q->pelvis.z;
             q->next = PULLED;
@@ -4018,7 +4017,9 @@ static void displace(ehr_duel *d, unsigned side) {
      * slows steering for the first four ticks after contact. */
     if (offset.x || offset.z) p->wall_ticks = 4;
     else if (p->wall_ticks) --p->wall_ticks;
-    p->origin = plus(p->origin,offset);
+    /* 0x8004d924 saves the clipped root before the impact or cord
+     * advances it. It can differ from the root of the visible pose. */
+    p->anchor = p->origin = plus(p->origin,offset);
     p->pelvis = plus(p->pelvis,offset);
     p->post = plus(p->post,offset);
     if (p->impact) {
@@ -4097,7 +4098,7 @@ int ehr_duel_prepare(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
         p->actor.yaw = d->stage.yaw[i];
         p->heading = p->actor.yaw&4095;
         p->in_front = 1;
-        p->footing = p->origin = d->stage.spawn[i];
+        p->footing = p->anchor = p->origin = d->stage.spawn[i];
         p->last_ground = p->ground = p->origin.y;
     }
     d->player[1].pose.bone[2].origin = hip;
