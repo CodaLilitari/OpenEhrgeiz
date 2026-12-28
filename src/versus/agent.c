@@ -31,6 +31,61 @@ static void pose(const match *g) {
     puts("]}");
 }
 
+/* The normal match report keeps its one-shot summary. This inspector
+ * also shows emitters still attached to the hand and coincident shots.
+ * Slot order matters even when their world positions are identical. */
+static const char *boolean_text(int value) {
+    return value ? "true" : "false";
+}
+
+static const char *shot_mode(ehr_shot_mode mode) {
+    switch (mode) {
+        case EHR_NORMAL_SHOT: return "normal";
+        case EHR_MINE: return "mine";
+        case EHR_AIR_SHOT: return "air";
+        case EHR_BOMB: return "bomb";
+        case EHR_SMOKE: return "smoke";
+    }
+    return "unknown";
+}
+
+static void combat(const match *g) {
+    printf("{\"ticks\":%u,\"round\":%u,\"power_limit\":%u,\"players\":[",
+           g->time,g->round,(unsigned)EHR_MAX_POWER_TICKS);
+    for (unsigned i=0; i<2; ++i) {
+        const ehr_combatant *p=g->duel.player+i;
+        const ehr_action *a=&p->action;
+        printf("%s{\"record\":%u,\"action\":%u,\"tick\":%u,\"hp\":%u,\"meter\":%u,"
+               "\"input\":%u,\"pressed\":%u,\"buffered\":%u,\"buffer_time\":%u,"
+               "\"chain\":%u,\"chain_time\":%u,\"cast_pending\":%u,\"next\":%u,"
+               "\"charging\":%s,\"power_ticks\":%u,\"drain_phase\":%u,"
+               "\"start\":%u,\"finish\":%u,\"fire\":%u,\"contact\":%u,"
+               "\"frozen\":%s,\"pause_delay\":%u,\"pause_length\":%u,\"projectiles\":[",
+               i ? "," : "",g->options.record[i],a->id,p->tick,p->life,p->meter,
+               p->input,p->pressed,p->buffered,p->buffered ? p->buffer_time : 0,
+               p->chain,p->chain_time,p->cast_pending,p->next,
+               boolean_text(p->state==EHR_CHARGING),p->power_ticks,p->drain,
+               a->start,a->finish,a->fire,p->contact,
+               boolean_text(p->frozen),p->pause_delay,p->pause_length);
+        int first=1;
+        for (unsigned j=0; j<EHR_SHOTS; ++j) {
+            const ehr_projectile *s=&g->duel.shot[i][j];
+            if (!s->duration) continue;
+            printf("%s{\"slot\":%u,\"source\":%u,\"mode\":\"%s\",\"launched\":%s,"
+                   "\"age\":%u,\"duration\":%u,\"position\":[%d,%d,%d],"
+                   "\"velocity\":[%d,%d,%d],\"step\":[%d,%d,%d],"
+                   "\"impacts\":%u,\"damage\":%u,\"guided\":%s,\"returning\":%s,\"caught\":%s}",
+                   first ? "" : ",",j,s->source,shot_mode(s->mode),boolean_text(ehr_projectile_launched(s)),
+                   s->age,s->duration,s->origin.x,s->origin.y,s->origin.z,
+                   s->velocity.x,s->velocity.y,s->velocity.z,s->step.x,s->step.y,s->step.z,
+                   s->impacts,s->damage,boolean_text(s->guided),boolean_text(s->returning),boolean_text(s->caught));
+            first=0;
+        }
+        fputs("]}",stdout);
+    }
+    puts("]}");
+}
+
 static int take(const char **line, unsigned max, unsigned *out) {
     const char *s=*line;
     if (*s!=' ') return 0;
@@ -60,6 +115,8 @@ int match_agent(match *g) {
             puts(match_cpu_shot(g,"agent.ppm") ? "SHOT" : "ERROR");
         } else if (!strcmp(line,"POSE")) {
             pose(g);
+        } else if (!strcmp(line,"COMBAT")) {
+            combat(g);
         } else if (!strcmp(line,"STATE")) {
             if (!match_write_state(g,stdout,"cpu")) return 0;
         } else if (!strncmp(line,"STEP ",5)) {

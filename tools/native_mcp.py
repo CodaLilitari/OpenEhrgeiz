@@ -42,7 +42,11 @@ def tools():
                          "Default Koji (204) vs Inoba (144). Stop before restarting.",
                          inputSchema=psxmcp.object_schema({"p1": record, "p2": record, "stage": stage}))
     tool["state"]["description"] = ("Read the paused match, actions, inputs, health, head/torso angles, "
-                                    "arena, floor heights, power meter, equipment and active projectiles.")
+                                    "arena, floor heights, power meter, equipment and the first occupied projectile slot.")
+    tool["combat"] = dict(name="combat", description="Read both players' buffered inputs, queued actions, "
+                          "charge timing, hit and pause counters and all projectile slots in use on this tick. "
+                          "Includes attached emitters. Does not advance the match.",
+                          inputSchema=psxmcp.object_schema({}))
     step = tool["step"]
     step["description"] = ("Hold buttons for 60 Hz ticks or submit a sequence. Omitted buttons release. "
                            "Triangle/square high, cross low, r2 guard, l2 jump, circle power. "
@@ -152,20 +156,24 @@ class Session(psxmcp.Session):
             except Exception:
                 self.stop()
                 raise
-        elif name == "pose":
-            bones = args.get("bones", [2, 3, 47])
-            if (set(args) - {"bones"} or not isinstance(bones, list) or not 1 <= len(bones) <= 70
-                    or any(type(n) is not int or not 0 <= n < 70 for n in bones)):
-                raise ValueError("Supply 1 to 70 joint indices between 0 and 69.")
+        elif name in ("pose", "combat"):
+            if name == "pose":
+                bones = args.get("bones", [2, 3, 47])
+                if (set(args) - {"bones"} or not isinstance(bones, list) or not 1 <= len(bones) <= 70
+                        or any(type(n) is not int or not 0 <= n < 70 for n in bones)):
+                    raise ValueError("Supply 1 to 70 joint indices between 0 and 69.")
+            elif args:
+                raise ValueError("Combat takes no arguments.")
             if not self.child:
                 raise ValueError("Start a session first.")
             try:
-                pose = json.loads(self.command("POSE", time.monotonic() + 10))
-                if pose["ticks"] != self.state["frame"]:
-                    raise RuntimeError("Pose belongs to another tick.")
-                for player in pose["players"]:
-                    player["bones"] = [b for b in player["bones"] if b["id"] in bones]
-                return result(pose)
+                sample = json.loads(self.command(name.upper(), time.monotonic() + 10))
+                if sample["ticks"] != self.state["frame"]:
+                    raise RuntimeError(f"{name.capitalize()} belongs to another tick.")
+                if name == "pose":
+                    for player in sample["players"]:
+                        player["bones"] = [b for b in player["bones"] if b["id"] in bones]
+                return result(sample)
             except Exception:
                 self.stop()
                 raise

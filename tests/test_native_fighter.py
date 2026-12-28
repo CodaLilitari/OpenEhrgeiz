@@ -209,7 +209,7 @@ class NativeFighter(unittest.TestCase):
                 ("start", {}), ("state", {})])
             self.assertEqual(init["protocolVersion"], "2025-06-18")
             self.assertEqual({t["name"] for t in tools["tools"]},
-                             {"start", "step", "state", "pose", "roster", "stages", "screenshot", "stop"})
+                             {"start", "step", "state", "pose", "combat", "roster", "stages", "screenshot", "stop"})
             self.assertEqual(len(json.loads(rows["content"][0]["text"])), 44)
             self.assertEqual(json.loads(arenas["content"][0]["text"]), stages)
             for reply in (missing, bad_args, bad_step, no_disc):
@@ -420,6 +420,58 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual((fighter["equipped"], fighter["transformed"]), (side == 0, side == 1))
                 self.assertEqual((fighter["look_z"], fighter["look_y"], fighter["twist"]), angles)
                 self.assertIsNone(fighter["projectile"])
+
+        # Inoba lands just as the 25-tick tumble would repeat.
+        # US EZ00 ticks 1581 and 1582. Keep the directional buttons
+        # through each attack so Tifa starts the running combination.
+        replies = client(root, cli, image, [
+            ("start", {"p1": 144, "p2": 186}),
+            ("step", {"sequence": [{"frames": 97},
+                                    {"frames": 16, "p1": ["right"], "p2": ["left"]},
+                                    {"frames": 1, "p1": ["right", "cross"], "p2": ["left"]},
+                                    {"frames": 3, "p1": ["right"], "p2": ["left"]},
+                                    {"frames": 1, "p1": ["right"], "p2": ["left", "triangle"]},
+                                    {"frames": 3, "p1": ["right"], "p2": ["left"]},
+                                    {"frames": 5, "p2": ["left"]}, {"frames": 1},
+                                    {"frames": 1, "p2": ["triangle"]}, {"frames": 50}]}),
+            ("step", {"frames": 1}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["action"], p["tick"], p["hp"]) for p in
+                          (data(1)["players"][0], data(2)["players"][0])],
+                         [(0x5085, 24, 157), (0x5082, 0, 148)])
+
+        # Han has three reserved emitters at US EZ00 tick 1661. The
+        # missiles coincide at release, so checking just one masks losses.
+        calls = check_versus.mcp_replay("max-1", 1630)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 31, "p2": ["circle"]}),
+                          ("combat", {}), ("step", {"frames": 1, "p2": ["circle"]}),
+                          ("combat", {}), ("combat", {"frames": 1}), ("combat", {}),
+                          ("state", {}), ("stop", {}), ("combat", {})])
+        self.assertEqual([k for k, r in enumerate(replies) if r["isError"]], [8, 12])
+        charging = data(3)["players"][1]
+        self.assertTrue(charging["charging"])
+        self.assertEqual(charging["power_ticks"], 48)
+        self.assertEqual(charging["projectiles"], [])
+        self.assertEqual([s["launched"] for s in data(5)["players"][1]["projectiles"]], [False]*3)
+        self.assertEqual(data(7), data(9))
+        self.assertEqual(data(6), data(10))
+        self.assertEqual(data(7)["ticks"], data(6)["frame"])
+        han = data(7)["players"][1]
+        self.assertFalse(han["charging"])
+        self.assertEqual(han["power_ticks"], data(7)["power_limit"])
+        self.assertEqual([(s["slot"], s["age"], s["launched"], s["position"]) for s in han["projectiles"]],
+                         [(slot, 1, True, [695, 1114, -41]) for slot in range(3)])
+        self.assertEqual(data(6)["players"][1]["projectile"]["position"], han["projectiles"][0]["position"])
+
+        # Django queues a power follow-up one tick before switching clips.
+        calls = check_versus.mcp_replay("holdpower-12", 1581)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 1}), ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual([(p["action"], p["chain"], p["chain_time"]) for p in
+                          (data(3)["players"][0], data(5)["players"][0])],
+                         [(0x679b, 0x67c8, 1), (0x67c8, 0, 0)])
 
         # The yo-yo has connected, but has not finished retracting.
         calls = check_versus.mcp_replay("power-8", 1590)

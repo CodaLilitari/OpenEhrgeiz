@@ -1,6 +1,6 @@
 # Handoff, December 2026
 
-## Pick up here (27 December 2026)
+## Pick up here (28 December 2026)
 
 **v0.7.0** · [Native Versus](native-versus.md) plays all 17 US fighters in 44 costumes through selection, a match in any of the [eleven US arenas](arenas.md) and rematch without translation. Keep **Play (recompiled)** available for the full game. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus)
 
@@ -8,7 +8,9 @@ Reproduce the [reference cases](../tools/check_versus.py) before extending comba
 
 To reproduce a height change, follow the [arena checkpoints](arenas.md#reproduce-a-checkpoint). Check the loaded variant and opening tick before comparing poses. Train and Elevator keep their base IDs. The moving parts use a clock that includes the 129-tick lead-in. Keep the stage surfaces separate from visual transforms. The full roster test needs a separate `--check` for each arena.
 
-The power cases cover a tap at two distances, selected follow-ups, interrupted weapon draws and a punch against Cloud’s sword. Next check charged moves, interruptions during transformations, directional throws, escapes, aerial attacks and round transitions. Keep the US reference build separate from the native executable.
+For development builds, start with the [combat comparisons](native-versus.md#development-comparisons). The release inputs are in `--suite baseline`. Run `--native-only` with your US disc to check saved fighter and [projectile](native-versus.md#projectile-paths) results. Repeat a failing case against the separate US player before updating a checksum. The other suites cover all 17 fighters, including moves that differ by stance and timing. Try `--case grabup-14` for a shove into the ropes, `--case wakepower-1` for a returning missile and `--case doublepower-11` for a shot along the wall.
+
+Next compare longer strings, airborne projectile paths, interruptions while changing form, and the transition into the next round. Keep the US reference build separate from the native executable.
 
 ### Latest release
 

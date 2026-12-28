@@ -165,7 +165,8 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 | `stages` | `{}` | Lists arena numbers and names without starting a game. |
 | `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
-| `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and projectile state. One revolution is 4,096 units. |
+| `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and the first occupied projectile slot. One revolution is 4,096 units. |
+| `combat` | `{}` | Development build only. Reads both players’ queues, charge counters, timing, hit pause and all occupied projectile slots. |
 | `pose` | `{}` | Reads pelvis, torso and head on that tick. Pass `{"bones":[47,51]}` to inspect the skull and Django's jaw. Only bound joints are returned. Axes are row-major with 4,096 representing 1. Positions are in world space before the separate `post` displacement. |
 | `screenshot` | `{}` | Returns a PNG and the SHA-256 of its source PPM without advancing. |
 | `stop` | `{}` | Closes the test process and removes the temporary session directory. |
@@ -173,6 +174,12 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard, `l2` for jump and `circle` for Power. A step can include up to 128 holds with at most 7,200 ticks total. The result screen ends the simulation. Stop before changing the pair or arena. [Reproduce a vault, a drop and an Airship throw](arenas.md#reproduce-a-checkpoint).
 
 Run `python3 -B tools/check_versus.py --case power-9 --mcp-at 1620` for Jo's transformation. P2 should have `meter` 159, `form` 1 and `transformed` true. With `--case power-10 --mcp-at 1620`, P1 should have `meter` 200 and `equipped` true. The `power_cost` field gives the starting cost. An active `projectile` reports age, world position and whether a yo-yo is returning or has caught its target. Otherwise it is `null`.
+
+The development build adds `combat`. Use the adapter and player from the same checkout. Like `pose`, it reads the paused tick. No extra setup, port or write access is needed.
+
+- Run `python3 -B tools/check_versus.py --case max-1 --mcp-at 1661` and send the printed calls. Call `combat` with `{}`. P2 Han has three reserved projectile slots with `launched` false. Send `step` with `{"frames":1,"p2":["circle"]}` and call `combat` again. All three launched missiles have position `[695,1114,-41]`. Count slots, even when positions coincide. The list omits expired effects. `velocity` and `step` are raw motion fields. Guidance, collisions and tethers can change the next position.
+- Use `--case holdpower-12 --mcp-at 1581` to see P1 Django's `chain` of 26568 (0x67c8) and `chain_time` of 1. Step one tick. The queued ID becomes the current action and the queue clears. `buffered` is the pending button mask, `cast_pending` a deferred cast and `next` the pending reaction. Zero means empty.
+- `charging` tells whether the charge clock is running. `power_ticks` can retain the previous charge during the released move. Compare it to `power_limit` (75). `drain_phase` tracks equipment or transformation costs separately. `start`, `finish` and `fire` are action timing fields. `tick` counts from zero within the clip, while `ticks` is the match time.
 
 For a grab, send `["r2", "triangle", "cross"]` together after releasing the attack buttons. Run `python3 -B tools/check_versus.py --case grab-4 --mcp-at 1594` to inspect Inoba holding Koji. Advance 87 more ticks to see the 35 damage register at reference tick 1681.
 
@@ -248,7 +255,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `recovery` | 102 | High after defending Heavy, late low guard, Low against Low, High then a delayed grab, Low twice with time to recover and High on the way up from guard |
 | `clinch` | 170 | All four directions, High, Low, Power or another grab after a catch, plus the defender trying High or grab |
 | `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
-| `wake` | 204 | Direction, High, Low, High + Low, Power, Leap and Guard on the floor, plus early High and two inputs during the fall |
+| `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
 
 Try `sidestep2-7` and `sidestep2-12` with the same direction and guard input. Doza dashes and keeps moving in a walk. Django dodges and turns back to face Koji. Most `wake` cases apply input 67 ticks after the first prone pose in the US replay. The driver also tries High four ticks after that pose and Guard or Leap before it. In `fallguard-11`, Tifa presses Guard after hitting the wall. She recovers directly into a roll and avoids two points of landing damage. In `wakepower-1`, Han’s missile skims a wall before turning back into Tifa. The paired tests check when the hit lands, how far Tifa moves and her reaction through recovery. In `wakehigh-12`, Django can make contact three times during one recovery. The US player re-enables the attack from the action data (`EZ00.EXE` at `0x80030648`).
 

@@ -39,6 +39,8 @@ Select **PlayStation** or **Enhanced** and choose **Native Versus**. On **Arena*
 
 **Native Versus** includes basic attacks, standing throws and [fighter powers](docs/native-versus.md#fighter-powers). Try **X** for P1, **M** for P2 or click the **right stick** to draw Cloud’s sword or transform as Jo. For a standing grab, get close and press **F**, **H** or the **east face button**. Django strikes instead.
 
+**In the development build**, try holding Power for a full charge, pressing a direction during a standing hold, or tapping Guard before you land. You can also attack as you get up. [See the new moves and controls](docs/native-versus.md#play-a-match) and [the comparisons with the US game](docs/native-versus.md#development-comparisons). The downloads below are still v0.7.0.
+
 ## Play on Windows or Linux
 
 | Windows 10 or 11 x64 | Linux x64 |
