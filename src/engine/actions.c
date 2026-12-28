@@ -29,7 +29,7 @@ static const uint8_t *next_option(const ehr_action *action, size_t *pos) {
     case 9: case 0x0b: case 0x1c: case 0x25: case 0x2b: case 0x89: if (length < 8) return NULL; break;
     case 0x3b: case 0x82: case 0x91: case 0xc0: if (length < 8) return NULL; break;
     case 0x20: if (length < 16) return NULL; break;
-    case 0x22: case 0xb4: case 0xa0: if (length < 12) return NULL; break;
+    case 0x22: case 0xb4: case 0xa0: case 0x9d: if (length < 12) return NULL; break;
     }
     *pos += length;
     return c;
@@ -113,6 +113,21 @@ unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned but
 
 unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button) {
     return ehr_action_branch(action,time,button,NULL);
+}
+
+/* US EZ00 0x800305d8 installs a new breakfall action and height
+ * at each timed 9d command. A later command can replace the first. */
+unsigned ehr_action_breakfall(const ehr_action *action, unsigned time, int *height) {
+    if (!action || !action->commands.length || !height) return 0;
+    size_t pos = options(action);
+    const uint8_t *c;
+    unsigned move = 0;
+    while ((c = next_option(action,&pos))) {
+        if (*c != 0x9d || c[2] > time) continue;
+        move = ehr_u16(c+4);
+        *height = ehr_s16(ehr_u16(c+8));
+    }
+    return move;
 }
 
 /* A tumbling hit can change animation in flight (1d), loop,
@@ -303,7 +318,8 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->turn_after = out->lighten = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
-    out->exit_turn = out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
+    out->entry_turn = out->exit_turn = 0;
+    out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
     const uint8_t *c = out->commands.data;
     out->impulse = out->profile = 0;
     size_t hit = contact_offset(out);
@@ -345,6 +361,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
             out->stop_tick = c[1];
             out->early_stop = ehr_u16(c+4);
         }
+        if (c[0] == 0x0a) out->entry_turn = ehr_s16(ehr_u16(c+2));
         if (c[0] == 3) out->exit_turn = ehr_s16(ehr_u16(c+2));
         if (c[0] == 0x0b && c[1] < c[2] && c[2] < c[3] && c[3] <= out->clip.ticks)
             out->air = c;

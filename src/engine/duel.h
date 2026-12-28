@@ -47,7 +47,7 @@ typedef struct ehr_combatant {
     unsigned stance, ready, weight, life, trail, meter, cost, weapon, weapon_mode;
     unsigned drain, form, pause_delay, pause_length, frozen;
     unsigned power_ticks, cast_pending, loops, volley, rain; /* independent of the looping charge clip */
-    unsigned air_attack, landing_move, ready_delay, in_front, guard_cancel;
+    unsigned air_attack, landing_move, ready_delay, in_front, guard_cancel, wake_power;
     unsigned tick, entry_tick, input, pressed, buffered, buffer_time, restart;
     unsigned chain, chain_time, high_history, low_history, power_history;
     unsigned next, recover, contact, hit_joint, impact, stun, align_hit, charge, wall_ticks;
@@ -55,7 +55,7 @@ typedef struct ehr_combatant {
     unsigned drop, slide, running_jump, touchdown;  /* unsupported ticks and landing inertia */
     int lift, fraction, wall, bounced, grounded, jump_ticks, jump_yaw, skip_recovery, floor_delay, low_bounce;
     ehr_vec flight, remainder, knockback, aim_point;
-    unsigned elevation, landing_damage, juggled, was_airborne, skimming, side_hit, windup, downward;
+    unsigned elevation, landing_damage, breakfall, juggled, was_airborne, skimming, side_hit, windup, downward;
     unsigned walk_way, from_walk, step_index, guard_stride;
     int16_t step_history[16];
     int direction, cast_yaw, impulse_yaw, heading, run_yaw, turn_yaw;
@@ -96,6 +96,7 @@ typedef struct ehr_duel {
     ehr_combatant player[2];
     ehr_grapple grapple;
     ehr_projectile shot[2][EHR_SHOTS];
+    int emitter[3]; /* shared flight angles carried between power volleys */
     ehr_focus framing;
     ehr_stage stage;
     unsigned clock, elapsed, finish, phase;

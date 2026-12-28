@@ -426,6 +426,24 @@ static void options(void) {
     for (roll.commands.length=0; roll.commands.length<sizeof fall; ++roll.commands.length)
         assert(ehr_action_tumble(&roll,6,1) == (roll.commands.length >= 20 ? 291u : 0u));
 
+    /* A later breakfall marker replaces both the action and its
+     * landing plane. A partial operand must not replace either. */
+    const uint8_t recovery[] = {
+        0x0b,1,6,8, 0,0,0,0, 0x9d,0,1,0x40, 37,1,0,0, 12,3,0,0,
+        0x9d,0,4,0x40, 38,1,0,0, 44,0,0,0
+    };
+    const uint8_t planes[0xd5] = {[0x0b]=2,[0x9d]=3};
+    ehr_action tech = {.commands={recovery,sizeof recovery},.option_words=planes};
+    int height = 0;
+    assert(!ehr_action_breakfall(&tech,0,&height));
+    assert(ehr_action_breakfall(&tech,1,&height)==293 && height==780);
+    assert(ehr_action_breakfall(&tech,4,&height)==294 && height==44);
+    for (tech.commands.length=0; tech.commands.length<sizeof recovery; ++tech.commands.length) {
+        height = 0;
+        assert(ehr_action_breakfall(&tech,5,&height)==(tech.commands.length >= 20 ? 293u : 0u));
+        assert(height==(tech.commands.length >= 20 ? 780 : 0));
+    }
+
     const uint8_t expenses[] = {
         2,0,0,0, 0xd0,6,3,0, 0xd0,3,3,0, 0xd0,8,4,0,
         0xff,1,1,1, 0xd0,9,3,0

@@ -51,7 +51,7 @@ typedef struct ehr_action {
     int ground_distance;
     unsigned pause_delay, pause_length;
     unsigned debit, change, drain_tick;
-    int exit_turn, track, pierce, tumble;
+    int entry_turn, exit_turn, track, pierce, tumble;
     const uint8_t *range_link;
     const uint32_t *ignore_masks;
     unsigned drop_tick, mirror, fixed_stun;
@@ -65,6 +65,7 @@ typedef struct ehr_pairing {
     int turn;
 } ehr_pairing;
 int ehr_action_pair(const ehr_action *action, int lead, ehr_pairing *out);
+unsigned ehr_action_breakfall(const ehr_action *action, unsigned time, int *height);
 unsigned ehr_action_tumble(const ehr_action *action, unsigned time, int landing);
 unsigned ehr_action_debit(const ehr_action *action, unsigned tick);
 unsigned ehr_action_damage(const ehr_action *action, unsigned tick);

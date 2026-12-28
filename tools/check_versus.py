@@ -512,9 +512,13 @@ def wake_trials() -> dict:
         forward, back = ("left", "right") if side else ("right", "left")
         for tag, key, hold in (("wakeroll", "up", 32), ("wakeback", back, 32),
                                ("wakeforward", forward, 32), ("wakeguard", "r2", 32), ("wakejump", "l2", 7),
-                               ("wakehigh", "triangle", 7), ("wakelow", "cross", 7)):
+                               ("wakehigh", "triangle", 7), ("wakelow", "cross", 7),
+                               ("wakeheavy", "triangle cross", 7), ("wakepower", "circle", 7),
+                               ("wakeearly", "triangle", 7), ("fallguard", "r2", 32),
+                               ("falltech", "l2", 7)):
             pad = list(CASES[base][3:])
-            pad[side] += "\n" + chord(key, start+67, hold)
+            offset = {"fallguard": -15, "falltech": -10, "wakeearly": 4}.get(tag, 67)
+            pad[side] += "\n" + chord(key, start+offset, hold)
             cases[f"{tag}-{who}"] = (one, two, start+273, *pad)
     return cases
 
