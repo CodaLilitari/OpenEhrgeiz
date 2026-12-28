@@ -49,7 +49,7 @@ The downloads below are still **v0.7.0**. To try these additions, use a build fr
 - **Fight near the ropes.** Run toward the ropes and press Low for a [wall attack](docs/native-versus.md#running-attacks-at-the-wall). With Tifa, [grab Han from behind](docs/native-versus.md#grabs-from-the-side-and-behind) and tap Low early to drop him sooner.
 - **Try Koji against Inoba.** Press High, High, Low, High and have a second player try to interrupt. After throwing Inoba, press Power while he’s down to [catch his leg](docs/native-versus.md#attacks-on-the-floor).
 
-The [combat tests](docs/native-versus.md#development-comparisons) include [a knockout win for every fighter](docs/native-versus.md#a-knockout-for-every-fighter). You can also [replay specific moves from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator), including Yoko’s roll and the one-tick difference between blocking a punch and taking damage.
+The [combat tests](docs/native-versus.md#development-comparisons) include [a knockout win](docs/native-versus.md#a-knockout-for-every-fighter) and [a three-round match](docs/native-versus.md#deciding-round-three) for every fighter. You can also [replay specific moves from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator), including Yoko’s roll and the one-tick difference between blocking a punch and taking damage.
 
 ## Play on Windows or Linux
 

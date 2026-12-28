@@ -26,7 +26,7 @@ CASES = ('taprun-7', 'volleymax-3', 'jumplow-2', 'liftlow-3', 'earlyreply-2', 'r
          'claspright-11', 'clasphigh-2', 'clasplow-8',
          'victory-10', 'victory-2', 'victory-11', 'victory-8',
          'sameduck-1', 'lowered-11', 'lowering-11', 'risen-2', 'rising-2', 'slip-11', 'sliplate-11',
-         'riseescape-1', 'riselast-1')
+         'riseescape-1', 'riselast-1', 'decider-10', 'decider-2', 'decider-11')
 
 
 def schedule(name: str) -> str:
@@ -51,7 +51,7 @@ def schedule(name: str) -> str:
             previous = mask
     edges = ",\n".join(f"    [{tick}] = {{{', '.join(changes[tick])}}}" for tick in sorted(changes))
     shots = "true" if name in cv.FLIGHTS else "false"
-    score = "true" if name in cv.SECOND_KNOCKOUTS else "false"
+    score = "true" if name in cv.MATCH_KOS else "false"
     return f"return {{steps = {{{p1}, {p2}}}, ticks = {last-start}, shots = {shots}, score = {score}, edges = {{\n{edges}\n}}}}\n"
 
 

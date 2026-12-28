@@ -342,8 +342,11 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `sliplate-11` | Han tries Guard at 1570. Tifa catches him and lands the throw at 1686. | 720 | 36,720 |
 | `riseescape-1` | Tifa releases Guard at 1565. Han reaches low and misses. | 720 | 36,720 |
 | `riselast-1` | Tifa releases Guard at 1566. Han catches her at 1573. | 720 | 36,720 |
+| `decider-10` | Sephiroth ties the score at 3628. Cloud [wins round three](#deciding-round-three). | 3,526 | 183,352 |
+| `decider-2` | P2 Godhand loses the second round and wins the third at 6977. | 5,567 | 289,484 |
+| `decider-11` | Tifa wins 2–1 after Han knocks her out at 4486. | 5,107 | 260,457 |
 
-All 50 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 49,807 paired ticks and 2,558,776 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All 53 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 64,007 paired ticks and 3,292,069 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -362,7 +365,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 4,154 recordings. The two players match across 2,654,591 paired ticks and 136,596,273 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 4,171 recordings. The two players match across 2,737,427 paired ticks and 140,864,170 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -393,6 +396,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `rounds` | 16 | Koji and Inoba through the end of a round, including the last scoring kick, a late throw, a landing catch and the same buttons a tick apart |
 | `restarts` | 28 | Play into round two after a knockout or a draw on every stage and after a kick at the bell on six stages |
 | `victories` | 17 | [Two knockouts and the match result](#winning-the-second-point) with each fighter. Compare both scores and the clock on every tick. |
+| `deciders` | 17 | [Win 2–1](#deciding-round-three) after the other fighter ties the score in round two. Repeat with each winner. |
 | `chase` | 18 | Run and press Low with each fighter, then put Django on the receiving end. Seven bouts reach the next round. |
 | `points` | 11 | [Win a point](#a-knockout-for-every-fighter) with the remaining eleven fighters, including a linked Low and two launches into the ropes. |
 | `ropes` | 17 | Approach the ropes together and try a grab with [each fighter](#grabs-from-the-side-and-behind). |
@@ -529,6 +533,25 @@ To follow Cloud against Sephiroth, run `python3 -B tools/check_versus.py --case 
 In `victory-2`, Godhand wins as Player 2. Check Doza’s HP at 2886 and 4622, then the 0–2 result at 4817. The [rematch test](../tests/test_native_fighter.py) returns to Ready, waits 128 ticks and plays the same inputs again. It checks the score reset, winner, duration and both final poses for every pairing.
 
 US `EZ00.EXE` stores the match phase at `0x800f6c88`, the clock at `0x800f6c94`, the decision at `0x800f6ca0` and the two point counters at `0x800f6c20` and `0x800f6c6c`. The [recompiled observer](../tools/observe_versus.c) and the [emulator observer](../tools/observe_redux.lua) read them independently. The decision byte persists into the countdown, so the checks use it on the verdict tick. They compare the clock, both scores, the verdict and the Ready and Result flags every tick.
+
+### Deciding round three
+
+Win one round each in a first-to-two match. Both scores should survive the next countdown. Health and the clock reset. In `--suite deciders` each of the 17 fighters wins 2–1 on Dome. The [native rematch test](../tests/test_native_fighter.py) replays the same inputs after Accept and checks that both scores start at zero.
+
+To pause just before round three, run `python3 -B tools/check_versus.py --case decider-10 --mcp-at 3887`. Send all the printed calls in order. Then send `step` with `{"frames":1}`. The screen should change from `ready` to `playing`, with 3840 ticks on the clock and one win each.
+
+| US tick | Cloud vs. Sephiroth |
+| --- | --- |
+| 2275 | Cloud leads 1–0. |
+| 3626 | Sephiroth knocks Cloud out. |
+| 3628 | The score reaches 1–1. The clock holds at 2748. |
+| 3758 | Ready begins. Both fighters have 184 HP. |
+| 3888 | Round three goes live. |
+| 4745 | Cloud knocks Sephiroth out with the opening attack sequence. |
+| 4747 | Cloud leads 2–1. |
+| 4940 | Result names Player 1 as the winner. |
+
+In `decider-2`, Player 2 wins. Godhand takes the first round, Doza ties the match and Godhand wins at 6977. In `decider-12`, Koji chases Django from the right in the second round. Check Django’s HP at 4469, then Koji’s at 6212. The [same US score fields](#winning-the-second-point) apply in all three rounds.
 
 ### Running attacks at the wall
 

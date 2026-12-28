@@ -914,18 +914,22 @@ def stage_rounds() -> dict:
     return cases
 
 
+def chase_pads(side: int) -> tuple[str, str]:
+    directions = ("right", "left")
+    commands = ["", ""]
+    commands[1-side] = f"1500 {directions[1-side]} 8"
+    commands[side] = "\n".join(
+        f"{at} {directions[side]} 18\n{at+10} cross 6"
+        for at in range(1500, 3100, 80))
+    return commands[0], commands[1]
+
+
 def chase_trials() -> dict:
     """Press Low during a run, then turn and pursue through the round change."""
     cases = {}
     for one, two, side, who in [*ROSTER, (14, 12, 0, None)]:
-        directions = ("right", "left")
-        commands = ["", ""]
-        commands[1-side] = f"1500 {directions[1-side]} 8"
-        commands[side] = "\n".join(
-            f"{at} {directions[side]} 18\n{at+10} cross 6"
-            for at in range(1500, 3100, 80))
         label = "chase-django" if who is None else f"finish-{who}"
-        cases[label] = (one, two, 3380, *commands)
+        cases[label] = (one, two, 3380, *chase_pads(side))
     return cases
 
 
@@ -1191,29 +1195,62 @@ SECOND_KNOCKOUTS = {
 }
 
 
-def victory_trials() -> dict:
-    """Win the match by repeating each fighter's first knockout inputs."""
+# US EZ00.EXE on Dome. Pin the second and third knockout ticks by
+# winning fighter. The opponent takes round two to tie the match.
+DECIDERS = {
+    14: (4558, 6150), 4: (4558, 6363), 11: (4486, 6312), 1: (4486, 6006),
+    7: (5046, 7206), 2: (5046, 6782), 10: (3626, 4745), 13: (3626, 4979),
+    3: (4484, 5818), 8: (4484, 6480), 15: (4302, 6173), 9: (4302, 5577),
+    16: (4921, 6784), 6: (4921, 6813), 17: (4093, 5679), 19: (4093, 5456),
+    12: (4469, 6212),
+}
+MATCH_KOS = {}
+
+
+def point_case(who: int) -> str:
+    return f"point-{who}" if f"point-{who}" in CASES else f"finish-{who}"
+
+
+def match_trials(decider: bool) -> dict:
+    """Win twice with each fighter, with or without an opposing point."""
     cases = {}
-    for _, _, _, who in ROSTER:
-        name = f"point-{who}" if f"point-{who}" in CASES else f"finish-{who}"
-        one, two, _, *scripts = CASES[name]
-        ko, _ = KNOCKOUTS[name]
+    for one, two, side, who in ROSTER:
+        opening = point_case(who)
+        first, loser = KNOCKOUTS[opening]
+        start = selection(opening)[0]
+        lead = CASES[opening][3:]
+        if decider:
+            tag = f"decider-{who}"
+            second, final = DECIDERS[who]
+            # Koji is on P2 against Django. In his usual trial against
+            # Inoba he's on P1, so the two runs must change direction.
+            reply = chase_pads(1) if who == 12 else CASES[point_case((one, two)[1-side])][3:]
+            scripts = (lead, reply, lead)
+            falls = ((first, loser), (second, 3-loser), (final, loser))
+        else:
+            tag = f"victory-{who}"
+            scripts = (lead, lead)
+            falls = ((first, loser), SECOND_KNOCKOUTS[tag])
         # Resume the inputs 260 ticks after the hit. The countdown can
         # hold a pose for an extra tick, so keep any delay in the trace.
-        shift = ko + 260 - selection(name)[0]
-        both = []
-        for text in scripts:
-            first = [row.split() for row in text.splitlines()]
-            both.append("\n".join(f"{int(t)+offset} {key} {duration}"
-                                  for offset in (0, shift) for t, key, duration in first if int(t) < ko))
-        tag = f"victory-{who}"
-        KNOCKOUTS[tag] = KNOCKOUTS[name]
-        cases[tag] = (one, two, SECOND_KNOCKOUTS[tag][0]+195, *both)
+        commands = [[], []]
+        shift = 0
+        for pads, (ko, _) in zip(scripts, falls, strict=True):
+            for pad, text in zip(commands, pads):
+                for row in text.splitlines():
+                    t, key, duration = row.split()
+                    if int(t)+shift < ko:
+                        pad.append(f"{int(t)+shift} {key} {duration}")
+            shift = ko+260-start
+        KNOCKOUTS[tag] = falls[0]
+        MATCH_KOS[tag] = falls
+        cases[tag] = (one, two, falls[-1][0]+195, *("\n".join(pad) for pad in commands))
     return cases
 
 
-add_suite("victories", victory_trials())
+add_suite("victories", match_trials(False))
 add_suite("grabdefense", grab_defense_trials())
+add_suite("deciders", match_trials(True))
 
 
 def mcp_replay(name: str, tick: int) -> list[dict]:
@@ -1270,7 +1307,7 @@ SHOT_FRAME = struct.Struct("<I24i")
 def trial_env(name: str, **options: str) -> dict[str, str]:
     env = dict(os.environ, **options)
     env.pop("EHR_TRIAL_SCORE", None)
-    if name in SECOND_KNOCKOUTS:
+    if name in MATCH_KOS:
         env["EHR_TRIAL_SCORE"] = "1"
     env.pop("EHR_TRIAL_SHOTS", None)
     if name in FLIGHTS:
@@ -1290,7 +1327,7 @@ def score_frames(path: Path, ticks: int) -> list[tuple]:
 
 def check_score(name: str, folder: Path, start: int, last: int, *, live: bool) -> None:
     """Compare both win counters, clock, verdict pulse, Ready and Result."""
-    if name not in SECOND_KNOCKOUTS:
+    if name not in MATCH_KOS:
         return
     native = score_frames(folder / "native-score.bin", last-start)
     if live:
@@ -1298,29 +1335,34 @@ def check_score(name: str, folder: Path, start: int, last: int, *, live: bool) -
         for tick, (a, b) in enumerate(zip(native, reference), start+1):
             if a != b:
                 raise SystemExit(f"{name} tick {tick} score native {a} reference {b}")
-    # Check the two points independently even if the recordings agree.
-    first, loser = KNOCKOUTS[name]
-    second, _ = SECOND_KNOCKOUTS[name]
-    winner = 3-loser
-    # Dome holds the first pose one tick longer in all these pairings
-    # except Koji vs. Inoba. Neither Ready nor a verdict runs the clock.
-    resume = first + (261 if name in ("victory-14", "victory-4") else 262)
+    # Check every point even if the recordings agree. A fall to zero,
+    # the verdict pulse and the score change occupy successive ticks.
+    rounds = MATCH_KOS[name]
+    index = 0
+    ko, loser = rounds[index]
+    wins = [0, 0]
+    resume = start + 1
+    # Dome holds the first pose of Ready for an extra tick in all
+    # these pairings except Koji vs. Inoba.
+    delay = 261 if CASES[name][:2] == (14, 4) else 262
     for tick, (clock, one, two, verdict, ready, result) in enumerate(native, start+1):
-        if tick < first+132:
-            elapsed = min(tick-1, first)-start
-        else:
-            elapsed = max(0, min(tick, second+1)-resume)
-        if clock != 3840-elapsed or ready != (first+132 <= tick < resume):
+        if tick == ko+132 and index+1 < len(rounds):
+            resume = ko+delay
+            index += 1
+            ko, loser = rounds[index]
+        elapsed = max(0, min(tick, ko+1)-resume)
+        if clock != 3840-elapsed or ready != (tick < resume):
             raise SystemExit(f"{name} tick {tick} clock {clock}, Ready {ready}, "
                              f"expected clock {3840-elapsed} and play at {resume}")
-        points = int(tick >= first+2) + int(tick >= second+2)
-        wins = (points, 0) if winner == 1 else (0, points)
-        decision = winner if tick in (first+1, second+1) else 0
-        if (one, two) != wins or verdict != decision or result != (tick == second+195):
-            raise SystemExit(f"{name} tick {tick} expected P{winner} at {points} points, verdict {decision}, "
-                             f"got {one}-{two}, verdict {verdict}, result {result}")
+        winner = 3-loser
+        if tick == ko+2:
+            wins[winner-1] += 1
+        decision = winner if tick == ko+1 else 0
+        if [one, two] != wins or verdict != decision or result != (tick == rounds[-1][0]+195):
+            raise SystemExit(f"{name} tick {tick} expected P{winner} round score {wins[0]}-{wins[1]}, "
+                             f"verdict {decision}, got {one}-{two}, verdict {verdict}, result {result}")
     if live:
-        print(f"{name}  {len(native)} matching score samples  P{winner} won 2-0", flush=True)
+        print(f"{name}  {len(native)} matching score samples  P{winner} won {max(wins)}-{min(wins)}", flush=True)
 
 
 def shot_frames(path: Path, ticks: int) -> list[tuple]:
@@ -1390,7 +1432,7 @@ def fingerprints(traces: dict[str, str]) -> dict[str, str]:
 def first_knockout(name: str, start: int, trace: bytes) -> int:
     """Check each new drop to zero, returning the first KO for the report."""
     expected = KNOCKOUTS.get(name)
-    final = SECOND_KNOCKOUTS.get(name)
+    extra = list(MATCH_KOS.get(name, ())[1:])
     hp = struct.Struct("<i")
     down = [False, False]
     found = []
@@ -1402,8 +1444,8 @@ def first_knockout(name: str, start: int, trace: bytes) -> int:
     result = found[0] if found else None
     if result != expected:
         raise SystemExit(f"{name} first knockout (tick, player) {result}, expected {expected}")
-    if found[1:] != ([final] if final else []):
-        raise SystemExit(f"{name} additional knockouts (tick, player) {found[1:]}, expected {final}")
+    if found[1:] != extra:
+        raise SystemExit(f"{name} additional knockouts (tick, player) {found[1:]}, expected {extra}")
     return result[0] if result else 0
 
 
@@ -1463,7 +1505,7 @@ def compare(name: str, folder: Path, start: int, last: int, trace: bytes) -> tup
                 raise SystemExit(f"{name} tick {tick} P{side+1} bone {i} native {x} reference {y}")
             poses += 1
     ko = first_knockout(name, start, trace)
-    kos = f"{ko}, {SECOND_KNOCKOUTS[name][0]}" if name in SECOND_KNOCKOUTS else ko or "-"
+    kos = ", ".join(str(t) for t, _ in MATCH_KOS[name]) if name in MATCH_KOS else ko or "-"
     print(f"{name}  {ticks} matching ticks for both players  KO {kos}  "
           f"{STATE.size // 4} fields and {poses} joint transforms  SHA-256 {digest.hexdigest()}", flush=True)
     return ticks, poses, digest.hexdigest()
@@ -1556,7 +1598,7 @@ def main():
             ticks, poses, traces[name] = compare(name, folder, start, last, trace)
             del trace
             (folder/"reference.bin").unlink()
-            if name in SECOND_KNOCKOUTS:
+            if name in MATCH_KOS:
                 (folder/"native-score.bin").unlink()
                 (folder/"reference-score.bin").unlink()
             if name in FLIGHTS:

@@ -123,6 +123,19 @@ class Replay(unittest.TestCase):
                         self.assertEqual(edge[3], check_versus.CASES["ropethrow-14"][3] +
                                          f"\n{tick} {button} 12")
                 continue
+            if suite == "deciders":
+                self.assertEqual(set(names), {f"decider-{who}" for who in roster})
+                self.assertEqual(set(check_versus.DECIDERS), roster)
+                for case in names:
+                    one, two, last, *_ = check_versus.CASES[case]
+                    first, second, final = check_versus.MATCH_KOS[case]
+                    self.assertEqual((one, two)[2-final[1]], int(case.split("-")[1]))
+                    self.assertEqual(first, check_versus.KNOCKOUTS[case])
+                    self.assertEqual((second[1], final[1]), (3-first[1], first[1]))
+                    self.assertGreater(second[0], first[0]+262)
+                    self.assertGreater(final[0], second[0]+262)
+                    self.assertEqual(last, final[0]+195)
+                continue
             if suite == "victories":
                 self.assertEqual(set(names), {f"victory-{who}" for who in roster})
                 self.assertEqual(set(names), set(check_versus.SECOND_KNOCKOUTS))
@@ -251,6 +264,18 @@ class Replay(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "additional knockouts"):
                 cv.first_knockout(case, initial-1, opening + ending)
 
+        # In a split match the second KO must come from the opposite
+        # side and both health bars must reset before the deciding hit.
+        case = "decider-10"
+        first, second, final = [tick for tick, _ in cv.MATCH_KOS[case]]
+        live = standing + standing
+        start = (standing + down) + live*(second-first-1)
+        end = live*(final-second-1) + standing + down
+        self.assertEqual(cv.first_knockout(case, first-1, start + down + standing + end), first)
+        for middle, tail in ((standing+down, end), (down+standing, b"")):
+            with self.assertRaisesRegex(SystemExit, "additional knockouts"):
+                cv.first_knockout(case, first-1, start+middle+tail)
+
     def test_live_score_and_native_verdict(self):
         cv = check_versus
         with tempfile.TemporaryDirectory() as temp:
@@ -275,6 +300,7 @@ class Replay(unittest.TestCase):
     def test_redux_uses_the_native_input_edges_and_verified_routes(self):
         self.assertRaises(ValueError, check_redux.schedule, "knockout")
         self.assertIn("ticks = 2173, shots = false, score = true", check_redux.schedule("victory-10"))
+        self.assertIn("ticks = 3526, shots = false, score = true", check_redux.schedule("decider-10"))
         self.assertIn("score = false", check_redux.schedule("point-13"))
         self.assertEqual({player for case in check_redux.CASES
                           for player in check_versus.CASES[case][:2]},
@@ -762,6 +788,23 @@ class NativeFighter(unittest.TestCase):
             self.assertEqual(state["frame"], tick-check_versus.selection(case)[0])
             return state
 
+        # At 1-1 the second verdict must lead to a new countdown.
+        # Check the last Ready pose, the first live pose and P1's
+        # deciding blow against the split Cloud vs. Sephiroth replay.
+        case = "decider-10"
+        first, second, final = (tick for tick, _ in check_versus.MATCH_KOS[case])
+        for tick, round_id, phase, wins, remaining in (
+                (first+2, 1, "finished", (1, 0), 2981),
+                (second+2, 2, "finished", (1, 1), 2748),
+                (second+132, 3, "ready", (1, 1), 3840),
+                (second+261, 3, "ready", (1, 1), 3840),
+                (second+262, 3, "playing", (1, 1), 3840),
+                (final+195, 3, "result", (2, 1), 2982)):
+            with self.subTest(case=case, tick=tick):
+                state = round_sample(case, tick)
+                self.assertEqual((state["round"], state["screen"], state["clock"]), (round_id, phase, remaining))
+                self.assertEqual(tuple(p["wins"] for p in state["players"]), wins)
+
         # US EZ00.EXE 0x800f6ca0 and the two point counters. The kick
         # in bell-late still hits, but the decision is already a draw.
         for case, tick, hp, winner in (("bell-last", 5264, 172, 1),
@@ -895,9 +938,10 @@ class NativeFighter(unittest.TestCase):
         # Finish a first-to-two match for each fighter, then press
         # Accept. Quick start opens on the last Ready pose, so let the
         # rematch play its first 128 idle ticks before repeating both pads.
-        for case, (second, loser) in check_versus.SECOND_KNOCKOUTS.items():
+        for case, rounds in check_versus.MATCH_KOS.items():
             with self.subTest(case=case):
-                replay = check_versus.mcp_replay(case, second+195)
+                final, loser = rounds[-1]
+                replay = check_versus.mcp_replay(case, final+195)
                 calls = [(r["name"], r["arguments"]) for r in replay]
                 size = len(calls)
                 repeat = [("rematch", {}), ("step", {"frames": 128})] + calls[1:]
@@ -905,11 +949,12 @@ class NativeFighter(unittest.TestCase):
                 self.assertFalse(any(r["isError"] for r in replies))
                 states = [json.loads(r["content"][0]["text"]) for r in replies[:-1]]
                 end, ready, last = states[size-2], states[size], states[-2]
-                duration = second+195-check_versus.selection(case)[0]
+                duration = final+195-check_versus.selection(case)[0]
                 winner = 3-loser
                 self.assertEqual((end["screen"], end["frame"], end["finish_ticks"], end["round"]),
-                                 ("result", duration, 195, 2))
-                self.assertEqual(score(end), (winner, winner, 2*int(winner == 1), 2*int(winner == 2)))
+                                 ("result", duration, 195, len(rounds)))
+                points = [sum(lost != side for _, lost in rounds) for side in (1, 2)]
+                self.assertEqual(score(end), (winner, winner, *points))
                 self.assertFalse(end["timed_out"])
                 self.assertEqual(end["players"][loser-1]["hp"], 0)
                 self.assertEqual((ready["screen"], ready["round"], score(ready)), ("ready", 1, (0, 0, 0, 0)))
