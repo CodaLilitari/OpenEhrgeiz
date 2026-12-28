@@ -179,6 +179,7 @@ The development build adds `combat`. Use the adapter and player from the same ch
 
 - Run `python3 -B tools/check_versus.py --case max-1 --mcp-at 1661` and send the printed calls. Call `combat` with `{}`. P2 Han has three reserved projectile slots with `launched` false. Send `step` with `{"frames":1,"p2":["circle"]}` and call `combat` again. All three launched missiles have position `[695,1114,-41]`. Count slots, even when positions coincide. The list omits expired effects. `velocity` and `step` are raw motion fields. Guidance, collisions and tethers can change the next position.
 - Run `--case slipm1-3 --mcp-at 1513` and call `combat`. Lee has two ticks left to change his running Heavy (`opening_time` is 2 and `opening_run` is true). `opening_key` is 48, the High and Low button mask. Step one tick holding just those two buttons. Lee switches to standing Heavy and `damage` drops from 30 to 20. This is the move's damage before guarding, counters or combo scaling.
+- In `--case shortair-8 --mcp-at 1588`, P2 Yoko has three reserved charges. Step once and call `combat` to see them separate. Two are still bouncing at tick 1907 and disappear at 1908. `launched` means the projectile is active on this tick. Godhand’s grenade can occupy a slot for one more tick while waiting to detonate.
 - Use `--case drivelow-16 --mcp-at 1598` and call `combat`. Yuffie has three launched stars at `[306,1185,-143]` with `aim` set to `low`. Step 12 ticks holding P1 Power. The three heights are now 204, 352 and 453. `aim` describes the release (`level`, `high` or `low`). The actual trajectory can change in flight.
 - In `--case driveguard-3 --mcp-at 1586`, Lee still has `weapon` set with `weapon_mode` zero. His `cast_pending` is 0x5745. Step six ticks holding P1 Guard and Power. His staff is still visible and its contact mode is now 1.
 - Use `--case holdpower-12 --mcp-at 1581` to see P1 Django's `chain` of 26568 (0x67c8) and `chain_time` of 1. Step one tick. The queued ID becomes the current action and the queue clears. `buffered` is the pending button mask, `cast_pending` a deferred cast and `next` the pending reaction. Zero means empty.
@@ -292,9 +293,9 @@ The [92 values per fighter](../tools/versus_trial.h) include motion, facing, pos
 
 ### Projectile paths
 
-The `charge`, `timing` and `drive` suites also compare every active projectile position in [59 single-caster recordings](../data/versus-shots-us.json) across 11 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
+The `charge`, `timing`, `drive` and `air` suites also compare every active projectile position in [99 single-caster recordings](../data/versus-shots-us.json) across 12 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). Thrown explosives use `0xad8` while airborne. Yoko's charges keep moving there after arming, with contact one tick behind. The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
 
-These 41,666 ticks contain 3,846 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters, impact art, Yoko’s cord, mines and airborne explosives. The fighter and joint checks still run on all of these attacks.
+These 64,256 ticks contain 9,807 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters, impact art, Yoko’s cord and planted mines. The fighter and joint checks still run on all of these attacks.
 
 | Replay | What to check |
 | --- | --- |
@@ -303,6 +304,9 @@ These 41,666 ticks contain 3,846 active positions. The checks cover launch, flig
 | `driveheavy-2` | Godhand launches the low shot. Holding both buttons steers it upward. Compare the flight with `drivelow-2` from tick 1592 (US `EZ00.EXE` at `0x800727a4`). |
 | `ptap-2` | Godhand’s shot skims a wall and disappears on its third hard contact. |
 | `doublepower-11` | Tifa’s second shot stops steering and continues along the wall. |
+| `airpower-11` | Tifa’s fireball hits the floor at tick 1625, rises and reflects from the wall at tick 1646 (US `EZ00.EXE` at `0x80071b50`). |
+| `rushpower-2` | Godhand uses the current fighter positions for the first step. At tick 1583 the wall reflects his grenade. Ground contact on the next tick uses the reduced speed (`0x80072004`, `0x80072f88` and `0x800730ac`). |
+| `rushpower-16` | Yuffie’s smoke lasts through tick 1591, counting the break tick in the 30-tick lifetime (`0x80076ab4`). |
 | `max-13` | Sephiroth’s second bolt keeps moving along the floor before its fourth contact. |
 
 See US `EZ00.EXE` at `0x80070ef0` (steering), `0x80072df8` and `0x800730f0` (launcher impacts), `0x8007610c`, `0x80076844` and `0x80076db8` (blade arc and contact), and `0x8007ac00` and `0x8007ad28` (falling bolts).

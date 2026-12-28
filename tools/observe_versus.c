@@ -56,17 +56,21 @@ static void record(unsigned player) {
 }
 
 /* In these single-caster recordings, the six occupied US EZ00.EXE
- * emitter records start at 0x80163fa8. Take the contact point (+0xb60),
- * not next tick's leading edge (+0xad8) or an attached emitter.
- * A spent sword bolt can remain in memory after the fourth contact. */
+ * emitter records start at 0x80163fa8. Most publish the contact point
+ * at +0xb60. Thrown explosives move at +0xad8 before they arm. Yoko's
+ * charges keep moving there while +0xb60 trails by a tick. Ignore
+ * attached emitters, embedded stars and spent sword bolts. */
 static void record_shots(void) {
     trial_shots f = {0};
     for (unsigned i = 0; i < 6; ++i) {
         unsigned at = 0x163fa8 + i*0xd74;
         unsigned flags = ehr_u32(psx_ram+at);
-        if (flags != 0x4860212 && flags != 0x5860212 && flags != 0x4860252 &&
-            !(flags == 0x4060202 && half(at+0xb90) <= 4)) continue;
-        for (unsigned k = 0; k < 3; ++k) f.position[f.count][k] = word(at+0xb60+4*k);
+        unsigned mode = ehr_u32(psx_ram+at+4);
+        int thrown = flags == 0x4840212 && (mode & 0x10000);
+        if (!thrown && flags != 0x4860212 && flags != 0x5860212 && flags != 0x4860252 &&
+            flags != 0x7960212 && !(flags == 0x4060202 && half(at+0xb90) <= 4)) continue;
+        unsigned point = thrown || (flags == 0x4860212 && mode == 0x10000) ? 0xad8 : 0xb60;
+        for (unsigned k = 0; k < 3; ++k) f.position[f.count][k] = word(at+point+4*k);
         ++f.count;
     }
     if (fwrite(&f,sizeof f,1,shots) != 1) exit(37);

@@ -488,6 +488,22 @@ class NativeFighter(unittest.TestCase):
                           (data(3)["players"][0], data(5)["players"][0])],
                          [(True, 0, 0x5745), (True, 1, 0)])
 
+        # Keep Yoko's charges through their last live tick. One explodes
+        # early, while the two others are still bouncing after tick 1684.
+        calls = check_versus.mcp_replay("shortair-8", 1588)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 1}), ("combat", {}),
+                          ("step", {"frames": 96}), ("combat", {}),
+                          ("step", {"frames": 222}), ("combat", {}),
+                          ("step", {"frames": 1}), ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        charges = [data(i)["players"][1]["projectiles"] for i in (3, 5, 7, 9, 11)]
+        self.assertEqual([s["launched"] for s in charges[0]], [False]*3)
+        self.assertEqual([s["launched"] for s in charges[1]], [True]*3)
+        self.assertEqual([sorted(s["position"] for s in shots) for shots in charges[2:]],
+                         [[[1592, 123, -521], [3477, 118, 950]],
+                          [[-870, 106, 2326], [1090, 116, -1515]], []])
+
         # Lee falls back to standing Heavy on release. The move samples
         # distance before closing, so its far hit has 20 damage, not 25.
         calls = check_versus.mcp_replay("slipm1-3", 1513)

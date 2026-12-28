@@ -2803,13 +2803,25 @@ static void clip_shot(const ehr_duel *d, ehr_projectile *s, ehr_vec advance, int
     /* US EZ00.EXE 0x80072df8. A guided launcher round still
      * collides with the upper perimeter. */
     int outside = 0;
-    int bounded = s->guided && (s->source == GODHAND || s->source == VINCENT);
+    int bounded = (s->guided && (s->source == GODHAND || s->source == VINCENT)) ||
+                  (s->mode == EHR_AIR_SHOT && s->source == TIFA);
     ehr_vec clipped = ehr_stage_shot(&d->stage,advance,radius,bounded ? NULL : &outside);
     if (outside && s->duration > s->age+20) s->duration = s->age+20;
     int x = advance.x != clipped.x, z = advance.z != clipped.z;
     int floor = advance.y != clipped.y;
     if (x || z || floor) {
         s->step = minus(clipped,s->origin);
+        /* US EZ00 0x80071b50. The airborne fireball reflects the
+         * next velocity on either wall and reverses pitch once. */
+        if (s->source == TIFA && s->mode == EHR_AIR_SHOT) {
+            if (x) s->next.x = -s->next.x;
+            if (z) s->next.z = -s->next.z;
+            if (floor && !s->impacts++) {
+                s->pitch = -s->pitch;
+                s->next.y = -s->next.y;
+            }
+            return;
+        }
         int bounce = x ? -s->yaw : s->yaw;
         if (z) bounce = 2048-bounce;
         if (abs(wrap(bounce-s->yaw)) >= 683) ++s->impacts;
@@ -3180,6 +3192,11 @@ static int tether(ehr_duel *d, unsigned i, ehr_projectile *s) {
 /* Han's heel missile steers after 40 ticks, including on the ground.
  * Airborne casts leave at a downward angle. The visible point, hit
  * vector and next velocity all update on different ticks. */
+static int opponent_heading(const ehr_duel *d, unsigned i) {
+    ehr_vec v = minus(d->player[1-i].pelvis,d->player[i].pelvis);
+    return ehr_heading(&d->volumes,v.x,v.z);
+}
+
 static void flight_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
     const ehr_combatant *p = &d->player[i], *q = &d->player[1-i];
     int rocket = s->source == HAN;
@@ -3188,14 +3205,18 @@ static void flight_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
         s->origin = emission(p);
         s->yaw = p->actor.yaw;
         s->pitch = s->mode == EHR_AIR_SHOT ? 512 : 0;
-        s->step = trajectory(s->yaw,s->pitch,s->speed);
+        /* US EZ00 0x80072004 and 0x800721c8. Aim the first step at
+         * the opponent before taking the launcher's orientation. */
+        int aim = s->source == VINCENT ? opponent_heading(d,i) : s->yaw;
+        s->step = trajectory(aim,s->pitch,s->speed);
     } else {
         s->origin = plus(s->origin,s->step);
         s->step = s->velocity = s->next;
     }
     if (rocket && time <= 10) s->step.y -= 10;
     if (rocket && time >= 11 && s->speed < 250) s->speed += 5;
-    s->next = trajectory(s->yaw,s->pitch,s->speed);
+    if (s->source != TIFA || time == 1)
+        s->next = trajectory(s->yaw,s->pitch,s->speed);
     ehr_vec at = plus(s->origin,s->step);
     unsigned k = (time-1)%5;
     ehr_vec diff = minus(s->track[k],at);
@@ -3215,7 +3236,7 @@ static void flight_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
         s->yaw = (s->yaw + (wrap(yaw-s->yaw) < 0 ? -turn_limit : turn_limit))&4095;
         s->next = trajectory(s->yaw,s->pitch,s->speed);
     }
-    clip_shot(d,s,at,307,!rocket);
+    clip_shot(d,s,at,307,0);
     if (rocket && time == 90) s->next = (ehr_vec){0};
     if (rocket && time == 91) s->radius = 1024;
 }
@@ -3258,7 +3279,7 @@ static void grenade(ehr_duel *d, unsigned i, ehr_projectile *s) {
     if (s->age == 1) {
         s->origin = emission(&d->player[i]);
         s->yaw = (s->yaw+d->player[i].actor.yaw)&4095;
-        s->velocity = trajectory(s->yaw,512,s->speed);
+        s->velocity = trajectory(heavy ? opponent_heading(d,i) : s->yaw,512,s->speed);
     }
     s->track[0] = s->origin;
     ehr_vec at = plus(s->origin,s->velocity);
@@ -3288,10 +3309,18 @@ static void grenade(ehr_duel *d, unsigned i, ehr_projectile *s) {
             if (heavy) clipped.y += vy;
             else s->radius = 307;
         }
-        if (at.x != clipped.x) s->yaw = -s->yaw;
-        if (at.z != clipped.z) s->yaw = 2048-s->yaw;
-        s->yaw &= 4095;
-        s->velocity = trajectory(s->yaw,512,s->speed);
+        if (heavy) {
+            /* US EZ00 0x80072f88..0x800730e8. Halving speed affects
+             * the next ground bounce. Walls reflect the current step. */
+            if (ground) s->velocity = trajectory(s->yaw,512,s->speed);
+            if (at.x != clipped.x) s->velocity.x = -s->velocity.x;
+            if (at.z != clipped.z) s->velocity.z = -s->velocity.z;
+        } else {
+            if (at.x != clipped.x) s->yaw = -s->yaw;
+            if (at.z != clipped.z) s->yaw = 2048-s->yaw;
+            s->yaw &= 4095;
+            s->velocity = trajectory(s->yaw,512,s->speed);
+        }
     }
     s->origin = clipped;
     s->velocity.y = vy;
@@ -3348,7 +3377,8 @@ static void bomb(ehr_duel *d, unsigned i, ehr_projectile *s) {
         s->mode = EHR_SMOKE;
         s->velocity = (ehr_vec){0};
         at.y = floor+1125;
-        s->duration = s->age+32;
+        /* US EZ00 0x80076ab4. The break tick counts toward the 30. */
+        s->duration = s->age+29;
     }
     ehr_vec clipped = ehr_stage_ball(&d->stage,at,radius);
     if (clipped.x != at.x) s->velocity.x = -s->velocity.x;
@@ -3363,7 +3393,8 @@ static void air_power(const ehr_duel *d, const ehr_combatant *p, ehr_projectile 
     int speed = type == HAN ? 20 : type == TIFA || thrown ? 130 : 182;
     *s = (ehr_projectile){.source=type,.origin=emission(p),.index=index,
                           .mode=thrown ? EHR_BOMB : EHR_AIR_SHOT,
-                          .duration=type == HAN ? 92 : type == GODHAND ? 65 : 96,
+                          .duration=type == HAN ? 92 : type == GODHAND ? 65 :
+                                    type == TIFA ? 80 : type == YOKO ? 319 : 96,
                           .damage=type == GODHAND ? 30 : 20,.speed=speed,.radius=thrown ? 0 : 307,
                           .previous={INT32_MAX,INT32_MAX,INT32_MAX}};
     if (type == YOKO) {
@@ -3400,8 +3431,12 @@ static void detonate(ehr_duel *d, ehr_projectile *s) {
 int ehr_projectile_launched(const ehr_projectile *s) {
     /* Several casts reserve an emitter one tick before detachment.
      * Its initial position still belongs to the release pose. */
-    return s->duration && (s->age || s->mode != EHR_NORMAL_SHOT ||
-           s->source == TIFA || s->source == DJANGO || s->source == YOKO || sword(s->source));
+    if (!s->duration) return 0;
+    if (s->mode == EHR_BOMB)
+        return s->age && (s->source != GODHAND || s->age < s->duration);
+    if (s->mode == EHR_AIR_SHOT) return s->age || s->source == TIFA;
+    return s->age || s->mode != EHR_NORMAL_SHOT || s->source == TIFA ||
+           s->source == DJANGO || s->source == YOKO || sword(s->source);
 }
 
 static int can_clash(const ehr_projectile *s) {
@@ -3744,11 +3779,7 @@ static void displace(ehr_duel *d, unsigned side) {
 }
 
 static void focus(ehr_duel *d) {
-    for (unsigned j = 0; j < 2; ++j) {
-        ehr_combatant *p = &d->player[j];
-        ehr_vec v = minus(d->player[1-j].pelvis,p->pelvis);
-        p->heading = ehr_heading(&d->volumes,v.x,v.z);
-    }
+    for (unsigned j = 0; j < 2; ++j) d->player[j].heading = opponent_heading(d,j);
 }
 
 int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
