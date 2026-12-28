@@ -532,6 +532,20 @@ class NativeFighter(unittest.TestCase):
                          [[[1592, 123, -521], [3477, 118, 950]],
                           [[-870, 106, 2326], [1090, 116, -1515]], []])
 
+        # The same held buttons produce a Heavy on the last opening
+        # tick, or a planned follow-up when the Low is one tick later.
+        for name, action, pressed, link, wait in (
+                ("foldhl2-3", 0x572a, 0, 0, 0), ("foldhl3-3", 0x5735, 32, 0x575b, 11)):
+            with self.subTest(case=name):
+                calls = check_versus.mcp_replay(name, 1564)
+                replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                                 [("combat", {}), ("step", {"frames": 11}), ("combat", {}), ("stop", {})])
+                self.assertFalse(any(r["isError"] for r in replies))
+                p = data(3)["players"][0]
+                self.assertEqual((p["input"], p["pressed"], p["action"], p["chain"], p["chain_time"]),
+                                 (48, pressed, action, link, wait))
+                self.assertEqual(data(5)["players"][0]["action"], link or action)
+
         # Lee falls back to standing Heavy on release. The move samples
         # distance before closing, so its far hit has 20 damage, not 25.
         calls = check_versus.mcp_replay("slipm1-3", 1513)

@@ -263,8 +263,11 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `clinch` | 170 | All four directions, High, Low, Power or another grab after a catch, plus the defender trying High or grab |
 | `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
 | `release` | 119 | Let go of the direction just after running High, Low, Heavy, Grab, guarded High, guarded Low or Power |
+| `chords` | 272 | Press a second button one to three ticks after the first, with or without overlap. Change the run direction input on the same tick or keep running. |
 | `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
+
+Compare `foldhl2-3` with `foldhl3-3` at US tick 1564. Lee holds High and Low in both. With a two-tick gap, the punch changes to Heavy (`0x572a`). At three ticks the punch continues and Low queues `0x575b` for tick 1575. This follow-up takes 15 HP at tick 1599. The `combat` hook shows the difference in `pressed`, `chain` and `chain_time`. Check `bindhl1-3` for separate taps, `veerhl1-3` for a direction released on Low and `dashhl1-3` for a held run.
 
 Try a running High and release the direction as the punch starts. The fighter can switch to a standing attack in the first two ticks. Guarded strikes keep the running branch. In `slipm1-3`, Lee starts his standing Heavy far enough from Yoko to get 20 base damage. In `heavy-3` the same move starts closer for 25. Guard recovery differs by two ticks. See US `EZ00.EXE` at `0x80036c30`, `0x80037268` and `0x80038098` for button timing, `0x8002f5d8` for option 0f at entry and `0x80050540` for guard stun.
 

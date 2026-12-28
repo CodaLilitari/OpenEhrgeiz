@@ -563,6 +563,30 @@ def release_trials() -> dict:
     return cases
 
 
+def chord_trials() -> dict:
+    """Separate the button edges while varying overlap and the run input."""
+    keys = {"h": "triangle", "l": "cross", "g": "r2", "p": "circle"}
+    cases = {}
+    for one, two, side, who in ROSTER:
+        for tag in ("foldhl1", "foldhl2", "foldhl3", "foldhg1", "foldhp1", "foldlh1",
+                    "foldlg1", "foldlp1", "foldph1", "foldpg1", "bindhl1", "bindhp2",
+                    "veerhl1", "veerhg1", "veerlp1", "dashhl1"):
+            kind, first, second, gap = tag[:4], keys[tag[4]], keys[tag[5]], int(tag[6])
+            hold = 1 if kind == "bind" else 6
+            if kind in ("veer", "dash"):
+                pad = ["", ""]
+                time = 1512
+                direction = "left" if side else "right"
+                run = 12 + gap if kind == "veer" else 21
+                pad[side] = chord(direction, 1500, run) + "\n" + chord(first, time, hold)
+            else:
+                time = 1560
+                pad = list(close_range(first, side, hold))
+            pad[side] += "\n" + chord(second, time + gap, hold)
+            cases[f"{tag}-{who}"] = (one, two, 1990, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
@@ -576,6 +600,7 @@ add_suite("footwork", footwork_trials())
 add_suite("wake", wake_trials())
 add_suite("drive", drive_trials())
 add_suite("release", release_trials())
+add_suite("chords", chord_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:
