@@ -265,6 +265,7 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(lift.returncode, 0, lift.stderr)
                 state = json.loads((root / "lift.json").read_bytes())
                 self.assertTrue(all(p["equipped"] for p in state["players"]))
+                self.assertEqual((state["clock"], state["seconds"]), (3681, 57))
                 # US Elevator, records 234 and 183, ticks 1360–1519. Both
                 # turn at 1438 before drawing at 1453. Check game state
                 # before attributing a changed software frame to rendering.
@@ -274,7 +275,7 @@ class NativeFighter(unittest.TestCase):
                                   (0x6382, 25, 1441, [1461, 882, -1086], 199)])
                 if platform.machine().lower() in ("x86_64", "amd64") and sys.platform in ("win32", "linux"):
                     self.assertEqual(hashlib.sha256((root / "lift.ppm").read_bytes()).hexdigest(),
-                                     "9264513f9ca2834c0cc4ed5149363cba8f1a2e4603fa3ec44e131cfba3f237bc")
+                                     "f92a94f80e417863c51348f09fa88ab603df8fe0c41d07e7c07fa138c37f88ce")
                 # Vincent vs Koji used to loop the same wake roll until
                 # Koji sank through the Colosseum floor to Y = -10010.
                 roll = run("--versus", image, "--stage", "6", "--quick", "--demo",
@@ -290,6 +291,7 @@ class NativeFighter(unittest.TestCase):
                 self.assertIn(b"1936 costume pairings", match.stdout)
                 self.assertRegex(match.stdout, rb"\b[1-9]\d* power starts")
                 self.agent_checks(root, cli, image, run)
+                self.round_checks(root, cli, image)
                 result = run(image, "--check")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(b"3797 clips, 287031 ticks, 914580 keys, 757 external streams", result.stdout)
@@ -333,6 +335,74 @@ class NativeFighter(unittest.TestCase):
                 self.assertNotEqual(run(image, "--tick", "120", "--shot", "no.ppm").returncode, 0)
                 self.assertFalse((root / "no.ppm").exists())
 
+    def round_checks(self, root, cli, image):
+        # Check US EZ00 phase, clock and victories at the frame boundaries.
+        # Frame zero of a quick start is tick 1421 in this Dome pairing.
+        def checkpoints(opening, first, ticks):
+            calls = [(r["name"], r["arguments"]) for r in opening]
+            previous = first
+            for tick in ticks:
+                calls.append(("step", {"frames": tick-previous}))
+                previous = tick
+            replies = client(root, cli, image, calls + [("screenshot", {}), ("stop", {})])
+            self.assertFalse(any(r["isError"] for r in replies))
+            self.assertEqual(replies[-2]["content"][1]["type"], "image")
+            states = [json.loads(r["content"][0]["text"]) for r in replies[len(opening)-1:-2]]
+            self.assertEqual([s["frame"] for s in states], [t-1421 for t in (first, *ticks)])
+            return dict(zip((first, *ticks), states))
+
+        def score(state):
+            return (state["winner"], state["match_winner"], *(p["wins"] for p in state["players"]))
+
+        # The hit, verdict and point are three distinct frames. The
+        # downed animation loops, then the idle advances during Ready.
+        opening = check_versus.mcp_replay("knockout", 3247)[:2]
+        ko = checkpoints(opening, 3247, (3248, 3249, 3336, 3378, 3379, 3380, 3507, 3508, 3509))
+        self.assertEqual(ko[3247]["players"][1]["hp"], 0)
+        self.assertEqual([score(ko[t]) for t in (3247, 3248, 3249)],
+                         [(0, 0, 0, 0), (1, 0, 0, 0), (1, 0, 1, 0)])
+        self.assertEqual([ko[t]["clock"] for t in (3247, 3248, 3249)], [2015, 2014, 2014])
+        self.assertFalse(ko[3248]["timed_out"])
+        down = ko[3336]["players"][1]
+        self.assertEqual((down["action"], down["tick"]), (0x4f01, 0))
+        self.assertEqual(ko[3378]["finish_ticks"], 131)
+        first = ko[3379]["players"][0]
+        self.assertEqual((first["look_z"], first["look_y"], first["twist"]), (-64, 12, -92))
+        self.assertEqual([ko[t]["players"][1]["tick"] for t in (3379, 3380, 3507, 3508)], [0, 1, 8, 9])
+        self.assertEqual([(ko[t]["screen"], ko[t]["lead_ticks"], ko[t]["seconds"], ko[t]["clock"])
+                          for t in (3379, 3507, 3508, 3509)],
+                         [("ready", 1, 60, 3840), ("ready", 129, 60, 3840),
+                          ("playing", 129, 60, 3840), ("playing", 129, 59, 3839)])
+
+        # The second round is tied in both recordings. A lead from
+        # round one still wins the match. A 2–2 draw must render safely.
+        for lead in (False, True):
+            with self.subTest(lead=lead):
+                opening = [dict(name="start", arguments={"p1": 204, "p2": 144})]
+                if lead:
+                    opening.append(dict(name="step", arguments={"sequence": [
+                        {"frames": 79}, {"frames": 8, "p1": ["right"], "p2": ["left"]},
+                        {"frames": 2, "p1": ["right"]}, {"frames": 50},
+                        {"frames": 6, "p1": ["triangle"]}, {"frames": 84},
+                        {"frames": 10, "p1": ["right"]}, {"frames": 30}, {"frames": 5, "p1": ["cross"]}]}))
+                s = checkpoints(opening, 1695 if lead else 1421,
+                                (5262, 5263, 5264, 5394, 5523, 9364, 9365, 9557, 9558))
+                self.assertEqual((s[5262]["clock"], s[5262]["winner"]), (0, 0))
+                self.assertTrue(s[5263]["timed_out"])
+                self.assertEqual(score(s[5263]), (1 if lead else 3, 0, 0, 0))
+                self.assertEqual(score(s[5264]), (1, 0, 1, 0) if lead else (3, 0, 1, 1))
+                self.assertEqual((s[5394]["round"], s[5394]["screen"]), (2, "ready"))
+                self.assertEqual((s[5523]["screen"], s[5523]["clock"]), ("playing", 3840))
+                self.assertTrue(s[9364]["timed_out"])
+                self.assertEqual(score(s[9365]), (3, 0, 2, 1 if lead else 2))
+                self.assertEqual((s[9557]["screen"], s[9558]["screen"]), ("finished", "result"))
+                self.assertEqual(score(s[9558]), (3, 1, 2, 1) if lead else (3, 3, 2, 2))
+
+        calls = [("start", {"wins": w}) for w in (0, 4, True, "1", 1)]
+        replies = client(root, cli, image, calls + [("step", {"frames": 5000}), ("stop", {})])
+        self.assertEqual([r["isError"] for r in replies], [True]*4 + [False]*3)
+        tied = json.loads(replies[-2]["content"][0]["text"])
+        self.assertEqual((tied["screen"], tied["frame"], score(tied)), ("result", 4036, (3, 3, 1, 1)))
 
     def agent_checks(self, root, cli, image, run):
         # The same two pad holds must reach the same state and pixels in a

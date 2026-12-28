@@ -443,7 +443,7 @@ int match_submit(match_frame *f, const match_view *v, const match_assets *models
         } else if (layer <= MAT_DIM || layer == MAT_RAIL) {
             if (style.preview && layer == MAT_RAIL) continue;
             if (layer != MAT_PLAIN) f->surface[layer] = &models->stage;
-            if (!ring(f,&c,&models->ring,layer,&d->stage,EHR_LEAD_IN+d->elapsed)) return 0;
+            if (!ring(f,&c,&models->ring,layer,&d->stage,d->lead+d->elapsed)) return 0;
             if (!style.preview && layer == MAT_PLAIN &&
                 !effects(f,&c,d,0)) return 0;
         } else if (layer == MAT_SHADOW) {

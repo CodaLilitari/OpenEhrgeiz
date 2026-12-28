@@ -38,8 +38,11 @@ static int begin(match *g, play_screen screen) {
         g->cpu[i] = (opponent){.seed = g->options.seed + 2203*i + 197*g->round, .next_power = 120};
         g->flash[i] = g->streak[i] = g->since_hit[i] = 0;
     }
-    if (!ehr_duel_start(&g->duel,&d->assets,data,&d->tables,
-                        &g->models.fighter[0].suit,&g->models.fighter[1].suit,g->options.stage)) return 0;
+    const ehr_costume *one = &g->models.fighter[0].suit, *two = &g->models.fighter[1].suit;
+    if (screen == READY) {
+        const ehr_skeleton *previous = g->round > 1 ? &g->duel.player[1].pose : NULL;
+        if (!ehr_duel_prepare(&g->duel,&d->assets,data,&d->tables,one,two,g->options.stage,previous)) return 0;
+    } else if (!ehr_duel_start(&g->duel,&d->assets,data,&d->tables,one,two,g->options.stage)) return 0;
     if (g->models.ring.record != g->duel.stage.record) {
         if (!match_ring_load(&d->assets,&g->duel.stage,&g->models)) return 0;
         ++g->revision;
@@ -230,13 +233,22 @@ static void count_events(match *g, unsigned old[2]) {
     }
 }
 
+/* A tied round gives both players a point. If only one has reached the
+ * target, the match still has a winner. */
+int match_winner(const match *g) {
+    if (g->screen != RESULT) return -1;
+    unsigned one = g->victories[0], two = g->victories[1];
+    return one > two ? 0 : two > one ? 1 : 2;
+}
+
 int match_tick(match *g, unsigned a, unsigned b) {
     if (g->screen == PAUSE || g->screen == HELP || g->screen == RESULT) return 1;
     ++g->time;
     ++g->age;
     ehr_duel *d = &g->duel;
     if (g->screen == READY) {
-        if (g->age >= 88) enter(g,PLAYING);
+        if (!ehr_duel_step(d,0,0) || !match_camera(&g->view,d,0)) return 0;
+        if (d->elapsed) enter(g,PLAYING);
         return 1;
     }
     if (g->screen == SETUP) {
@@ -247,21 +259,23 @@ int match_tick(match *g, unsigned a, unsigned b) {
         if (g->options.mode == DEMO) a = think(g,0);
         if (g->options.mode != LOCAL) b = think(g,1);
     }
+    if (d->finish+1 == EHR_ROUND_HOLD && !d->final_round) {
+        ++g->round;
+        return begin(g,READY);
+    }
     unsigned old[2] = {d->player[0].life,d->player[1].life};
     if (!ehr_duel_step(d,a,b)) return 0;
     count_events(g,old);
     if (!match_camera(&g->view,d,0)) return 0;
-    if (d->winner >= 0 && g->screen == PLAYING) {
-        if (d->winner != 2) ++g->victories[d->winner];
-        enter(g,FINISHED);
-    } else if (d->finish >= 132) {
-        if (g->victories[0] >= g->options.wins || g->victories[1] >= g->options.wins)
-            enter(g,RESULT);
-        else {
-            ++g->round;
-            return begin(g,READY);
-        }
+    if (d->finish == 1) enter(g,FINISHED);
+    /* US EZ00 0x800199d8 and 0x80019d54. Score on the tick after
+     * the verdict. The final round has a longer post-fight hold. */
+    if (d->finish == 2) {
+        if (d->winner != 1) ++g->victories[0];
+        if (d->winner != 0) ++g->victories[1];
+        d->final_round = g->victories[0] >= g->options.wins || g->victories[1] >= g->options.wins;
     }
+    if (d->finish >= EHR_MATCH_HOLD) enter(g,RESULT);
     return 1;
 }
 

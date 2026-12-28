@@ -633,7 +633,12 @@ static int fall(const ehr_duel *d, ehr_combatant *p, int done) {
         }
     }
     if (p->action.id == down) {
-        if (done) --p->tick;
+        /* The downed fighter keeps breathing through the verdict.
+         * Loop the pose without replaying the landing transition. */
+        if (done) {
+            p->tick = 0;
+            p->transition.duration = 1;
+        }
         return 1;
     }
     if (done) {
@@ -706,8 +711,8 @@ static int airborne(const ehr_duel *d, ehr_combatant *p) {
         /* Keep the blend clock separate when landing advances the
          * motion past the first frame of the recovery window. */
         p->floor_delay = p->tick+16 < p->action.clip.ticks &&
-                         config.data[3]+15 > p->action.clip.ticks ?
-                         config.data[3]+15-p->action.clip.ticks : 0;
+                         config.data[3]+15u > p->action.clip.ticks ?
+                         config.data[3]+15u-p->action.clip.ticks : 0;
         p->tick = config.data[3] > config.data[2] ? config.data[3]-1 : config.data[2];
         p->origin.y = p->ground + (p->origin.y < target ? 0 : dy);
         if (roll) {
@@ -759,7 +764,11 @@ static int facing_yaw(const ehr_combatant *p) {
 
 static int in_reach(const ehr_duel *d, unsigned i) {
     const ehr_combatant *p = d->player+i;
-    return p->in_front && d->stance_distance < (p->state == EHR_BLOCKING ? 0xb99 : 0xc00);
+    /* US EZ00 0x8001a09c clears the close stance flag when the
+     * result countdown drops below 64. The mask applies next tick. */
+    unsigned hold = d->final_round ? EHR_MATCH_COUNT : EHR_ROUND_COUNT;
+    return d->finish < hold-64+3 && p->in_front &&
+           d->stance_distance < (p->state == EHR_BLOCKING ? 0xb99 : 0xc00);
 }
 
 static int reaching(const ehr_combatant *p) {
@@ -4025,15 +4034,34 @@ static void focus(ehr_duel *d) {
     for (unsigned j = 0; j < 2; ++j) d->player[j].heading = opponent_heading(d,j);
 }
 
-int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
-                   const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
-                   unsigned stage) {
+/* A visible countdown and a quick start go through identical stance
+ * and neck tracking steps. Never consume gameplay input in the lead-in. */
+static int idle_step(ehr_duel *d) {
+    for (unsigned i = 0; i < 2; ++i) {
+        ehr_combatant *p = &d->player[i];
+        p->tick = d->lead % p->action.clip.ticks;
+        if (!pose(d,p,&d->player[1-i],p->stance,0,0,p->actor.yaw,0)) return 0;
+        p->pelvis = p->pose.bone[2].origin;
+    }
+    if (!d->lead) ehr_focus_start(&d->framing,&d->stage,d->player[0].pelvis,d->player[1].pelvis);
+    if (++d->lead == EHR_LEAD_IN) focus(d);
+    return 1;
+}
+
+int ehr_duel_prepare(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
+                     const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
+                     unsigned stage, const ehr_skeleton *previous) {
     if (!d || !assets || !tables || !one || !two) return 0;
+    /* Player one looks at the previous solution of player two until
+     * player two is posed. Preserve just those anchors across rounds.
+     * They start at zero in a fresh match. */
+    ehr_vec hip = previous ? previous->bone[2].origin : (ehr_vec){0};
+    ehr_vec neck = previous ? previous->bone[46].origin : (ehr_vec){0};
     memset(d,0,sizeof *d);
     if (!ehr_stage_read(assets,data,stage,&d->stage)) return 0;
     d->tables = tables;
     d->data = data;
-    d->clock = 60*EHR_TICKS_PER_SECOND;
+    d->clock = EHR_ROUND_TICKS;
     d->winner = -1;
     d->framing.eye.z = 4096;
     if (!ehr_contact_read(data,&one->rig,&two->rig,&d->volumes) ||
@@ -4071,34 +4099,41 @@ int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
         p->in_front = 1;
         p->footing = p->origin = d->stage.spawn[i];
         p->last_ground = p->ground = p->origin.y;
-        p->pose.bone[2].origin = p->pose.bone[46].origin = p->origin;
-        p->pose.bone[46].origin.y += 1900;
     }
+    d->player[1].pose.bone[2].origin = hip;
+    d->player[1].pose.bone[46].origin = neck;
     /* Initial emitter phases in a fresh US Versus round. */
     d->emitter[0] = -89;
     d->emitter[1] = -82;
     d->emitter[2] = 455;
-    /* Advance both stances through the pre-fight idle, including the
-     * dependent neck tracking. No snapshots or precomputed poses. */
-    const unsigned warmup = EHR_LEAD_IN;
-    d->phase = (warmup+1)&1;
-    for (unsigned tick = 0; tick < warmup; ++tick) {
-        for (unsigned i = 0; i < 2; ++i) {
-            ehr_combatant *p = &d->player[i];
-            p->tick = tick % p->action.clip.ticks;
-            if (!pose(d,p,&d->player[1-i],p->stance,0,0,p->actor.yaw,0)) return 0;
-            p->pelvis = p->pose.bone[2].origin;
-        }
-        if (!tick) ehr_focus_start(&d->framing,&d->stage,d->player[0].pelvis,d->player[1].pelvis);
-    }
-    focus(d);
+    d->phase = (EHR_LEAD_IN+1)&1;
+    return idle_step(d);
+}
+
+int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
+                   const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
+                   unsigned stage) {
+    if (!ehr_duel_prepare(d,assets,data,tables,one,two,stage,NULL)) return 0;
+    while (d->lead < EHR_LEAD_IN) if (!idle_step(d)) return 0;
     return 1;
 }
 
 int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
     if (!d || !d->tables) return 0;
     d->event[0] = d->event[1] = EHR_NO_EVENT;
-    if (d->finish >= 132) return 1;
+    if (d->lead < EHR_LEAD_IN) return idle_step(d);
+    if (d->finish >= EHR_MATCH_HOLD) return 1;
+    /* US EZ00 0x80019688 and 0x8001b048. Inspect the last contact
+     * before decrementing the clock. A KO on zero still wins by KO.
+     * The first live pose has the full clock, as does the lead-in. */
+    if (d->winner < 0 && d->elapsed) {
+        unsigned a = d->player[0].life, b = d->player[1].life;
+        if (!a || !b || !d->clock) {
+            d->winner = a > b ? 0 : b > a ? 1 : 2;
+            d->timed_out = a && b;
+        }
+        if (d->clock) --d->clock;
+    }
     int coupled[2];
     unsigned last[2], plant[2];
     /* 0x8008c9b8 samples the pelvis before the next animation step. */
@@ -4281,13 +4316,8 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         for (unsigned i = 0; i < 2 && !d->grapple.next; ++i) {
             if (hit[i]) impact(d,i);
         }
-        unsigned a = d->player[0].life, b = d->player[1].life;
-        if (!a || !b || !--d->clock) {
-            d->winner = a > b ? 0 : b > a ? 1 : 2;
-            if (a && b) d->event[0] = EHR_TIME;
-        }
     } else {
-        ++d->finish;
+        if (++d->finish == 1 && d->timed_out) d->event[0] = EHR_TIME;
         /* No new contacts after the bell. Finish the impact flash and
          * release any cord instead of freezing it through the result. */
         for (unsigned i = 0; i < 2; ++i) for (unsigned j = 0; j < EHR_SHOTS; ++j) {

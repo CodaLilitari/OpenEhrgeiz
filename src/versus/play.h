@@ -47,6 +47,7 @@ typedef struct match {
 } match;
 
 const char *match_screen(const match *g);
+int match_winner(const match *g); /* -1 in progress, 0/1 winner, 2 tied */
 int match_init(match *g, const viewer_disc *disc, const match_options *options);
 int match_key(match *g, play_key key);
 int match_tick(match *g, unsigned a, unsigned b);

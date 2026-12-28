@@ -38,10 +38,13 @@ def tools():
     record = {"type": "integer", "description": "Costume record returned by roster."}
     stage = {"type": "integer", "minimum": 1, "maximum": 11,
              "description": "Arena number returned by stages. Defaults to 1 (Dome)."}
+    wins = {"type": "integer", "minimum": 1, "maximum": 3,
+            "description": "Round wins needed to finish the match. Defaults to 2."}
     tool["start"].update(description="Start an isolated native two-player fight at tick zero. "
                          "Default Koji (204) vs Inoba (144). Stop before restarting.",
-                         inputSchema=psxmcp.object_schema({"p1": record, "p2": record, "stage": stage}))
-    tool["state"]["description"] = ("Read the paused match, actions, inputs, health, head/torso angles, "
+                         inputSchema=psxmcp.object_schema({"p1": record, "p2": record, "stage": stage, "wins": wins}))
+    tool["state"]["description"] = ("Read the paused match, round clock, scores, round and match winners, "
+                                    "actions, inputs, health, head/torso angles, "
                                     "arena, floor heights, power meter, equipment and the first occupied projectile slot.")
     tool["combat"] = dict(name="combat", description="Read the paused tracking camera, both players' head and torso angles, "
                           "buffered inputs, queued actions, opening button window, attack damage, charge timing, "
@@ -84,6 +87,7 @@ class Session(psxmcp.Session):
         self.records = {}
         self.pair = (204, 144)
         self.stage = 1
+        self.wins = 2
 
     def roster(self):
         if not self.records:
@@ -116,7 +120,7 @@ class Session(psxmcp.Session):
         self.cwd = Path(self.temp.name)
         one, two = self.pair
         cmd = [self.player, "--versus", "--agent", "--disc", self.disc, "--width", "896",
-               "--p1", str(one), "--p2", str(two), "--stage", str(self.stage)]
+               "--p1", str(one), "--p2", str(two), "--stage", str(self.stage), "--wins", str(self.wins)]
         self.child = subprocess.Popen(cmd, cwd=self.cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                       stderr=subprocess.DEVNULL, text=True, encoding="ascii", creationflags=NO_WINDOW)
         self.lines = Queue()
@@ -135,11 +139,14 @@ class Session(psxmcp.Session):
             stage = args.get("stage", 1)
             if type(stage) is not int or not 1 <= stage <= 11:
                 raise ValueError("Supply an arena number from stages (1 through 11).")
+            wins = args.get("wins", 2)
+            if type(wins) is not int or not 1 <= wins <= 3:
+                raise ValueError("Supply the number of round wins needed (1 through 3).")
             pair = (args.get("p1", 204), args.get("p2", 144))
-            if set(args) - {"p1", "p2", "stage"} or any(
+            if set(args) - {"p1", "p2", "stage", "wins"} or any(
                     type(n) is not int or n not in self.roster() for n in pair):
                 raise ValueError("Supply p1 and p2 costume records from roster.")
-            self.pair, self.stage = pair, stage
+            self.pair, self.stage, self.wins = pair, stage, wins
             args = {"preset": "native"}
         elif name == "step":
             # Reject a bad sequence before advancing even its first hold.

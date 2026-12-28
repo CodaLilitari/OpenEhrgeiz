@@ -172,10 +172,13 @@ int match_snapshot(const match *g, const char *file, const uint32_t *pixels, uns
 int match_write_state(const match *g, FILE *f, const char *renderer) {
     const ehr_duel *d=&g->duel;
     fprintf(f,"{\"engine\":\"native\",\"renderer\":\"%s\",\"screen\":\"%s\","
-              "\"ticks\":%u,\"round\":%u,\"clock\":%u,\"winner\":%d,"
+              "\"ticks\":%u,\"round\":%u,\"clock\":%u,\"seconds\":%u,\"winner\":%d,"
+              "\"match_winner\":%d,\"timed_out\":%s,\"finish_ticks\":%u,\"lead_ticks\":%u,"
               "\"stage\":\"%s\",\"stage_number\":%u,\"stage_record\":%u,"
               "\"enhanced\":%s,\"pads\":%u,\"players\":[",renderer,match_screen(g),g->time,
-              g->round,d->clock,d->winner+1,ehr_stage_name(d->stage.index),d->stage.index+1,
+              g->round,d->clock,d->clock/EHR_CLOCK_UNIT,d->winner+1,match_winner(g)+1,
+              d->timed_out ? "true" : "false",d->finish,d->lead,
+              ehr_stage_name(d->stage.index),d->stage.index+1,
               d->stage.record,g->options.enhanced ? "true" : "false",g->pads);
     for (unsigned i=0;i<2;++i) {
         const ehr_combatant *p=d->player+i;
@@ -305,7 +308,7 @@ static int check_camera(match *g) {
     g->selection=BEGIN;
     g->options.mode=LOCAL;
     if (!match_key(g,ACCEPT)) return 0;
-    for (unsigned n=0; n<120 && g->screen==READY; ++n)
+    for (unsigned n=0; n<EHR_LEAD_IN && g->screen==READY; ++n)
         if (!match_tick(g,0,0)) return 0;
     if (g->screen!=PLAYING) return 0;
     for (unsigned n=0; n<300; ++n) {
@@ -337,8 +340,8 @@ static int check(match *g) {
             if (!match_key(g,ACCEPT) || g->screen!=READY ||
                 !match_key(g,BACK) || !match_tick(g,0,0) || g->age ||
                 !match_key(g,ACCEPT)) return 0;
-            /* A simultaneous KO or a tied clock replays the round. */
-            for (unsigned k=0; g->screen!=RESULT && k<16000; ++k) {
+            unsigned limit=EHR_LEAD_IN+EHR_ROUND_TICKS+EHR_MATCH_HOLD+1;
+            for (unsigned k=0; g->screen!=RESULT && k<limit; ++k) {
                 if (!match_tick(g,0,0) || (!(k%96) && !visible(g))) return 0;
                 for (int side=0; side<2; ++side) {
                     const ehr_combatant *p=g->duel.player+side;
@@ -360,8 +363,10 @@ static int check(match *g) {
                 }
                 ++ticks;
             }
-            if (g->screen!=RESULT || g->duel.winner<0 || g->duel.winner>1 ||
-                !g->victories[g->duel.winner]) return 0;
+            if (g->screen!=RESULT || g->duel.winner<0 || g->duel.winner>2 ||
+                match_winner(g)!=g->duel.winner ||
+                g->victories[0]!=(unsigned)(g->duel.winner!=1) ||
+                g->victories[1]!=(unsigned)(g->duel.winner!=0)) return 0;
             hits+=g->stats[0].hits+g->stats[1].hits;
             if (!match_key(g,ACCEPT) || g->victories[0] || g->victories[1] ||
                 !match_key(g,HOME_SCREEN) || g->screen!=SETUP) return 0;

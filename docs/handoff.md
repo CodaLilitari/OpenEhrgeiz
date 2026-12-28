@@ -14,7 +14,9 @@ Call `combat` after a replay to inspect the input window, pending attacks and ev
 
 The `interrupt`, `repeat` and `pace` suites test changing form under pressure, repeated casts and movement while armed. Check `stackguard-4` for the throw, landing damage and `floor_lock` countdown and `pacediag-15` for Clair's head and torso turn. Use the `focus` field of `combat` to reproduce the tracking eye at the side of the Dome.
 
-Next compare longer strings and the transition into the next round. Keep the US reference build separate from the native executable.
+The [round checks](native-versus.md#round-timing-in-the-development-build) use the two unmodified Dome outfits (204 and 144). The clock counts down from 3,840. Check the hit, verdict and point on separate ticks. For a single-round draw use `start` with `{"wins":1}` and step 4,036 ticks with both pads released. A 2–1 win after a tied round has different `winner` and `match_winner` values.
+
+Next compare longer strings, late hits and held inputs through a round transition. Keep the US reference build separate from the native executable.
 
 ### Latest release
 

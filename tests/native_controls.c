@@ -127,7 +127,7 @@ static void selector(const char *path) {
     REQUIRE(g.selection==BEGIN);
     press(pad,SDL_GAMEPAD_BUTTON_SOUTH);
     REQUIRE(g.screen==READY);
-    for (unsigned i=0; i<120 && g.screen==READY; ++i) REQUIRE(match_tick(&g,0,0));
+    for (unsigned i=0; i<EHR_LEAD_IN && g.screen==READY; ++i) REQUIRE(match_tick(&g,0,0));
     REQUIRE(g.screen==PLAYING);
     tap(SDL_SCANCODE_A);
     press(pad,SDL_GAMEPAD_BUTTON_SOUTH);

@@ -16,7 +16,11 @@ enum {
     EHR_THROW_INPUT = EHR_GUARD | EHR_HIGH | EHR_LOW,
     EHR_SHOTS = 4, EHR_MAX_POWER_TICKS = 75,
     EHR_POWER = 256, EHR_PAD_MASK = 2*EHR_POWER-1,
-    EHR_TICKS_PER_SECOND = 60, EHR_LEAD_IN = 129, EHR_LIFE = 184, EHR_METER = 208
+    EHR_TICKS_PER_SECOND = 60, EHR_LEAD_IN = 129, EHR_LIFE = 184, EHR_METER = 208,
+    /* The US HUD shifts the time counter right by six (0x800980ac). */
+    EHR_CLOCK_UNIT = 64, EHR_ROUND_TICKS = 60 * EHR_CLOCK_UNIT,
+    EHR_ROUND_COUNT = 128, EHR_MATCH_COUNT = 192,
+    EHR_ROUND_HOLD = EHR_ROUND_COUNT+4, EHR_MATCH_HOLD = EHR_MATCH_COUNT+3
 };
 typedef enum ehr_state {
     EHR_STANDING, EHR_RUNNING, EHR_BRAKING, EHR_STRIKING, EHR_BLOCKING,
@@ -108,14 +112,19 @@ typedef struct ehr_duel {
     int emitter[3]; /* shared flight angles carried between power volleys */
     ehr_focus framing;
     ehr_stage stage;
-    unsigned clock, elapsed, finish, phase;
+    unsigned clock, lead, elapsed, finish, phase, timed_out, final_round;
     int stance_distance;
     int winner; /* -1 while playing, 0 or 1 for winner, 2 for a draw */
     ehr_event event[2];
 } ehr_duel;
 
 /* Allocate on the heap. The catalog's data, tables and costumes must stay
- * valid. Use the same inputs for another round to reset all transient state. */
+ * valid. Prepare presents the first countdown pose. Start advances all
+ * lead-in poses before returning, for quick play and recorded input.
+ * Pass player two's last pose for a new round, NULL for a new match. */
+int ehr_duel_prepare(ehr_duel *duel, const ehr_catalog *assets, ehr_bytes data,
+                     const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
+                     unsigned stage, const ehr_skeleton *previous);
 int ehr_duel_start(ehr_duel *duel, const ehr_catalog *assets, ehr_bytes data,
                    const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
                    unsigned stage);

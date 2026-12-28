@@ -238,7 +238,7 @@ static void score(const match *g, surface p) {
     plate(p,577,21,126,90,21,0xff191f2b);
     plate(p,581,25,118,82,18,ink);
     char clock[16], round[32];
-    unsigned seconds=(g->duel.clock+59)/60;
+    unsigned seconds=g->duel.clock/EHR_CLOCK_UNIT;
     snprintf(clock,sizeof clock,"%02u",seconds);
     snprintf(round,sizeof round,"R%u",g->round);
     center(p,CX,34,6,clock,seconds<=10 ? 0xffff6e49 : cream);
@@ -266,17 +266,22 @@ void match_overlay(const match *g, surface p) {
         banner(p,255,"PAUSED","ENTER  RESUME     R  RESTART     F1  CONTROLS","M  /  MATCH SETUP");
     } else if (g->screen==RESULT) {
         char name[48], detail[64];
-        int w=g->duel.winner;
-        snprintf(name,sizeof name,"%s WINS",ehr_outfit_find(g->options.record[w])->name);
-        snprintf(detail,sizeof detail,"%u - %u    /    %u HITS    /    %u DAMAGE",
-                 g->victories[0],g->victories[1],g->stats[w].hits,g->stats[w].damage);
+        int w=match_winner(g);
+        if (w==2) {
+            snprintf(name,sizeof name,"DRAW");
+            snprintf(detail,sizeof detail,"%u - %u",g->victories[0],g->victories[1]);
+        } else {
+            snprintf(name,sizeof name,"%s WINS",ehr_outfit_find(g->options.record[w])->name);
+            snprintf(detail,sizeof detail,"%u - %u    /    %u HITS    /    %u DAMAGE",
+                     g->victories[0],g->victories[1],g->stats[w].hits,g->stats[w].damage);
+        }
         banner(p,20,name,detail,"ENTER  REMATCH      ESC  MATCH SETUP");
     } else if (g->options.hud) {
         score(g,p);
         if (g->screen==READY || g->screen==FINISHED) {
             char msg[32];
             if (g->screen==READY) snprintf(msg,sizeof msg,"ROUND %u",g->round);
-            else snprintf(msg,sizeof msg,"%s",g->duel.winner==2 ? "DRAW" : g->duel.clock ? "K.O." : "TIME");
+            else snprintf(msg,sizeof msg,"%s",g->duel.winner==2 ? "DRAW" : g->duel.timed_out ? "TIME" : "K.O.");
             plate(p,435,523,410,85,14,0xea070d19);
             title(p,CX-(int)strlen(msg)*24,538,8,msg,g->screen==READY ? mint : gold);
         }

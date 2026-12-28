@@ -10,7 +10,7 @@ The window can reuse an installed US image. Otherwise choose or drop your US BIN
 
 Use up and down to highlight a row. Pick **VS CPU**, local play or a CPU exhibition. On each player row, use **left/right** to change fighter and **Enter** or the **south face button** to cycle costumes. Both players can choose the same fighter.
 
-Move to **Arena** just below Player 2 and press **left/right** to preview [all eleven stages](arenas.md). Choose first to one, two or three wins and confirm **Start match**. A round lasts up to 60 seconds. A rematch keeps the same stage. To switch stages, return to setup.
+Move to **Arena** just below Player 2 and press **left/right** to preview [all eleven stages](arenas.md). Choose first to one, two or three wins and confirm **Start match**. The round clock starts at 60. A rematch keeps the same stage. To switch stages, return to setup.
 
 | Action | P1 | P1 with F4 | P2 | SDL3 gamepad |
 | --- | --- | --- | --- | --- |
@@ -31,6 +31,12 @@ Standing guard is automatic. Use **F1** for help, **F2** for original or Enhance
 [![A native fight in The Ring](screenshots/native-versus.png)](screenshots/native-versus.png)
 
 Enhanced can use matching [HD tiles](../src/versus/hd.c) from your one-time setup with SDL 3.4 or newer. The setup screen counts the loaded tiles. The window reads the launcher's HD and Fighter detail settings. Use `--fighter-detail` to prefer the installed detail pack, `--textures DIR` for a separate pack or `--no-textures` to ignore packs. Unmatched tiles use disc art. Use `--original` for original geometry and point sampling, or `--software` for CPU drawing.
+
+### Round timing in the development build
+
+The US game runs the fight at 60 ticks per second and counts 64 ticks per number on the clock. You can still land a hit while **00** is showing. The verdict uses the fighters’ remaining life at the next check. A knockout on the last tick counts as a knockout.
+
+A tied round gives **both** players a point. If the score is 1–0 in a first-to-two match, a tie brings it to 2–1 for the leader. Two tied rounds finish 2–2 and show **Draw**. During the next round’s countdown both fighters settle back into stance.
 
 ### More inputs in the development build
 
@@ -164,7 +170,7 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 | --- | --- | --- |
 | `roster` | `{}` | Lists outfit records without starting a game. |
 | `stages` | `{}` | Lists arena numbers and names without starting a game. |
-| `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. |
+| `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. Development builds also accept `wins` from 1 to 3 (default 2). |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
 | `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and the first occupied projectile slot. One revolution is 4,096 units. |
 | `combat` | `{}` | Development build only. Reads both players’ queues, charge counters, timing, hit protection, hit pause, tracking camera, head and torso angles and all occupied projectile slots. |
@@ -173,6 +179,10 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 | `stop` | `{}` | Closes the test process and removes the temporary session directory. |
 
 Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard, `l2` for jump and `circle` for Power. A step can include up to 128 holds with at most 7,200 ticks total. The result screen ends the simulation. Stop before changing the pair or arena. [Reproduce a vault, a drop and an Airship throw](arenas.md#reproduce-a-checkpoint).
+
+In the development build, `state`, `step` and a CLI `--report` include the raw `clock` (3,840 at the start), displayed `seconds`, `lead_ticks`, `finish_ticks` and `timed_out`. Read `winner` for the round and `match_winner` for the result screen. Both fields use 0 for pending, 1 or 2 for the player and 3 for a draw. The point appears in `players[].wins` one tick after the verdict.
+
+To reproduce a tied match, call `start` with `{"wins":1}`, then `step` with `{"frames":3841}` and both pads released. The clock is zero. Advance one tick for the draw, one more for the 1–1 score and 193 more for the result. The [round tests](../tests/test_native_fighter.py) also cover a knockout and two different two-round results.
 
 Run `python3 -B tools/check_versus.py --case power-9 --mcp-at 1620` for Jo's transformation. P2 should have `meter` 159, `form` 1 and `transformed` true. With `--case power-10 --mcp-at 1620`, P1 should have `meter` 200 and `equipped` true. The `power_cost` field gives the starting cost. An active `projectile` reports age, world position and whether a yo-yo is returning or has caught its target. Otherwise it is `null`.
 
@@ -276,6 +286,8 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
 | `rolls` | 51 | Hold Back, Forward or Up through a knockdown, repeated rolls, a run and a stop |
+
+The [round checks](../tests/test_native_fighter.py) are separate from these single-round counts. In `knockout`, Inoba reaches zero HP at US tick 3247. The verdict arrives at 3248 and the point at 3249. The next countdown starts at 3379. Koji's first look still uses Inoba's previous hip and neck positions. The first playable pose at 3508 has a full clock. With both pads released throughout the match, the first timeout is at 5263, the second at 9364 and the 2–2 result at 9558. See US `EZ00.EXE` at `0x80019688` and `0x8001b048` for time and health, `0x800199d8` and `0x80019d54` for points and the two countdowns, and `0x800980ac` for the clock display.
 
 In `backroll-14`, Koji restarts the same roll at US tick 1849. His pelvis continues to X = −3255. The wake timer keeps running, so he starts a run at tick 1934. In `sideroll-11`, Tifa resumes her side roll at frame 16 at tick 1783. The re-entry frame comes from command `0x33`. See `0x8002eac8` and `0x8003a4f4` in US `EZ00.EXE`. For the Colosseum regression, use `--versus --disc US.bin --quick --demo --stage 6 --p1 222 --p2 204 --seed 71 --frames 3345 --report roll.json`. Vincent and Koji should have finished the first round by then.
 
