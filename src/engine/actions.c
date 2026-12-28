@@ -27,7 +27,7 @@ static const uint8_t *next_option(const ehr_action *action, size_t *pos) {
     if (!length || length > data.length - *pos) return NULL;
     switch (*c) {
     case 9: case 0x0b: case 0x1c: case 0x25: case 0x2b: case 0x89: if (length < 8) return NULL; break;
-    case 0x91: case 0xc0: if (length < 8) return NULL; break;
+    case 0x3b: case 0x82: case 0x91: case 0xc0: if (length < 8) return NULL; break;
     case 0x20: if (length < 16) return NULL; break;
     case 0x22: case 0xb4: case 0xa0: if (length < 12) return NULL; break;
     }
@@ -127,6 +127,26 @@ unsigned ehr_action_tumble(const ehr_action *action, unsigned time, int landing)
         if (landing && *c == 0x91 && ehr_u16(c+2) <= time) move = ehr_u16(c+4);
     }
     return move;
+}
+
+/* US EZ00 0x80039380. The direction is relative to the body.
+ * Whether the opponent is behind it chooses the paired condition.
+ * Option 3b also turns the body as the second part of a roll starts. */
+unsigned ehr_action_roll(const ehr_action *action, unsigned time, unsigned way,
+                         int reverse, int *turn) {
+    if (!action || !turn || !action->commands.data || !action->commands.length) return 0;
+    static const uint8_t conditions[] = {0x7c,0x7e,0x84,0x86};
+    if (way >= 4) return 0;
+    size_t pos = options(action);
+    const uint8_t *c;
+    while ((c = next_option(action,&pos))) {
+        if (*c != 9 && *c != 0x3b) continue;
+        if (time < c[4] || time > c[5]) continue;
+        if (c[1] != conditions[way]+!!reverse && c[1] != 0x8a+!!reverse) continue;
+        *turn = *c == 0x3b ? ehr_s16(ehr_u16(c+6)) : 0;
+        return ehr_u16(c+2);
+    }
+    return 0;
 }
 
 /* US EZ00 0x80030648. Setting attack bit 9 again enables another
@@ -273,7 +293,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->release = bank->commands.data[7+4*index];
     for (unsigned i = 0; i < 4; ++i) out->reaction[i] = 0;
     out->range_link = NULL;
-    out->drop_tick = out->mirror = out->free_aim = 0;
+    out->drop_tick = out->mirror = out->free_aim = out->turn_after = out->lighten = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
     out->exit_turn = out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
@@ -298,6 +318,13 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     }
     size_t pos = options(out);
     while ((c = next_option(out,&pos))) {
+        if (c[0] == 0x27 && c[1] == 19) out->turn_after = ~0u;
+        /* Both a single-bit clear and a full mask can release the
+         * floor weight. The latter also clears reverse prone facing. */
+        if ((c[0] == 0xa2 && c[1] == 28) ||
+            (c[0] == 0x82 && (ehr_u32(c+4)&0x10000000))) out->lighten = c[2];
+        if (c[0] == 0xa4 && c[1] == 17) out->face_after = c[2];
+        if (c[0] == 0xa4 && c[1] == 19) out->turn_after = c[2];
         if (c[0] == 0xa1 && !c[1]) out->free_aim = c[2];
         if (c[0] == 0x21) out->mirror = ehr_u16(c+2);
         if (c[0] == 0x13 && out->kind == 41) out->tumble = 1;

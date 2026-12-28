@@ -468,7 +468,13 @@ def footwork_trials() -> dict:
             pad = ["", ""]
             pad[side] = f"1500 {forward} {run}\n1515 r2 {guard}"
             cases[f"{name}-{who}"] = (one, two, 1950, *pad)
+        pad = ["", ""]
+        pad[side] = f"1500 {forward} 28\n" + chord("up r2", 1528, 15)
+        cases[f"juke-{who}"] = (one, two, 1950, *pad)
         cases[f"cancel-{who}"] = (one, two, 1930, *close_range("r2", side, 6))
+        pad = list(close_range("r2", side, 3))
+        pad[side] += "\n1566 cross 6"
+        cases[f"dip-{who}"] = (one, two, 1930, *pad)
         for name, keys, duration in (("step", forward + " r2", 24), ("backstep", back + " r2", 23),
                                      ("sidestep2", "up r2", 28), ("guardmove", "r2", 43)):
             pad = list(close_range(keys, side, duration))
@@ -490,7 +496,9 @@ def wake_trials() -> dict:
         attack = "power" if who in (14, 4, 11, 2, 9, 16, 19) else "grab"
         base = "volley-12" if who == 12 else f"{attack}-{(one, two)[1-side]}"
         start = floor[who]
-        for tag, key, hold in (("wakeguard", "r2", 32), ("wakejump", "l2", 7),
+        forward, back = ("left", "right") if side else ("right", "left")
+        for tag, key, hold in (("wakeroll", "up", 32), ("wakeback", back, 32),
+                               ("wakeforward", forward, 32), ("wakeguard", "r2", 32), ("wakejump", "l2", 7),
                                ("wakehigh", "triangle", 7), ("wakelow", "cross", 7)):
             pad = list(CASES[base][3:])
             pad[side] += "\n" + chord(key, start+67, hold)

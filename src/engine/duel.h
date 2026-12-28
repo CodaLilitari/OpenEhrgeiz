@@ -56,7 +56,7 @@ typedef struct ehr_combatant {
     int lift, fraction, wall, bounced, grounded, jump_ticks, jump_yaw, skip_recovery, floor_delay, low_bounce;
     ehr_vec flight, remainder, knockback, aim_point;
     unsigned elevation, landing_damage, juggled, was_airborne, skimming, side_hit, windup, downward;
-    unsigned walk_way, from_walk, step_index;
+    unsigned walk_way, from_walk, step_index, guard_stride;
     int16_t step_history[16];
     int direction, cast_yaw, impulse_yaw, heading, run_yaw, turn_yaw;
     ehr_state state, response;

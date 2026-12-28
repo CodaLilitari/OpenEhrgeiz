@@ -592,7 +592,11 @@ static int airborne(const ehr_duel *d, ehr_combatant *p) {
 
 static int facing_yaw(const ehr_combatant *p) {
     int yaw = p->actor.yaw;
-    if (p->state == EHR_RUNNING || p->state == EHR_GETTING_UP || p->state == EHR_TURNING)
+    /* 0x80032c70 uses the outgoing direction once option a4
+     * releases the animated turn, before the stance is selected. */
+    if (p->state == EHR_GETTING_UP && p->action.face_after && p->tick+1 >= p->action.face_after)
+        yaw += p->action.exit_turn;
+    else if (p->state == EHR_RUNNING || p->state == EHR_GETTING_UP || p->state == EHR_TURNING)
         yaw += p->targets.rotation[1];
     return yaw&4095;
 }
@@ -808,6 +812,7 @@ static unsigned sector(const ehr_duel *d, const ehr_combatant *p, int dir) {
 static int walk(const ehr_duel *d, ehr_combatant *p, int dir, int done) {
     unsigned way = sector(d,p,dir), id = p->action.id;
     int dash = slot(p,EHR_DASH) != 0;
+    int previous = p->direction;
     p->direction = dir;
     if (p->costume->rig.quadruped) {
         if (p->state == EHR_RUNNING) {
@@ -844,7 +849,7 @@ static int walk(const ehr_duel *d, ehr_combatant *p, int dir, int done) {
         unsigned index = EHR_START_WALK+way;
         if (dash) {
             if (p->state == EHR_RUNNING) {
-                if (!done) {
+                if (!done && previous == dir) {
                     p->run_yaw = p->heading;
                     return 1;
                 }
@@ -855,6 +860,11 @@ static int walk(const ehr_duel *d, ehr_combatant *p, int dir, int done) {
     }
     p->walk_way = way;
     return 1;
+}
+
+static unsigned roll_way(const ehr_duel *d, const ehr_combatant *p, int dir) {
+    unsigned way = sector(d,p,dir);
+    return !way ? 0 : way == 4 ? 1 : way < 4 ? 2 : 3;
 }
 
 /* US EZ00 0x800287c4. A knockdown selects one of two banks.
@@ -877,8 +887,7 @@ static int rise(ehr_duel *d, unsigned i, int dir, int done) {
         else if (key&EHR_LOW) act += 14;
         else if ((key&EHR_POWER) && p->meter) act += 20;
         else if (dir >= 0) {
-            unsigned way = sector(d,p,dir);
-            act += !way ? 2 : way == 4 ? 4 : way < 4 ? 6 : 8;
+            act += 2 + 2*roll_way(d,p,dir);
         } else act = 0;
         if (act && slot(p,act)) {
             p->buffered = p->buffer_time = 0;
@@ -1063,6 +1072,15 @@ static int decide(ehr_duel *d, unsigned i) {
     }
     if (p->state == EHR_PRONE) return rise(d,i,dir,done);
     if (p->state == EHR_GETTING_UP) {
+        if (p->action.turn_after && dir >= 0) {
+            int reverse = abs(wrap(p->heading-p->actor.yaw)) > 1024;
+            int turn = 0;
+            unsigned next = ehr_action_roll(&p->action,p->tick,roll_way(d,p,dir),reverse,&turn);
+            if (next) {
+                p->actor.yaw = (p->actor.yaw+turn)&4095;
+                return load(d,p,next,EHR_GETTING_UP);
+            }
+        }
         if (p->action.slow && !p->action.damage) {
             unsigned follow = ehr_action_follow(&p->action,p->tick,0x1a);
             if (follow) return load(d,p,follow,EHR_GETTING_UP);
@@ -1072,6 +1090,8 @@ static int decide(ehr_duel *d, unsigned i) {
         if (p->action.damage) {
             p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
             if (p->action.commands.data[0]&8) return load(d,p,slot(p,EHR_RISE),EHR_RECOVERING);
+        } else if (p->action.turn_after) {
+            p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
         } else if (abs(p->targets.rotation[1]) > 1024) p->actor.yaw = (p->actor.yaw+2048)&4095;
         if (guard) return load(d,p,slot(p,EHR_FAR_BLOCK),EHR_BLOCKING);
         return load(d,p,p->stance,EHR_STANDING);
@@ -1599,7 +1619,9 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             int previous = p->actor.yaw;
             if (!rig->quadruped && entering && last != slot(p,EHR_RUN) && last != slot(p,EHR_RUN+1))
                 p->actor.yaw = p->direction;
-            else steer(p,p->direction,p->wall_ticks ? 32 : 80);
+            else if (rig->quadruped && (p->input&EHR_GUARD)) {
+                if (!(p->pressed&EHR_GUARD)) steer(p,p->direction,32);
+            } else steer(p,p->direction,p->wall_ticks ? 32 : 80);
             ehr_vec center = {p->pelvis.x,p->ground,p->pelvis.z};
             /* Subtract after the fixed-point rotation. Negating the stride
              * first loses one unit on each diagonal axis, every tick. */
@@ -1608,7 +1630,12 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
                 align_origin(p);
                 center = p->actor.origin;
             }
-            p->actor.origin = minus(center,turn(0,speed,rig->quadruped ? previous : p->actor.yaw));
+            int way = rig->quadruped ? previous : p->actor.yaw;
+            if (rig->quadruped && (p->input&EHR_GUARD)) {
+                way = p->direction;
+                if (p->pressed&EHR_GUARD) speed = 0;
+            }
+            p->actor.origin = minus(center,turn(0,speed,way));
             duration = 1;
         } else {
             int walk = rig->quadruped && a->id == slot(p,EHR_START_WALK);
@@ -1722,7 +1749,10 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         break;
     case EHR_GETTING_UP: {
         p->actor.aim = EHR_FREE;
-        if (a->clip.flags&128) anchor = 2;
+        if (a->clip.flags&128) {
+            unsigned foot = planted_foot(&a->clip,a->clip.ticks-1);
+            if (foot == 1 || foot == 2) anchor = (int)foot;
+        }
         duration = recovery = 16;
         if (a->slow && !a->damage) {
             duration = a->kind == 38 ? 16 : 4;
@@ -1736,6 +1766,10 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
                 steer(p,p->heading+(p->tick ? a->exit_turn : 0),speed);
             if (p->tick >= a->release) p->actor.aim = EHR_LOCKED;
             recovery = a->commands.data[0]&8 ? 0 : 8;
+            break;
+        }
+        if (a->turn_after) {
+            if (p->tick >= a->turn_after) steer(p,p->heading+a->exit_turn,32);
             break;
         }
         /* Django shares both wake slots, with no reverse turn. */
@@ -1806,10 +1840,12 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         (!keep || (rig->quadruped && p->state == EHR_STANDING)))
         align_origin(p);
     else p->actor.origin = plus(p->actor.origin,sliding);
-    if (p->state == EHR_WALKING && (p->tick || slot(p,EHR_DASH)) && !(a->commands.data[0]&8))
+    if (p->state == EHR_WALKING && (p->tick || (slot(p,EHR_DASH) &&
+        (last != slot(p,EHR_START_RUN) || a->id == slot(p,EHR_WALK)))) && !(a->commands.data[0]&8))
         p->actor.origin = minus(p->actor.origin,turn(0,71,p->direction));
     if (entering && a->immediate && (p->state == EHR_STRIKING || p->state == EHR_RECOVERING ||
-                                    p->state == EHR_RECOILING)) duration = 1;
+                                    p->state == EHR_RECOILING ||
+                                    (p->state == EHR_GETTING_UP && a->turn_after))) duration = 1;
     if (!p->tick && (p->state != EHR_TURNING || rig->quadruped) &&
         (a->clip.flags&8) && a->clip.auxiliary >= 3)
         for (unsigned n = 0; n < 3; ++n)
@@ -1817,7 +1853,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
     if (entering && (a->id == 0x50ba || a->id == 0x50bb ||
                      (rig->quadruped && (last == slot(p,EHR_RUN) ||
                       (last == slot(p,EHR_WALK) && p->state == EHR_STANDING)))))
-        p->actor.origin = minus(p->actor.origin,turn(0,102,p->actor.yaw));
+        p->actor.origin = minus(p->actor.origin,rig->quadruped && p->guard_stride ?
+                                turn(0,40,p->direction) : turn(0,102,p->actor.yaw));
     if (a->id == BOUNCE && p->low_bounce && p->grounded)
         ehr_blend_recover(&a->last,&p->floor[1],a->clip.ticks-p->tick,
                           a->clip.ticks-a->commands.data[2],0,&sample);
@@ -1840,7 +1877,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             const ehr_pairing *link = p == &d->player[d->grapple.lead] ?
                                       &d->grapple.attack : &d->grapple.victim;
             unsigned down = p->state == EHR_GRAPPLING ? link->floor : 0;
-            int yaw = p->state == EHR_REELING || p->state == EHR_DEFLECTING ? a->exit_turn :
+            int yaw = p->state == EHR_REELING || p->state == EHR_DEFLECTING ||
+                      (p->state == EHR_GETTING_UP && a->turn_after) ? a->exit_turn :
                       p->state == EHR_STUMBLING ? a->last.channel[19] :
                       p->state == EHR_GRAPPLING ? link->turn :
                       p->state == EHR_TURNING || abs(a->last.channel[19]) > 1024 ? 2048 : 0;
@@ -2046,7 +2084,8 @@ static int mass(const ehr_combatant *p, const ehr_combatant *other) {
      * the short relaunch from the ropes. */
     if (p->grounded || p->state == EHR_PRONE || sliding_stumble(p) ||
         (p->state == EHR_FALLING && p->action.id >= 0x4f87 && p->action.id <= 0x4f91) ||
-        (p->state == EHR_GETTING_UP && p->tick+1 < 8)) return (int)p->weight*32;
+        (p->state == EHR_GETTING_UP && (p->action.commands.data[3]&0x10) &&
+         (!p->action.lighten || p->tick+1 < p->action.lighten))) return (int)p->weight*32;
     int rush = other->state == EHR_RUNNING || other->state == EHR_WALKING || other->state == EHR_BRAKING ||
                other->state == EHR_BEAST_MOVE || other->state == EHR_BEAST_STOP;
     int aim = (other->state == EHR_STRIKING || other->state == EHR_GETTING_UP) &&
@@ -3384,6 +3423,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         /* The four-button arcade layout has no dedicated jump key. */
         if ((pad & (EHR_GUARD|EHR_POWER)) == (EHR_GUARD|EHR_POWER))
             pad = (pad & ~(EHR_GUARD|EHR_POWER)) | EHR_LEAP;
+        p->guard_stride = p->state == EHR_RUNNING && (p->input&EHR_GUARD);
         p->restart = p->state == EHR_RUNNING && direction(p->input) < 0 &&
                      direction(pad) >= 0;
         p->high_history = ((p->high_history<<1) | !!(p->input&EHR_HIGH)) & 4095;

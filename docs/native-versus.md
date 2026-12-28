@@ -44,6 +44,7 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Hold Low guard and a direction | Walk facing your opponent. Doza opens with a dash. Django can dodge to the side. |
 | Tap Low guard briefly | The rise starts partway through, based on how far you ducked. |
 | Press High, Low, Leap or Low guard after a knockdown | Choose a recovery from the floor. Try a fresh press after landing. |
+| Hold a direction on the floor | Roll that way. Holding through the roll can extend it. Django stands up instead. |
 | Low guard + Power | Jump without a dedicated Leap button. |
 | Hold Leap, then tap High, Low or Power | An airborne strike, a landing attack or a cast depending on the fighter and time left in the jump. |
 
@@ -242,8 +243,8 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `timing` | 153 | Two Power taps at different intervals and distances, High, Low or a step after Power, a backward jump with High, a running jump with Low, a late guard against Power and a long Power hold against a short one |
 | `defense` | 85 | Late grab and guard attempts, guarded Low against guard, Heavy against High and a return punch into two High inputs |
 | `recovery` | 102 | High after defending Heavy, late low guard, Low against Low, High then a delayed grab, Low twice with time to recover and High on the way up from guard |
-| `footwork` | 136 | Walking forward, back and sideways, steering from a crouch, two ways of ending a guarded run, a guard tap and evading a low attack |
-| `wake` | 68 | High, Low, Leap and Guard after a knockdown from the other fighter’s throw or Power |
+| `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
+| `wake` | 119 | Forward, back, side, High, Low, Leap and Guard after a knockdown from the other fighter’s throw or Power |
 
 Try `sidestep2-7` and `sidestep2-12` with the same direction and guard input. Doza dashes and keeps moving in a walk. Django dodges and turns back to face Koji. The `wake` cases use a fixed input 67 ticks after each fighter first reaches the floor in the US replay. In `wakehigh-12`, Django can make contact three times during one recovery. The US player re-enables the attack from the action data (`EZ00.EXE` at `0x80030648`).
 

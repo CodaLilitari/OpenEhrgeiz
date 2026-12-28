@@ -43,7 +43,7 @@ typedef struct ehr_action {
     unsigned start, finish, recovery, level, damage, group, impulse, profile;
     unsigned recoil, release, response, counter, kind;
     unsigned stop, early_stop, stop_tick;
-    unsigned prepare, loop_end, cycles, fire, emitter, lock, free_aim;
+    unsigned prepare, loop_end, cycles, fire, emitter, lock, free_aim, turn_after, lighten, face_after;
     unsigned force, force_counter, height[3], on_hit, on_contact;
     int distance[3];
     unsigned ground_response, ground_height;
@@ -82,6 +82,8 @@ unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned but
 unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned button,
                           unsigned single, unsigned *delay);
 /* Action-specific mask for physical separation. Attack volumes are independent. */
+unsigned ehr_action_roll(const ehr_action *action, unsigned time, unsigned way,
+                         int reverse, int *turn);
 int ehr_action_rearm(const ehr_action *action, unsigned time);
 unsigned ehr_action_ignore(const ehr_action *action, unsigned time);
 void ehr_action_weapon(const ehr_action *action, unsigned time, unsigned *visible, unsigned *mode);

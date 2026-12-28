@@ -37,8 +37,10 @@
   "footwork/backstep": "1e65c2c49cb35ac4246b7685064ff52f3b8613f1860605e8d2760469770fd7d7",
   "footwork/blockrun": "2ca9cf1324a9c2947e3409c860083228beb9d31fd1ee221ac64fc123c9da526a",
   "footwork/cancel": "b98e96b9011700134d9b257c6f1c0663cc203412d82d2456f997f2d7b384a00a",
+  "footwork/dip": "3af57e2b5c984b44e979c8d282bae6b22b08908eca6aca9b33911cd3ee11e06b",
   "footwork/dodgelow": "1d8c075a8225916cf0c734d3057a4d7fe2e4675e7654a0507ad70a19ebf10984",
   "footwork/guardmove": "f1853148009758b063457b4b14336133c0d02aff227573e831aaeeea72af448c",
+  "footwork/juke": "3c77b5e3e50d6b24e12dba4a7675631abbc93cf55940522c8626c6ab7ff9befd",
   "footwork/sidestep2": "ebe7512548ac9372a0e78fcb3c251e282accdb97873ebd4bbb5e66bd3cbc1aaa",
   "footwork/sprint": "c4c42dadbc64db2a8fc1fd4a6d2fec7617fa7b85871f8b7d89fe06b062f7e8ea",
   "footwork/step": "ce9ddf730e754b308d532775ee8b0ff38f3a37ae6c7f4497a86c53b89d6716f9",
@@ -103,8 +105,11 @@
   "timing/runjumpkick": "c0d7812abc3ae4958f165bbe67232e4c1c636e3adb9edee0081952d8e0c7c253",
   "timing/stepblade": "92e14d517bdc6e630bb6db685fe80879bc3f54ca247324bacd0375f33fb7521b",
   "timing/volleymax": "52bec22e663eb1b139dcdee139c4c4db77a69ffc1ed5c5457218680ac41c8241",
+  "wake/wakeback": "b0572e19f21d5027bcfa27158fcb54366a1d362618ab81252031d203eb5863fb",
+  "wake/wakeforward": "43d239e6184a46d73e8ad3dd115ad77e328abe291ed744b743c3ea4ae6e96a7b",
   "wake/wakeguard": "77ac73041325e120e874e070bfb9d57fb75a2bc3aadf1baa7925409cc2c6cb92",
   "wake/wakehigh": "dff373bb8a47c61550de1c6a03e460a02303c84085794d358164a6e8f1991dab",
   "wake/wakejump": "c49c26a06f4f3e3e1e63b467c9e3d6a012ee9f02a79a33d34cf18e2218ab2e34",
-  "wake/wakelow": "83988f8cd7dc21e9dd5a166d60fc6a4d7a398566d67bb7fd122a34d865705bb6"
+  "wake/wakelow": "83988f8cd7dc21e9dd5a166d60fc6a4d7a398566d67bb7fd122a34d865705bb6",
+  "wake/wakeroll": "f4952b0a71bf74a3c81b6c3c94e845a59cc083b5c7f9a67865ebcf62dfc1d989"
 }
