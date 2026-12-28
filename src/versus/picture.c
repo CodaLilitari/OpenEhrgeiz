@@ -342,6 +342,11 @@ static int effect(match_frame *f, const lens *c, const ehr_duel *d, unsigned i,
     vec black = {0}, white = {1,.97f,.85f}, tint;
     switch (s->source) {
     case 8: { /* Yoko */
+        /* Her airborne charges travel independently of the wrist. */
+        if (s->mode == EHR_BOMB) {
+            tint = s->radius ? (vec){1,.23f,.15f} : (vec){1,.63f,.12f};
+            break;
+        }
         const ehr_combatant *p = d->player+i;
         ehr_vec hand = p->pose.bone[44].origin;
         vec wrist = project(c,hand.x+p->post.x,hand.y+p->post.y,hand.z+p->post.z);

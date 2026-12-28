@@ -373,6 +373,19 @@ static void options(void) {
     assert(!ehr_action_branch(&a,12,2,&delay) && !delay);
     --a.commands.length;
     assert(ehr_action_branch(&a,6,2,&delay)==290 && !delay);
+    /* A new press and an ordinary link can overlap. Use command
+     * order for priority, and only queue the regular branch early. */
+    const uint8_t priority[] = {
+        2,0,0,0, 9,0x3f,36,1,4,9,0,0, 9,2,37,1,4,12,0,0,
+        9,0,38,1,4,9,0,0, 9,0x3d,39,1,4,12,0,0
+    };
+    a.commands = (ehr_bytes){priority,sizeof priority};
+    assert(ehr_action_chain(&a,5,2,0x3f,&delay)==292 && !delay);
+    assert(ehr_action_chain(&a,5,2,0,&delay)==293 && !delay);
+    assert(ehr_action_chain(&a,1,2,0x3f,&delay)==293 && delay==3);
+    assert(ehr_action_chain(&a,5,0,0x3d,&delay)==294 && !delay);
+    assert(ehr_action_chain(&a,10,0,0x3d,&delay)==295 && !delay);
+
     const uint8_t expenses[] = {
         2,0,0,0, 0xd0,6,3,0, 0xd0,3,3,0, 0xd0,8,4,0,
         0xff,1,1,1, 0xd0,9,3,0

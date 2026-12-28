@@ -259,11 +259,14 @@ def combat_suites() -> None:
             pad[side] = chord(key, 1512, 6) + "\n" + chord(forward, 1500, 20)
             run[f"running{tag}-{who}"] = (one, two, 1975, *pad)
         for tag, key in (("high", "triangle"), ("low", "cross")):
+            standing[f"back{tag}-{who}"] = (one, two, 1940, *close_range(back + " " + key, side, 6))
             for prefix, keys, hold in (("forward", forward + " " + key, 6),
                                        ("duck", "r2 " + key, 6), ("charged", key, 85)):
                 standing[f"{prefix}{tag}-{who}"] = (one, two, 1975, *close_range(keys, side, hold))
+        standing[f"sidehigh-{who}"] = (one, two, 1920, *close_range("up triangle", side, 6))
         for tag, keys in (("high", "triangle circle"), ("low", "cross circle")):
             standing[f"{tag}power-{who}"] = (one, two, 1920, *close_range(keys, side))
+        standing[f"sidepower-{who}"] = (one, two, 1950, *close_range("up circle", side, 6))
         for tag, direction in (("forward", forward), ("back", back)):
             commands = close_range(direction + " circle", side, 6)
             standing[f"{tag}power-{who}"] = (one, two, 1975, *commands)
@@ -273,13 +276,20 @@ def combat_suites() -> None:
             pad[side] += "\n" + chord(key, 1575)
             jump[f"{tag}-{who}"] = (one, two, end, *pad)
         for tag, near, hold, when, duration, end in (
+                ("shortair", True, 3, 1574, 6, 1960),
                 ("heldair", True, 13, 1575, 36, 1975), ("farair", False, 13, 1575, 5, 1960)):
             pad = list(close_range("l2", side, hold)) if near else ["", ""]
             if not near:
                 pad[side] = chord("l2", hold=hold)
             pad[side] += "\n" + chord("circle", when, duration)
             jump[f"{tag}-{who}"] = (one, two, end, *pad)
+        pad = ["", ""]
+        pad[side] = "\n".join((chord(forward, 1500, 32), chord("l2", 1517, 6),
+                               chord("triangle", 1532, 4)))
+        jump[f"runjump-{who}"] = (one, two, 1840, *pad)
         jump[f"powerjump-{who}"] = (one, two, 1975, *close_range("circle l2", side, 6))
+        jump[f"guardjump-{who}"] = (one, two, 1950, *close_range("r2 circle", side, 6))
+        grab[f"forwardgrab-{who}"] = (one, two, 2060, *close_range(GRAB + " " + forward, side, 6))
         grab[f"backgrab-{who}"] = (one, two, 2020, *close_range(GRAB + " " + back, side, 8))
         grab[f"sidegrab-{who}"] = (one, two, 2090, *close_range(GRAB + " up", side, 6))
         pad = list(close_range(GRAB, side, 6))
@@ -312,6 +322,7 @@ def pressure_trials() -> dict:
                 ("crouch", "cross", 6, chord("r2", 1540, 70), 1900),
                 ("interrupt", "triangle", 6, chord("cross", 1566, 7), 1900),
                 ("trade", "triangle", 6, chord("triangle", 1560, 6), 1910),
+                ("turnhit", "triangle", 4, chord("left" if side else "right", 1564, 18), 1870),
                 ("break", GRAB, 5, chord(GRAB, 1574), 2040)):
             pad = list(close_range(attack, side, hold))
             pad[1-side] += "\n" + response
@@ -321,7 +332,7 @@ def pressure_trials() -> dict:
 
 add_suite("charge", charge_trials())
 combat_suites()
-add_suite("links", string_trials(("hhh", "hlh", "llh", "lhl")))
+add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
 add_suite("pressure", pressure_trials())
 
 

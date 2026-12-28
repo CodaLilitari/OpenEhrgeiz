@@ -68,26 +68,37 @@ unsigned ehr_action_debit(const ehr_action *action, unsigned time) {
 /* US EZ00 0x80039b70 and 0x8003dd4c. A fresh button can reserve
  * a branch before its start. The delay belongs to the link, so it
  * can outlive the contact animation. A zero delay runs immediately. */
-unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned button,
-                           unsigned *delay) {
+unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned button,
+                          unsigned single, unsigned *delay) {
     if (delay) *delay = 0;
     if (!action || !action->commands.data || action->commands.length < 4 ||
         (!action->damage && !action->release)) return 0;
     size_t pos = options(action);
     const uint8_t *c;
-    unsigned link = 0;
+    unsigned link = 0, selected = button;
     while ((c = next_option(action,&pos))) {
         /* US EZ00 0x8003095c. Timed branches replace the original
          * link only after their activation tick. */
-        if (c[1] != button) continue;
+        /* US EZ00 0x80030164 appends conditions in command order.
+         * The first usable condition wins (0x80038a58), even when
+         * a fresh press also qualifies for the ordinary branch. */
+        unsigned condition = c[1];
+        if (condition != button && (!single || condition != single)) continue;
+        if (link && condition != selected) continue;
         if (c[0] == 0xb4 && time > c[2]) c += 2;
         else if (c[0] != 9) continue;
         if (time > c[5] || c[6] || c[7]) continue;
-        if (!delay && time < c[4]) continue;
+        if ((!delay || condition != button) && time < c[4]) continue;
+        selected = condition;
         link = ehr_u16(c+2);
         if (delay) *delay = time < c[4] ? c[4]-time : 0;
     }
     return link;
+}
+
+unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned button,
+                           unsigned *delay) {
+    return ehr_action_chain(action,time,button,0,delay);
 }
 
 unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned button) {

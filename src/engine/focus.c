@@ -65,31 +65,11 @@ static int move(ehr_focus *f, unsigned bit, int delta, int start, int stop) {
     return f->moving & bit ? delta : 0;
 }
 
-static vec rotate(vec v, int angle) {
-    int s = ehr_sine(angle), c = ehr_sine(angle+1024);
-    return (vec){down((int64_t)c*v.x + (int64_t)s*v.z), v.y,
-                 down((int64_t)c*v.z - (int64_t)s*v.x)};
-}
-
 vec ehr_focus_eye(const ehr_focus *f) {
     return f->eye;
 }
 
-void ehr_focus_start(ehr_focus *f, const ehr_stage *stage, vec a, vec b) {
-    *f = (ehr_focus){.pitch=stage->pitch, .rest=stage->pitch, .yaw=stage->angle,
-                     .stage=stage->index};
-    vec eye = rotate((vec){15, 1001-down(3940*ehr_sine(f->pitch)),
-                           down(3940*ehr_sine(f->pitch+1024))},f->yaw);
-    f->eye = (vec){(stage->spawn[0].x+stage->spawn[1].x)/2 + eye.x,
-                   stage->spawn[0].y + eye.y,
-                   (stage->spawn[0].z+stage->spawn[1].z)/2 + eye.z};
-    for (unsigned n=0; n<EHR_HISTORY; ++n) {
-        f->history[n][0] = a;
-        f->history[n][1] = b;
-    }
-}
-
-void ehr_focus_step(ehr_focus *f, vec a, vec b, int first_height) {
+static void frame(ehr_focus *f, vec a, vec b, int first_height, int opening) {
     /* Project first, including the independently rounded translation.
      * Both actors already used the previous eye during this tick. */
     lens l, inverse;
@@ -110,7 +90,7 @@ void ehr_focus_step(ehr_focus *f, vec a, vec b, int first_height) {
     int z = smaller(h.depth,v.depth);
     for (int i=0; i<4; ++i) z = smaller(z,points[i].z-3437);
     int rate = (300-z)*6/800;
-    int ticks = 18 - (rate < 0 ? 0 : smaller(rate,12));
+    int ticks = opening ? 1 : 18 - (rate < 0 ? 0 : smaller(rate,12));
     vec d = project(inverse,(vec){h.side/ticks,v.side/ticks,z/ticks});
 
     /* A steeper view keeps both bodies visible when they are in line.
@@ -138,7 +118,30 @@ void ehr_focus_step(ehr_focus *f, vec a, vec b, int first_height) {
     vec pivot = project(inverse,(vec){0,down((int64_t)ehr_sine(angle)*center),
                                   center + down(-(int64_t)ehr_sine(angle+1024)*center)});
     f->pitch = pitch;
-    f->eye.x += move(f,1,d.x,15,10) + pivot.x;
-    f->eye.y += move(f,2,d.y,10,3) + pivot.y;
-    f->eye.z += move(f,4,d.z,15,10) + pivot.z;
+    if (!opening) {
+        d.x = move(f,1,d.x,15,10);
+        d.y = move(f,2,d.y,10,3);
+        d.z = move(f,4,d.z,15,10);
+    }
+    f->eye.x += d.x + pivot.x;
+    f->eye.y += d.y + pivot.y;
+    f->eye.z += d.z + pivot.z;
+}
+
+void ehr_focus_start(ehr_focus *f, const ehr_stage *stage, vec a, vec b) {
+    /* US EZ00 0x8005cb70..0x8005cbf8. Frame the first stance, once
+     * from the neutral view and eight more times along the stage axis.
+     * The opening bypasses both the dolly delay and the dead bands. */
+    *f = (ehr_focus){.eye.z=4096, .rest=stage->pitch, .stage=stage->index};
+    for (unsigned n=0; n<EHR_HISTORY; ++n) {
+        f->history[n][0] = a;
+        f->history[n][1] = b;
+    }
+    frame(f,a,b,stage->spawn[0].y,1);
+    f->yaw = stage->angle;
+    for (unsigned n=0; n<8; ++n) frame(f,a,b,stage->spawn[0].y,1);
+}
+
+void ehr_focus_step(ehr_focus *f, vec a, vec b, int first_height) {
+    frame(f,a,b,first_height,0);
 }

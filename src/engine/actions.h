@@ -63,6 +63,8 @@ unsigned ehr_action_follow(const ehr_action *action, unsigned time, unsigned but
 /* If delay is non-null, also accept early presses and return the wait in ticks. */
 unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned button,
                            unsigned *delay);
+unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned button,
+                          unsigned single, unsigned *delay);
 /* Action-specific mask for physical separation. Attack volumes are independent. */
 unsigned ehr_action_ignore(const ehr_action *action, unsigned time);
 void ehr_action_weapon(const ehr_action *action, unsigned time, unsigned *visible, unsigned *mode);

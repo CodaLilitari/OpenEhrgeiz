@@ -47,10 +47,10 @@ typedef struct ehr_combatant {
     unsigned stance, ready, weight, life, trail, meter, cost, weapon, weapon_mode;
     unsigned drain, form, pause_delay, pause_length, frozen;
     unsigned power_ticks, cast_pending, loops, volley, rain; /* independent of the looping charge clip */
-    unsigned air_attack, landing_move, rebounding, ready_delay;
+    unsigned air_attack, landing_move, rebounding, ready_delay, in_front;
     unsigned tick, input, pressed, buffered, buffer_time, restart;
     unsigned chain, chain_time, high_history, low_history, power_history;
-    unsigned next, recover, contact, hit_joint, impact, stun, repeat, charge, wall_ticks;
+    unsigned next, recover, contact, hit_joint, impact, stun, align_hit, charge, wall_ticks;
     int ground, last_ground, landing;   /* current and previous footing, surface below */
     unsigned drop, slide, running_jump, touchdown;  /* unsupported ticks and landing inertia */
     int lift, fraction, wall, bounced, grounded, jump_ticks, jump_yaw, skip_recovery, low_bounce;

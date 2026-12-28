@@ -41,6 +41,7 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Hold High or Low, or press one with Low guard | The fighter's action data can select a held follow-up or a low attack. |
 | Start running, then press High, Low, Grab or Power | Running attacks and catches use their own timing. Try changing the direction of a grab. |
 | Tap High three times, or High, Low, High | An early press can reserve a follow-up through block recoil. Whether it links depends on the fighter, the hit and the timing. |
+| Low guard + Power | Jump without a dedicated Leap button. |
 | Hold Leap, then tap High, Low or Power | An airborne strike, a landing attack or a cast depending on the fighter and time left in the jump. |
 
 Low guard can speed up a duck under a high attack. A hit during startup can deal counter damage. These interactions also work between local players.
@@ -220,14 +221,16 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | Suite | Extra cases | Inputs |
 | --- | ---: | --- |
 | `charge` | 68 | Shorter and full Power holds at two distances |
-| `standing` | 170 | Forward, guarded and held attacks, directional Power and two attack + Power chords |
+| `standing` | 238 | Forward, back, side, guarded and held attacks, directional Power and two attack + Power chords |
 | `run` | 68 | High, Low, Grab and Power after a run-in |
-| `air` | 102 | High, Low, simultaneous jump and Power, delayed Power, held Power and ranged jumps |
-| `throws` | 51 | Back and side grabs and a late duck |
-| `links` | 68 | Early High and Low strings with four button orders |
-| `pressure` | 102 | Heavy attack, two attacks against low guard, attempted interruption, simultaneous strikes and a second grab |
+| `air` | 153 | Short, long, running and ranged jumps, the guard + Power jump, attacks and airborne casts |
+| `throws` | 68 | Forward, back and side grabs and a late duck |
+| `links` | 136 | Eight strings of three presses, including High, High, Power |
+| `pressure` | 119 | Heavy attack, two attacks against low guard, turning away during a hit, attempted interruption, simultaneous strikes and a second grab |
 
-For example, use `python3 -B tools/check_versus.py --case hhh-4 --mcp-at 1617` to print replay calls for Inoba's three High inputs. See the parameters for `--mcp-at` above. No disc data is stored with the test cases.
+Try `shortair-2` for Godhand's bomb rebounding into its owner, `shortair-8` for Yoko's three airborne charges, `turnhit-4` for a hit during a running turn and `runjump-10` for Cloud crossing behind his opponent.
+
+Use `python3 -B tools/check_versus.py --case hhh-4 --mcp-at 1617` to print replay calls for Inoba's three High inputs. See the parameters for `--mcp-at` above. No disc data is stored with the test cases.
 
 The [92 values per fighter](../tools/versus_trial.h) include motion, facing, positions, health, separation, head angles, torso twist, power remaining, weapon visibility and transformation state. Humans use six target points and 51 rotation components. Django uses the spare target entries for additional rotations. On each tick the test compares nine matrix components and three position coordinates for every joint bound to the active mesh, including any weapon or alternate body. This checks specific combat sequences. The separate CPU round test checks playability, and the screenshots show the renderer.
 
@@ -238,6 +241,9 @@ The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by t
 - Standing throws use action slots 352, 365 and 454. The paired records name a partner clip, damage, impact time and optional follow-up. Lee enters the throw directly. See `0x8002a27c` for placement, `0x80046cf8`, `0x80047174` and `0x80047384` for hand contact, `0x80047d14` for height adjustment and `0x8004ab00` and `0x8004adf0` for landing transitions. The replay cases cover standing grabs from the front, a miss and both sides of Django's matchup. The `throws` and `pressure` groups also exercise directional grabs and responses. This does not establish all escape timings.
 
 - [Action options](../src/engine/actions.c) use separate command width tables at file offsets `0xcee6b` and `0xceeb4` (`0x8002fd40`, `0x80030e70`). See `0x8003095c`, `0x80039b70` and `0x8003dd4c` for timed substitutions and early follow-ups. The charge loop is at `0x8002b1f8`–`0x8002b734`. Meter debits occur at `0x80030d74`.
+- Link priority follows the order in which conditions are registered at `0x80030164` and visited at `0x80038a58`. Compare Yuffie's `hhl-16` with Doza's `hhh-7`. A new press can qualify for both an ordinary and a fresh-press follow-up.
+- The guarded stance uses the previous facing mask (`0x800339fc`, `0x80033be0`). For a runner, the response calculation at `0x80052ce8` includes the rotation of the root joint. The recovery pose keeps the marked foot planted.
+- For low throws and rebounds see `0x80072e8c` and `0x800796ac`. Yoko's charges start testing the lower target on the ground. Stationary stances have their own exclusions at `0x8007f310`. Godhand's timed blast can hurt either fighter.
 - See `0x8002ce48` for ducking under a strike, `0x80050ac4` and `0x80050ae8` for separate impact and damage scales on a counter, and `0x80051a44` for stun after contact. Launch and landing use `0x80029184`, `0x80029314` and `0x80031348`. Airborne attack steering and the remaining flight check use `0x80027d38` and `0x8003b7b8`.
 - [Power and equipment](../src/engine/duel.c) use the cost table at file offset `0xcedcc`, Jo's alternate actions at `0xd3488` and timing commands from the fighter's bank. See `0x80034acc` for the cost check and `0x80030b64` and `0x8004da18` for weapon changes. [Costume groups](../src/engine/combat.c) correspond to the flags at player offset `0xebc`. The native renderer keeps the detailed mesh even when the original switches to its coarse version. Lee's [staff curves](../src/engine/motion.c) come from US `ALLBIN.BIN` record 454.
 - The [equipment contact tables](../src/engine/contact.c) start at file offsets `0xd84a0`, `0xd84ec` and `0xd3d10`. See `0x800546a0` for hit selection, `0x8005138c` for launch speed, `0x800720dc` for missile flight, `0x8007fe58` for projectile contact and `0x80078b08` and `0x80077dac` for Yoko's cord.
@@ -249,4 +255,4 @@ The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by t
 - The [movement checks](../tools/check_versus.py) with the `ropes-` prefix circle the ring and turn back into an attack. See `0x80031be8` and `0x80032784` for reduced steering after hitting a rope, and `0x80033a74` for the earlier distance sample used to enter a ready stance. The corner planes at `0x800d9504` and `0x800d9624` give the two ends of The Ring different clearances.
 - [Django's solver](../src/engine/rig.c) uses the bind scale and leg, jaw and tail transforms at `0x8004c300`, `0x8004c8e0`, `0x8004cbb8`, `0x8004cdd4` and `0x8006cec0`. The human crouch floor adjustment is at `0x80048b4c`. To exercise a half-turn and recovery into a kick, run `--case django-guard` and inspect Koji at reference ticks 2516–2533.
 
-For an opponent behind the fighter, the [solver](../src/engine/rig.c) uses the previous camera position to choose the turn direction. In US `EZ00.EXE`, see the rear turn at `0x80044eb4` and camera update at `0x8005bab0`. The [native tracking camera](../src/engine/focus.c) frames both players using two height samples and one motion estimate per player, then applies the original fixed-point pitch and movement thresholds. The [widescreen camera](../src/versus/picture.c) is independent. It follows the center of the fight and uses both projected silhouettes to frame the action below the health bars. Replay `--case jumps --mcp-at 2145` for a high Django leap, or `--case mobility --mcp-at 2154` with the two players at opposite ends of The Ring. The comparison ends before rematch and does not establish complete game or hardware equivalence.
+For an opponent behind the fighter, the [solver](../src/engine/rig.c) uses the previous camera position to choose the turn direction. In US `EZ00.EXE`, see the rear turn at `0x80044eb4` and camera update at `0x8005bab0`. The [native tracking camera](../src/engine/focus.c) starts with nine framing passes on the opening poses (`0x8005cb70`). It frames both players using two height samples and one motion estimate per player, then applies the original fixed-point pitch and movement thresholds. The [widescreen camera](../src/versus/picture.c) is independent. It follows the center of the fight and uses both projected silhouettes to frame the action below the health bars. Replay `--case jumps --mcp-at 2145` for a high Django leap, or `--case mobility --mcp-at 2154` with the two players at opposite ends of The Ring. The comparison ends before rematch and does not establish complete game or hardware equivalence.
