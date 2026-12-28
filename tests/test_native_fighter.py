@@ -63,6 +63,37 @@ class Replay(unittest.TestCase):
                     self.assertEqual(check_versus.selection(name), (1421, (0, 0), [204, 144]))
                     self.assertGreater(check_versus.CASES[name][2], 5523 if name.startswith("bell-") else 3508)
                 continue
+            if suite == "routes":
+                self.assertEqual(set(names), {"jo-inoba", "godhand-sasuke"})
+                for name in names:
+                    self.assertIn(name, check_redux.CASES)
+                continue
+            if suite == "rearchain":
+                self.assertEqual(set(names), {"koji-rear-auto", "koji-rear-guard", "koji-rear-limit",
+                                              "koji-rear-late", "koji-rear-high"})
+                for name in names:
+                    case = check_versus.CASES[name]
+                    self.assertEqual(case[:3], (14, 4, 2480))
+                    self.assertTrue(case[3].startswith(check_versus.CASES["rear-14"][3]))
+                continue
+            if suite == "angles":
+                # The first approach varies with each fighter's stride.
+                # Count the cases already in ropes and grips exactly once.
+                covered = {"elbow": {1, 3, 6, 13, 14, 15, 16, 17, 19},
+                           "neck": {2, 4, 9}, "rear": {4, 7, 8, 10, 11}}
+                self.assertIn("gripbackhold-4", check_versus.SUITES["grips"])
+                self.assertEqual(len(names), 31)
+                for name in names:
+                    angle, number = name.split("-")
+                    actor = int(number)
+                    self.assertNotIn(actor, covered[angle])
+                    covered[angle].add(actor)
+                    case = check_versus.CASES[name]
+                    self.assertEqual(case[sides[actor]], actor)
+                    self.assertIn("1600 r2 5", case[3+sides[actor]])
+                for actors in covered.values():
+                    self.assertEqual(actors, roster - {12})
+                continue
             if suite == "grips":
                 # Include every shared side/rear catch, then vary the
                 # button exactly across Koji's one-tick release window.
@@ -182,6 +213,11 @@ class Replay(unittest.TestCase):
 
     def test_redux_uses_the_native_input_edges_and_verified_routes(self):
         self.assertRaises(ValueError, check_redux.schedule, "knockout")
+        self.assertEqual({player for case in check_redux.CASES
+                          for player in check_versus.CASES[case][:2]},
+                         {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 13})
+        self.assertIn("steps = {6, 2}, ticks = 672", check_redux.schedule("jo-inoba"))
+        self.assertIn("steps = {0, 3}, ticks = 687", check_redux.schedule("godhand-sasuke"))
         self.assertIn("steps = {7, -2}, ticks = 1966", check_redux.schedule("finish-10"))
         self.assertIn('[100] = {{2, "CROSS", true}}', check_redux.schedule("finish-2"))
         self.assertIn('[1630] = {{1, "CROSS", true}}', check_redux.schedule("finish-11"))
@@ -513,6 +549,15 @@ class NativeFighter(unittest.TestCase):
             return [(call["name"], call["arguments"])
                     for call in check_versus.mcp_replay(case, tick)[:-1]]
 
+        # On the first tick of separation, pose reports the raw hip.
+        # The renderer adds post to reach the simulation position.
+        _, pose, state = play(replay("koji-rear-auto", 2181))
+        lead = state["players"][0]
+        hip = next(b["origin"] for b in pose["players"][0]["bones"] if b["id"] == 2)
+        self.assertEqual(hip, [2658, 1030, -609])
+        self.assertEqual(lead["post"], [27, 0, -77])
+        self.assertEqual(lead["position"], [2685, 1030, -686])
+
         # Both players keep input history across the 128-hold boundary.
         # Compare the final bound joints of the US EZ00.EXE Elevator run
         # in player, bone, axes, origin order, with the two record IDs.
@@ -823,6 +868,20 @@ class NativeFighter(unittest.TestCase):
             self.assertFalse(any(r["isError"] for r in result))
             return tuple(json.loads(r["content"][0]["text"])["players"] for r in result[-3:-1])
 
+        # One tick of full flexion cancels both outer rows of Inoba's
+        # elbow cover. The two adjacent bones still have ordinary axes.
+        pose, _ = sample("elbow-4", 1614, [34, 35, 36])
+        axes = {b["id"]: b["axes"] for b in pose[1]["bones"]}
+        self.assertEqual(axes[35], [[0, 0, 0], [0, 0, 4103], [0, 0, 0]])
+        self.assertEqual((axes[34][0][0], axes[36][0][0]), (782, -782))
+        for case, tick, yaw in (("rear-3", 1611, (2653, 3072)), ("neck-3", 1611, (2913, 3072)),
+                                ("rear-14", 1747, (1543, 1821)), ("koji-rear-limit", 1706, (519, 797))):
+            with self.subTest(case=case, tick=tick):
+                _, values = sample(case, tick)
+                self.assertEqual(tuple(p["yaw"] for p in values), yaw)
+        pose, _ = sample("rear-16", 1654, [2])
+        self.assertEqual(pose[1]["bones"][0]["origin"], [2243, 1431, -16])
+
         # The shared rear, elbow and neck catches solve different wrists
         # before the two bodies separate. Keep the lead on either pad.
         for case, side, wrist38, wrist44 in (
@@ -972,6 +1031,10 @@ class NativeFighter(unittest.TestCase):
         arms = {bone["id"]: bone["origin"] for bone in pose[1]["bones"]}
         self.assertEqual((arms[36], arms[38]), ([141, 507, 90], [19, 272, 136]))
         for case, tick, attacker, victim, hp in (
+                ("koji-rear-limit", 1706, (0x6c56, 0), (0x6c55, 0), 144),
+                ("koji-rear-late", 1747, (0x6bc6, 0), (0x6bc7, 0), 144),
+                ("koji-rear-high", 1747, (0x6c5f, 115), (0x6c60, 115), 144),
+                ("koji-rear-high", 1751, (0x6c46, 0), (0x6c47, 0), 144),
                 ("directhigh-3", 1571, (0x570c, 0), (0x570d, 0), 184),
                 ("edgehigh-14", 1641, (0x502d, 0), (0x502e, 0), 184),
                 ("latehigh-14", 1641, (0x5016, 0), (0x5015, 0), 184),

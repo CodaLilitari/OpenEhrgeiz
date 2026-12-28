@@ -319,7 +319,8 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
             if (size < 8) return 0;
             len = 8;
         }
-        else if (c[0] != 0x0e && c[0] != 0x14 && c[0] != 0x27 && c[0] != 0x28) break;
+        else if (c[0] != 0x0e && c[0] != 0x14 && c[0] != 0x23 &&
+                 c[0] != 0x27 && c[0] != 0x28) break;
         c += len;
         size -= len;
     }

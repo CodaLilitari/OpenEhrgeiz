@@ -123,7 +123,9 @@ static int load(const ehr_duel *d, ehr_combatant *p, unsigned id, ehr_state stat
     return load_from(d,p,&p->actions,id,state);
 }
 
-static int paired(ehr_duel *d, unsigned id) {
+enum pair_phase { PAIR_START, PAIR_CONTINUE, PAIR_BRANCH };
+
+static int paired(ehr_duel *d, unsigned id, enum pair_phase phase) {
     /* Both clips belong to the attacking bank, even when the victim
      * has no corresponding action. Keep each fighter's own rig. */
     ehr_grapple *g = &d->grapple;
@@ -135,16 +137,20 @@ static int paired(ehr_duel *d, unsigned id) {
         !load_from(d,q,&p->actions,g->attack.partner,EHR_GRAPPLING) ||
         !ehr_action_pair(&q->action,0,&g->victim)) return 0;
     if (g->victim.launch && g->victim.launch[2] >= p->action.clip.ticks) return 0;
-    /* Directional throws rotate the pair together. The victim's
-     * opposite entry turn accounts for facing the thrower. */
-    if (g->special && q->action.entry_turn && (g->next || g->floor_catch)) {
-        int from = g->next ? q->actor.yaw : g->yaw;
-        g->yaw = (from+q->action.entry_turn)&4095;
-    }
-    /* At first contact only the lead applies the approach angle.
-     * Later releases rotate the pair together. */
-    if (!g->special && !g->next && p->action.entry_turn)
+    /* A direct throw can set the receiver's initial facing explicitly.
+     * Even a zero turn cancels the usual half-turn. On an active branch
+     * each fighter exits the old move independently. Passive changes
+     * keep the receiver facing along the lead's turn. */
+    if (phase == PAIR_START) {
+        if (g->victim.entry || (g->special && q->action.entry_turn))
+            g->yaw = (q->actor.yaw+q->action.entry_turn)&4095;
+    } else if (phase == PAIR_BRANCH) {
+        /* A continued slam without a facing key stays aligned.
+         * Do not turn the receiver as though the throw had ended. */
+        g->yaw = g->victim.entry ? (g->yaw+q->action.entry_turn)&4095 : p->actor.yaw;
+    } else if (!g->special) {
         g->yaw = (g->yaw+p->action.entry_turn)&4095;
+    }
     p->next = q->next = p->buffered = q->buffered = p->impact = 0;
     if (id != slot(p,EHR_TACKLE) && !g->carry_hit) q->impact = 0;
     g->carry_hit = 0;
@@ -203,7 +209,7 @@ static int advance_grapple(ehr_duel *d) {
                 g->hands[i][j].elbow = bone[36+6*j].axes;
             }
         }
-        return paired(d,g->next);
+        return paired(d,g->next,PAIR_START);
     }
     /* The shared hold lasts one tick before the character-specific
      * release. A branch can take the pair directly into a second throw. */
@@ -232,7 +238,7 @@ static int advance_grapple(ehr_duel *d) {
         unsigned buttons = g->side_strike ? p->pressed : p->input;
         unsigned variant = buttons&EHR_HIGH ? 1 : buttons&EHR_LOW ? 2 : 0;
         unsigned index = g->side_strike ? ehr_u16(options+2*variant) : ehr_u16(options)+variant;
-        return paired(d,slot(p,index));
+        return paired(d,slot(p,index),PAIR_CONTINUE);
     }
     if (lead && p->action.kind == 8) {
         unsigned move = g->special ? EHR_SLAM : EHR_THROW;
@@ -241,7 +247,7 @@ static int advance_grapple(ehr_duel *d) {
             int relative = dir+d->stage.angle-p->actor.yaw;
             move = EHR_PUSH+(((unsigned)(relative+512)>>10)&3);
         }
-        return paired(d,slot(p,move));
+        return paired(d,slot(p,move),PAIR_CONTINUE);
     }
     /* US EZ00 0x8002a3b4 advances both actors through the same
      * loop. Rewinding the pair makes the victim's damage events fire
@@ -260,18 +266,21 @@ static int advance_grapple(ehr_duel *d) {
             return 1;
         }
     }
-    unsigned link = lead && g->floor_catch ? hold_input(p,&g->attack) : 0;
-    if (link || (lead && g->attack.branch && p->tick+1 == g->attack.branch_tick)) {
-        g->yaw = (g->yaw+g->attack.turn)&4095;
-        p->actor.yaw = g->yaw;
-        return paired(d,link ? link : g->attack.branch);
+    /* A buffered follow-up has priority over the automatic branch, even
+     * if the actual throw starts later (Koji's rear hold at 115/120). */
+    unsigned link = lead && (g->floor_catch || g->hold == EHR_REAR_HOLD) ?
+                    hold_input(p,&g->attack) : 0;
+    if (link || (lead && !p->chain && g->attack.branch && p->tick+1 == g->attack.branch_tick)) {
+        p->actor.yaw = (g->yaw+g->attack.turn)&4095;
+        g->yaw = (g->yaw+g->victim.turn)&4095;
+        return paired(d,link ? link : g->attack.branch,PAIR_BRANCH);
     }
     if (lead && ++p->tick >= p->action.clip.ticks) {
         if (g->attack.next) {
             /* A passive clip change keeps the hit set up at the catch
              * (US EZ00 0x8002aa78). Only an active branch arms a new hit. */
             unsigned damage = g->attack.damage;
-            if (!paired(d,g->attack.next)) return 0;
+            if (!paired(d,g->attack.next,PAIR_CONTINUE)) return 0;
             g->attack.damage = damage;
             return 1;
         }
@@ -2735,7 +2744,7 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             unsigned foot = planted_foot(&a->clip,a->clip.ticks-1);
             if (foot == 1 || foot == 2) anchor = (int)foot;
         }
-        if ((!d->grapple.floor_catch && !d->grapple.side_strike) ||
+        if ((p != &d->player[d->grapple.lead] && !d->grapple.floor_catch && !d->grapple.side_strike) ||
             a->kind || !a->release || p->tick < a->release) p->actor.aim = EHR_FREE;
         if (p != &d->player[d->grapple.lead] && d->grapple.victim.toss &&
             p->tick+1 >= d->grapple.victim.toss[2] && !p->grounded) p->actor.absolute_y = 1;
@@ -2743,7 +2752,11 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
                    4 : a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
         if (!(a->kind >= 6 && a->kind <= 9) &&
             !(p == &d->player[d->grapple.lead] && d->grapple.attack.branch)) recovery = 16;
-        if (p != &d->player[d->grapple.lead] && d->grapple.victim.launch) recovery = 0;
+        /* A free fall has its own recovery. If the lead has already
+         * let go, finish the victim's flight clip before blending. */
+        if (p != &d->player[d->grapple.lead] &&
+            (d->grapple.victim.launch || (d->grapple.victim.toss && other->state != EHR_GRAPPLING)))
+            recovery = 0;
         if (p == &d->player[d->grapple.lead]) {
             if (!entering && p->tick <= 8) {
                 ehr_vec delta = minus(other->origin,p->actor.origin);
@@ -3091,7 +3104,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         unsigned time = p->tick+1;
         int height = q.point[0].y - p->ground, offset = 0;
         if (!lead && g->victim.toss && time == g->victim.hit) actor.absolute_y = 1;
-        if (!lead && !g->side_strike && (!g->floor_catch || a->kind == 15) &&
+        if (!lead && !g->side_strike &&
+            ((!g->floor_catch && other->action.kind) || a->kind == 15) &&
             time < g->victim.hit && !p->actor.absolute_y) {
             if (g->victim.lift) {
                 actor.absolute_y = time >= g->victim.lift;
@@ -3203,8 +3217,7 @@ static int separate(ehr_duel *d) {
     if (force < 0) force = 0;
     if (a->state == EHR_GRAPPLING && b->state == EHR_GRAPPLING) {
         ehr_combatant *lead = &d->player[d->grapple.lead];
-        if ((!d->grapple.floor_catch && !d->grapple.side_strike) ||
-            lead->action.kind || !lead->action.release || lead->tick+1 < lead->action.release) force = 0;
+        if (lead->action.kind || !lead->action.release || lead->tick+1 < lead->action.release) force = 0;
     }
     int weights[2] = {mass(a,b),mass(b,a)};
     int total = weights[0] + weights[1];

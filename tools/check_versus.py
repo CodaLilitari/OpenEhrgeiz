@@ -23,6 +23,7 @@ import check_fighter as trial
 # test harness knows the title frame number.
 START = 1421
 OPENING = {
+    (9, 4): 1428, (2, 6): 1413,
     (4, 14): 1420, (14, 14): 1410, (11, 1): 1400, (7, 2): 1410,
     (10, 13): 1414, (3, 8): 1414, (15, 9): 1416, (16, 6): 1426,
     (17, 19): 1404, (12, 14): 1404, (12, 11): 1387, (12, 12): 1413, (14, 12): 1404,
@@ -956,14 +957,62 @@ def point_trials() -> dict:
     return cases
 
 
+def approach(side: int, lead: int, partner: int, run: int = 41, chase: int = 46) -> list[str]:
+    """Drift sideways for the opening ticks of a run to the ropes."""
+    forward, flank = ("right", "up") if not side else ("left", "down")
+    pads = []
+    for i in range(2):
+        hold = lead if i == side else partner
+        line = f"1500 {forward} {run if i == side else chase}"
+        if hold:
+            line += f"\n1500 {flank} {hold}"
+        pads.append(line)
+    pads[side] += "\n1600 r2 5\n1600 triangle 5\n1600 cross 5"
+    return pads
+
+
 def rope_trials() -> dict:
     """Send both fighters to the ropes, stop, then try a standing grab."""
+    return {f"ropethrow-{who}": (one, two, 2100, *approach(side, 3, 3))
+            for one, two, side, who in ROSTER}
+
+
+def angle_trials() -> dict:
+    """Visit the other two approach sectors for each human attacker.
+
+    Name each side after its shared hold, even if a fighter has a direct
+    throw there. Inoba's rear approach is already in gripbackhold-4.
+    """
     cases = {}
-    for one, two, side, who in ROSTER:
-        forward, flank = ("right", "up") if not side else ("left", "down")
-        pads = [f"1500 {forward} {41 if i == side else 46}\n1500 {flank} 3" for i in range(2)]
-        pads[side] += "\n1600 r2 5\n1600 triangle 5\n1600 cross 5"
-        cases[f"ropethrow-{who}"] = (one, two, 2100, *pads)
+    routes = (
+        # Approach, attackers, sideways ticks on each pad, optional run lengths.
+        ("elbow", (8, 10, 11), 1, 1),
+        ("elbow", (2, 4, 7), 5, 5),
+        ("elbow", (9,), 5, 1),
+        ("neck", (3, 11, 14), 0, 1),
+        ("neck", (1, 6, 8, 13, 15, 17), 2, 3),
+        ("neck", (7,), 0, 2),
+        ("neck", (10, 16, 19), 2, 4),
+        ("rear", (3,), 2, 3),
+        ("rear", (9,), 5, 5),
+        ("rear", (15,), 2, 2),
+        ("rear", (14,), 2, 2, 38, 35),
+        ("rear", (1, 2, 6, 13, 16, 17, 19), 3, 3, 38, 35),
+    )
+    for angle, fighters, *timing in routes:
+        for one, two, side, who in ROSTER:
+            if who in fighters:
+                cases[f"{angle}-{who}"] = (one, two, 2100, *approach(side, *timing))
+    return cases
+
+
+def rear_chain_trials() -> dict:
+    """Follow Koji's rear catch through the linked hold and recovery."""
+    one, two, _, left, right = CASES["rear-14"]
+    cases = {"koji-rear-auto": (one, two, 2480, left, right)}
+    for name, press in (("guard", "1700 r2 12"), ("limit", "1705 r2 1"),
+                        ("late", "1706 r2 1"), ("high", "1700 triangle 12")):
+        cases[f"koji-rear-{name}"] = (one, two, 2480, left + "\n" + press, right)
     return cases
 
 
@@ -985,8 +1034,7 @@ def grip_trials() -> dict:
                 pads[side] += f"\n{tick} {key} 12"
                 cases[f"{name}{strike}-{who}"] = (one, two, 2100, *pads)
     # Bring Inoba in from behind, then vary the button in the one-tick hold.
-    left = "1500 left 35\n1500 down 3"
-    right = "1500 left 38\n1500 down 3\n1600 r2 5\n1600 triangle 5\n1600 cross 5"
+    left, right = approach(1, 3, 3, 38, 35)
     for tag, key in (("hold", ""), ("high", "triangle"), ("low", "cross")):
         press = f"\n1631 {key} 5" if key else ""
         cases[f"gripback{tag}-4"] = (14, 4, 2100, left, right + press)
@@ -1004,6 +1052,14 @@ add_suite("chase", chase_trials())
 add_suite("points", point_trials())
 add_suite("ropes", rope_trials())
 add_suite("grips", grip_trials())
+add_suite("angles", angle_trials())
+add_suite("rearchain", rear_chain_trials())
+# On fresh memory cards, Koji and Yuffie cannot be selected as partners.
+# Use the same P2 catches with fighters available at first boot.
+add_suite("routes", {
+    "jo-inoba": (9, 4, 2100, *approach(1, 3, 3, 38, 35)),
+    "godhand-sasuke": (2, 6, 2100, *approach(1, 2, 4)),
+})
 
 
 # First zero-HP sample in US title ticks and the player who lost it.

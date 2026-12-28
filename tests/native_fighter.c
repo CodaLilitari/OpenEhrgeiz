@@ -410,6 +410,13 @@ static void options(void) {
     toss[18]=0x63; toss[19]=0x4f;
     assert(ehr_action_pair(&victim,0,&pair) && pair.launch==toss+4 && !pair.toss);
 
+    /* Yuffie and Sasuke insert option 23 between the catch and flight. */
+    uint8_t linked[28] = {6,0,15,0, 0x23,1,0,0, 0x1b,100,5,0, 14,0,15,0};
+    victim.commands = (ehr_bytes){linked,sizeof linked};
+    assert(ehr_action_pair(&victim,0,&pair) && pair.toss==linked+8 && !pair.launch);
+    victim.commands.length--;
+    assert(!ehr_action_pair(&victim,0,&pair));
+
     uint8_t direct[20] = {5,0,9,1,0,0,0,0, 1,0,0,0,0,0,0x10,0, 3,0,0,8};
     ehr_action grab = {.kind=24,.commands={direct,sizeof direct}};
     assert(ehr_action_pair(&grab,1,&pair) && pair.snap && pair.turn==2048);

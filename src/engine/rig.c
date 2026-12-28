@@ -270,12 +270,14 @@ static joint seam(joint a, joint b, int limit, int weight) {
     }
     vec y = row(mix, 1), z = cross(row(mix, 0), y);
     joint result = b;
-    if (normalize(&y) && normalize(&z)) {
-        vec x = cross(y, z);
-        result.axes = (axes){{{ehr_s16(x.x), ehr_s16(x.y), ehr_s16(x.z)},
-                              {ehr_s16(y.x), ehr_s16(y.y), ehr_s16(y.z)},
-                              {ehr_s16(z.x), ehr_s16(z.y), ehr_s16(z.z)}}};
-    }
+    /* A folded elbow can cancel both first columns exactly. The US
+     * joint retains the normalized middle row and zero cross products. */
+    normalize(&y);
+    normalize(&z);
+    vec x = cross(y, z);
+    result.axes = (axes){{{ehr_s16(x.x), ehr_s16(x.y), ehr_s16(x.z)},
+                          {ehr_s16(y.x), ehr_s16(y.y), ehr_s16(y.z)},
+                          {ehr_s16(z.x), ehr_s16(z.y), ehr_s16(z.z)}}};
     if (weight) {
         vec d = sub(first_column(b.axes), first_column(a.axes));
         int excess = magnitude(square(d.x) + square(d.y) + square(d.z), NULL) - limit;

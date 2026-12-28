@@ -284,7 +284,7 @@ For a second reference, the [disc replay](../tools/check_redux.py) uses an exist
 python3 -B tools/check_redux.py --disc US.bin --redux /path/to/pcsx-redux --bios /path/to/openbios.bin
 ~~~
 
-To check one fight, add `--case` with a name from the table, for example `--case liftlow-3`. The [Lua observer](../tools/observe_redux.lua) reads the two fighters at vertical blank and aligns the start of live gameplay. It does not write to game RAM. The tests use the default Dome and arcade controls. The menu timing was verified on Windows x64 with the software GPU, the dynamic recompiler and standard OpenBIOS. A fast-boot BIOS or different menu timing can prevent the script from reaching the fight.
+To check one fight, add `--case` with a name from the table, for example `--case liftlow-3`. The [Lua observer](../tools/observe_redux.lua) reads the two fighters at vertical blank and aligns the start of live gameplay. It does not write to game RAM. The tests use the default Dome and arcade controls. The six pairings include all eleven fighters available on a fresh card. The locked fighters are covered separately by the recompiled observer. The menu timing was verified on Windows x64 with the software GPU, the dynamic recompiler and standard OpenBIOS. A fast-boot BIOS or different menu timing can prevent the script from reaching the fight.
 
 | Test | Controller input and result | Paired ticks | Visible joints checked |
 | --- | --- | ---: | ---: |
@@ -313,8 +313,12 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `ropethrow-3` | Lee goes straight into his own throw at 1611. Yoko takes 40 damage at 1644. | 686 | 34,986 |
 | `gripsidelow-11` | Tifa taps Low at 1624. Han breaks away from the hold at 1670 with 156 HP. | 700 | 35,700 |
 | `directhigh-3` | Lee holds High after releasing the grab buttons. He switches to `570c` at 1571 and both return to standing with full health. | 746 | 38,046 |
+| `rear-3` | Lee grabs Yoko from behind. She loses 10 HP at 1648 and a further 30 at 1688. | 686 | 34,986 |
+| `neck-3` | Lee grabs Yoko from the opposite side to `ropethrow-3`. She keeps her facing at contact and takes 40 damage at 1695. | 686 | 34,986 |
+| `jo-inoba` | Inoba catches Jo by the elbow at 1611 and deals 40 damage at 1742. | 672 | 34,272 |
+| `godhand-sasuke` | Sasuke throws Godhand from behind. Sasuke returns to stance before Godhand lands at 1736. | 687 | 35,724 |
 
-All 25 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 21,466 paired ticks and 1,104,948 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All 29 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 24,197 paired ticks and 1,244,916 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -333,7 +337,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,885 recordings. The two players match across 2,414,243 paired ticks and 124,246,708 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,923 recordings. The two players match across 2,442,198 paired ticks and 125,672,996 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -367,6 +371,9 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `points` | 11 | [Win a point](#a-knockout-for-every-fighter) with the remaining eleven fighters, including a linked Low and two launches into the ropes. |
 | `ropes` | 17 | Approach the ropes together and try a grab with [each fighter](#grabs-from-the-side-and-behind). |
 | `grips` | 34 | Interrupt twelve catches with High and Low, move Koji’s press by a tick and vary the held buttons for Lee and Inoba. |
+| `angles` | 31 | Approach from the other sides. Together with `ropes` and `gripbackhold-4`, each of the 16 human fighters initiates a grab from both sides and from behind. |
+| `rearchain` | 5 | Follow Koji’s rear throw through the automatic leg hold, an early High or Guard, and a Guard tap on either side of the last accepted tick. |
+| `routes` | 2 | Repeat Inoba’s elbow catch against Jo and Sasuke’s rear throw against Godhand with fighters available on a fresh memory card. |
 | `matches` | 4 | Two mirror matches, Zack and Cloud drawing their swords on Elevator and Yuffie's juggle against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
@@ -402,6 +409,17 @@ Use `--suite grips` to replay both strikes during each of the twelve catches and
 | `latehigh-14` | 1641 | Moving the press to 1641 leaves Koji in `5016`. His throw `6b99` starts on the next tick. |
 | `gripsidelow-14` | 1657 | Inoba stays on pose 21 for a second tick as Koji moves ahead. At 1658 Inoba enters `4f63` with 156 HP. |
 | `gripsidelow-11` | 1670 | Han enters the same fall from Tifa’s rear hold. The unmodified grab in `ropethrow-11` deals its damage at 1691. |
+
+To reach all three angles, add `--suite angles` as a separate run. Each fighter’s stride affects which side they reach. The case names `elbow` and `neck` describe the approach. Lee, for example, bypasses the shared catch on both sides. In `neck-3` and `rear-3`, Yoko faces the same way at contact but Lee starts two different throws.
+
+Koji can chain a rear throw into a second hold. Try `--suite rearchain` to compare the following inputs.
+
+| Koji’s input | Result |
+| --- | --- |
+| No follow-up in `koji-rear-auto` | Koji changes to the leg hold at 1747. Inoba has 144 HP. By the time the fighters separate at 2181 he has 117. |
+| Guard at 1705 in `koji-rear-limit` | The pair switches to `6c56` and `6c55` at 1706. Inoba has 111 HP after the hit at 1805. |
+| Guard at 1706 in `koji-rear-late` | The window has closed. The rest of the recording matches the automatic hold. |
+| High at 1700 in `koji-rear-high` | Koji keeps the original throw past 1747. His queued punch starts at 1751 and the leg hold starts at 1807. |
 
 US `EZ00.EXE` checks the approach angle and available throws at `0x800522b4`. See `0x8003ab50` for the input during the catch and `0x8002ac2c` for the launch. The [native grip solver](../src/engine/rig.c) follows both hands during the catch. On release, a planted target can keep blending after the rotations finish.
 
