@@ -1,7 +1,7 @@
 /* Independent US disc simulation. The only inputs are the player's disc,
  * costume numbers and buttons. Copyright 2026 Andrei Kiralv. See NOTICE. */
 #include "engine/duel.h"
-#include "viewer/disc.h"
+#include "versus/play.h"
 #include "versus_trial.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,8 +16,7 @@ static ehr_costume fighter[2];
 static unsigned char bound[2][EHR_FORMS][TRIAL_BONES];
 _Static_assert((int)TRIAL_BONES == (int)EHR_BONES, "update the reference map");
 
-static int record(FILE *file, unsigned side) {
-    const ehr_combatant *p = fight.player+side;
+static versus_trial sample(const ehr_combatant *p, unsigned side) {
     versus_trial f = {
         .clip = (int)p->action.id, .time = (int)p->tick,
         .origin = {p->actor.origin.x,p->actor.origin.y,p->actor.origin.z},
@@ -49,6 +48,23 @@ static int record(FILE *file, unsigned side) {
         out->origin[1] = joint->origin.y;
         out->origin[2] = joint->origin.z;
     }
+    return f;
+}
+
+static match replay;
+
+static int record(FILE *file, unsigned side, size_t tick) {
+    versus_trial f = sample(fight.player+side,side);
+    if (replay.disc) {
+        const ehr_combatant *p = replay.duel.player+side;
+        versus_trial second = sample(p,side);
+        if (p->costume->mesh.record != fighter[side].mesh.record ||
+            p->form != fight.player[side].form || memcmp(&f,&second,sizeof f)) {
+            fprintf(stderr,"P%u pose differs on rematch tick %zu (round %u, game tick %u)\n",
+                    side+1,tick,replay.round,replay.time);
+            return 0;
+        }
+    }
     return fwrite(&f,sizeof f,1,file) == 1;
 }
 
@@ -65,6 +81,30 @@ static int record_shots(FILE *out) {
         ++f.count;
     }
     return fwrite(&f,sizeof f,1,out) == 1;
+}
+
+/* Score trials are complete first-to-two matches. Play the inputs
+ * once through the actual game, press Accept and stop just before
+ * the first live tick. Only the two pads need to be kept for replay. */
+static uint16_t pads[3*(EHR_LEAD_IN+EHR_ROUND_TICKS+EHR_MATCH_HOLD+1)][2];
+
+static size_t start_rematch(FILE *in, const viewer_disc *d) {
+    size_t bytes = fread(pads,1,sizeof pads,in);
+    if (!bytes || bytes%sizeof pads[0] || !feof(in) || ferror(in)) return 0;
+    size_t count = bytes/sizeof pads[0];
+    match_options options = {
+        .record={fighter[0].mesh.record,fighter[1].mesh.record},
+        .stage=fight.stage.index,.mode=LOCAL,.wins=2,.quick=1
+    };
+    if (!match_init(&replay,d,&options)) return 0;
+    for (size_t i=0; i<count; ++i) {
+        if (replay.screen == RESULT || !match_tick(&replay,pads[i][0],pads[i][1])) return 0;
+    }
+    if (replay.screen != RESULT || !match_key(&replay,ACCEPT)) return 0;
+    for (unsigned i=1; i<EHR_LEAD_IN; ++i)
+        if (!match_tick(&replay,0,0)) return 0;
+    return replay.screen == READY && replay.round == 1 && !replay.victories[0] &&
+           !replay.victories[1] && replay.duel.lead == EHR_LEAD_IN ? count : 0;
 }
 
 int viewer_command(int argc, char **argv) {
@@ -96,9 +136,19 @@ int viewer_command(int argc, char **argv) {
     if (!in || !out || (getenv("EHR_TRIAL_SHOTS") &&
         !(shots = fopen("native-shots.bin","wbx")))) return 5;
     if (getenv("EHR_TRIAL_SCORE") && !(score = fopen("native-score.bin","wbx"))) return 5;
-    uint16_t input[2];
+    size_t count = score ? start_rematch(in,d) : 0;
+    if (score && !count) {
+        fputs("Expected a complete first-to-two match followed by Ready\n",stderr);
+        return 6;
+    }
     unsigned points[2] = {0};
-    while (fread(input,sizeof input,1,in) == 1) {
+    for (size_t i=0; ; ++i) {
+        uint16_t input[2];
+        if (score) {
+            if (i == count) break;
+            memcpy(input,pads[i],sizeof input);
+            if (!match_tick(&replay,input[0],input[1])) return 6;
+        } else if (fread(input,sizeof input,1,in) != 1) break;
         /* Default two-point match. Restart on the first pose of Ready
          * and keep the previous tracking target, as the player does. */
         if (fight.finish+1 == EHR_ROUND_HOLD && !fight.final_round) {
@@ -111,10 +161,21 @@ int viewer_command(int argc, char **argv) {
                 /* The last idle pose still belongs to Ready, as in match_tick. */
                 !fight.elapsed, fight.finish >= EHR_MATCH_HOLD
             };
+            trial_score second = {
+                replay.duel.clock, {replay.victories[0],replay.victories[1]},
+                replay.duel.finish == 1 ? replay.duel.winner+1 : 0,
+                replay.screen == READY, replay.screen == RESULT
+            };
+            if (memcmp(&s,&second,sizeof s)) {
+                fprintf(stderr,"Score differs on rematch tick %zu (round %u, game tick %u)\n",
+                        i+1,replay.round,replay.time);
+                return 6;
+            }
             if (fwrite(&s,sizeof s,1,score) != 1) return 6;
         }
-        if (!record(out,0) || !record(out,1) || (shots && !record_shots(shots))) return 6;
+        if (!record(out,0,i+1) || !record(out,1,i+1) || (shots && !record_shots(shots))) return 6;
     }
+    if (score) match_release(&replay);
     free(d);
     return !feof(in) || ferror(in) || fclose(in) || fclose(out) ||
            (shots && fclose(shots)) || (score && fclose(score)) ? 7 : 0;

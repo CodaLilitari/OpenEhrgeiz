@@ -1433,11 +1433,17 @@ def check_shots(name: str, folder: Path, start: int, last: int, *, live: bool) -
             raise SystemExit(f"{name} changed projectile path. Repeat --case {name} against the US player.")
 
 
-def run_native(name: str, native: Path, disc: Path, folder: Path) -> bytes:
+def trial_buttons(name: str) -> bytes:
     _, _, last, p1, p2 = CASES[name]
+    start = selection(name)[0]
+    return b"".join(struct.pack("<HH", x, y)
+                    for x, y in zip(pads(p1, start, last), pads(p2, start, last), strict=True))
+
+
+def run_native(name: str, native: Path, disc: Path, folder: Path) -> bytes:
+    last = CASES[name][2]
     start, _, records = selection(name)
-    buttons = b"".join(struct.pack("<HH", x, y)
-                       for x, y in zip(pads(p1, start, last), pads(p2, start, last)))
+    buttons = trial_buttons(name)
     run = [native, disc, *map(str, records)]
     if name in ARENAS:
         run.append(str(ARENAS[name][0] - 1))

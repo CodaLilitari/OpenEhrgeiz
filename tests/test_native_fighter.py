@@ -486,6 +486,34 @@ class NativeFighter(unittest.TestCase):
             self.assertNotEqual(invalid.returncode, 0)
             self.assertFalse((root/"invalid.ppm").exists())
 
+    @unittest.skipUnless(os.environ.get("EHR_FIGHTER_DISC"), "Set EHR_FIGHTER_DISC for full rematches")
+    def test_full_rematches_require_complete_input(self):
+        """Check a rematch on each pad and reject a partial or mistimed result."""
+        cv = check_versus
+        disc = Path(os.environ["EHR_FIGHTER_DISC"]).resolve(strict=True)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            driver = cv.trial.native_driver(CC, root, "versus", cv.trial.TOOLS)
+            for case in ("victory-10", "decider-2"):
+                with self.subTest(case=case), tempfile.TemporaryDirectory(dir=root) as work:
+                    folder = Path(work)
+                    start = cv.selection(case)[0]
+                    trace = cv.run_native(case, driver, disc, folder)
+                    cv.first_knockout(case, start, trace)
+                    cv.check_score(case, folder, start, cv.CASES[case][2], live=False)
+                    del trace
+
+            case = "victory-10"
+            buttons = cv.trial_buttons(case)
+            cmd = [driver, disc, *map(str, cv.selection(case)[2]), "--pipe"]
+            for data in (b"", buttons[:-4], buttons+b"\0", buttons+bytes(4)):
+                with self.subTest(size=len(data)), tempfile.TemporaryDirectory(dir=root) as work:
+                    run = subprocess.run(cmd, input=data, cwd=work, env=cv.trial_env(case),
+                                         capture_output=True, timeout=60)
+                    self.assertEqual(run.returncode, 6)
+                    self.assertIn(b"complete first-to-two match", run.stderr)
+                    self.assertEqual(run.stdout, b"")
+
     def test_standalone_cli_without_sdl_or_translator(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

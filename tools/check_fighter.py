@@ -35,12 +35,15 @@ def native_driver(cc: str, folder: Path, name: str, root: Path) -> Path:
     source = ROOT / "src"
     compare = folder / ("compare_" + name + SUFFIX)
     units = ("catalog", "motion", "fighter", "rig", "blend", "texture", "combat", "contact")
+    play = ()
     if name == "versus":
-        units += ("actions", "duel", "focus", "stage")
+        units += ("actions", "duel", "focus", "stage", "ring", "pose")
+        play = ("sheets", "picture", "play")
     subprocess.run([cc, "-std=c11", "-O2", "-D_CRT_SECURE_NO_WARNINGS", "-I", source,
                     "-Wall", "-Wextra", "-Werror", *build_viewer.windows_console(cc),
                     root / f"compare_{name}.c", source / "viewer/entry.c", source / "viewer/disc.c",
                     *(source / "engine" / f"{unit}.c" for unit in units),
+                    *(source / "versus" / f"{unit}.c" for unit in play),
                     *([] if os.name == "nt" else ["-lm"]), "-o", compare],
                    cwd=folder, check=True, timeout=120)
     return compare

@@ -582,6 +582,14 @@ To pause just before round three, run `python3 -B tools/check_versus.py --case d
 
 In `decider-2`, Player 2 wins. Godhand takes the first round, Doza ties the match and Godhand wins at 6977. In `decider-12`, Koji chases Django from the right in the second round. Check Django’s HP at 4469, then Koji’s at 6212. The [same US score fields](#winning-the-second-point) apply in all three rounds.
 
+### Comparing full rematches
+
+Use `--suite victories` or `--suite deciders` with [the comparison tool](#compare-against-the-us-player). The [driver](../tools/compare_versus.c) plays the two pads to Result in [Native Versus](../src/versus/play.c), presses Accept and waits 128 ticks. It then sends the inputs to the rematch and a fresh simulation at the same time. On each tick it checks both players’ 92 fields and every joint bound to their visible outfits. It also checks the clock, both scores, the verdict pulse, Ready and Result. A missing or extra input tick at the end of the first match fails the check. For a mismatch, **rematch tick** counts from the first repeated input, starting at one. **Game tick** is the continuous frame number reported by MCP.
+
+On Dome, 34 rematches cover a 2–0 win and a 2–1 win for every fighter. The 137,799 ticks and 7,100,536 joint transforms repeat the original recordings and count only once in the totals. For [independent disc runs](#cross-check-with-a-playstation-emulator), try `victory-10` or `decider-2`. The emulator boots a fresh match. The native player takes the rematch from the result screen. The comparison starts after Ready and ends at Result. All four `victory` and three `decider` cases in the emulator table matched on a second disc boot, covering 27,294 ticks and 1,406,667 visible joint transforms.
+
+For a shorter check on [each arena](arenas.md#repeating-a-knockout-after-a-rematch), repeat Koji’s first knockout against Inoba.
+
 ### Running attacks at the wall
 
 Try `--suite chase` or replay `finish-11` with `--mcp-at 2966`. The attacking player holds a direction for 18 ticks and presses Low ten ticks into the run. The attacker repeats the input every 80 ticks. The first knockout varies with the attacker and the other fighter's recovery. Tifa, Godhand, Sasuke, Vincent, Koji and Django each score a knockout in this set. The other recordings test the same input even when it misses.
