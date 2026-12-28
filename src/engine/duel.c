@@ -640,7 +640,8 @@ static int prepare(ehr_duel *d, ehr_combatant *p, int done) {
     if (!id) {
         if (!done && time+1 < p->action.prepare) return 1;
         ++p->power_ticks;
-        int held = (p->input&EHR_POWER) && p->meter && p->power_ticks < MAX_POWER_TICKS;
+        int held = (p->input&EHR_POWER) && (p->power_history&1) &&
+                   p->meter && p->power_ticks < MAX_POWER_TICKS;
         if (held && p->action.prepare && p->action.loop_end > p->action.prepare &&
             p->action.loop_end <= p->action.clip.ticks) {
             if (time+1 >= p->action.loop_end) p->tick = p->action.prepare-1;
@@ -682,7 +683,7 @@ static int armed(ehr_duel *d, unsigned i, int dir, int done) {
     else if (p->input&EHR_GUARD) key = 0x37;
     else if (p->buffered&EHR_POWER) key = p->costume->mesh.character == SEPHIROTH ? 1 : 0x47;
     else if (p->buffered&(EHR_LOW|EHR_HIGH)) key = p->buffered&EHR_LOW ? 2 : 0;
-    else if (dir >= 0) key = 0x50 + (((unsigned)(dir - p->actor.yaw + 512) >> 10)&3);
+    else if (dir >= 0) key = 0x50 + (((unsigned)(p->actor.yaw - dir + 512) >> 10)&3);
     unsigned link = ehr_action_follow(&p->action,p->tick,key);
     if (!link && key != 0x1a) link = ehr_action_follow(&p->action,p->tick,0x1a);
     if (!link || link == p->action.id) {
@@ -721,13 +722,17 @@ static int beast(ehr_duel *d, unsigned i, int dir, int done) {
         return load(d,p,beast_slot(d,key),EHR_STRIKING);
     }
     if (p->state == EHR_BEAST_MOVE) {
-        if (dir < 0) return load(d,p,0x61b0,EHR_BEAST_STOP);
+        /* US 0x800275fc, 0x80030ac0. A released direction can take
+         * the scheduled short stop, otherwise use the clip's exit. */
+        if (dir < 0 && p->action.early_stop && p->tick+1 == p->action.stop_tick)
+            return load(d,p,p->action.early_stop,EHR_BEAST_STOP);
+        if (done && dir < 0) return load(d,p,p->action.stop,EHR_BEAST_STOP);
         if (done) return load(d,p,beast_slot(d,EHR_RUN),EHR_BEAST_MOVE);
         return 1;
     }
     if (dir >= 0) {
         unsigned way = ((unsigned)(dir-p->actor.yaw+256)>>9)&7;
-        p->run_yaw = (dir-(int)way*512)&4095;
+        p->run_yaw = dir;
         return load(d,p,beast_slot(d,EHR_START_RUN+way),EHR_BEAST_MOVE);
     }
     if (done) {
@@ -763,8 +768,21 @@ static unsigned chain_input(ehr_combatant *p) {
     return 0;
 }
 
-/* Select a new action or continue the old one. A contact affects the
- * health bars immediately and changes the target's motion on the next tick. */
+static int start_link(ehr_duel *d, unsigned i, unsigned link) {
+    ehr_combatant *p = d->player+i;
+    p->chain = p->chain_time = 0;
+    d->event[i] = EHR_SWING;
+    if (!start_move(d,p,link)) return 0;
+    if (p->action.fire) {
+        /* A Power link starts with an empty counter. The first
+         * charge update happens one tick after entering the move. */
+        p->power_ticks = 0;
+        if (p->action.fire == 1) ++p->action.fire;
+        if (!p->action.damage) p->state = EHR_CASTING;
+    }
+    return 1;
+}
+
 static int start_jump(ehr_duel *d, ehr_combatant *p, int dir) {
     p->buffered = p->buffer_time = 0;
     p->running_jump = p->state == EHR_RUNNING && dir >= 0;
@@ -773,6 +791,7 @@ static int start_jump(ehr_duel *d, ehr_combatant *p, int dir) {
     return load(d,p,slot(p,EHR_JUMP),EHR_JUMPING);
 }
 
+/* A contact affects health immediately and changes motion on the next tick. */
 static int decide(ehr_duel *d, unsigned i) {
     ehr_combatant *p = &d->player[i];
     unsigned id = p->action.id;
@@ -789,8 +808,7 @@ static int decide(ehr_duel *d, unsigned i) {
     if (p->next && p->response == EHR_RECOILING && p->chain) {
         if (!--p->chain_time) {
             p->next = 0;
-            d->event[i] = EHR_SWING;
-            return start_move(d,p,p->chain);
+            return start_link(d,i,p->chain);
         }
     }
     if (p->next) {
@@ -945,13 +963,10 @@ static int decide(ehr_duel *d, unsigned i) {
         if (abs(p->targets.rotation[1]) > 1024) p->actor.yaw = (p->actor.yaw+2048)&4095;
         return load(d,p,p->stance,EHR_STANDING);
     }
-    if (p->state == EHR_STRIKING || p->state == EHR_RECOILING) {
+    if (p->state == EHR_STRIKING || p->state == EHR_RECOILING ||
+        (p->state == EHR_CASTING && !p->air_attack)) {
         unsigned link = chain_input(p);
-        if (link) {
-            p->chain = p->chain_time = 0;
-            d->event[i] = EHR_SWING;
-            return start_move(d,p,link);
-        }
+        if (link) return start_link(d,i,link);
     }
     if (p->state == EHR_JUMPING && p->tick == 7 && (p->input&EHR_LEAP) &&
         id == slot(p,EHR_JUMP) && slot(p,EHR_LONG_JUMP))
@@ -1155,7 +1170,7 @@ static int decide(ehr_duel *d, unsigned i) {
         if (p->state == EHR_STRIKING && p->action.recovery && p->tick >= p->action.recovery)
             recovered = 1;
         if ((p->state == EHR_RECOILING ||
-             (p->state == EHR_CASTING && !p->air_attack && p->action.release)) &&
+             (p->state == EHR_CASTING && !p->air_attack && p->action.release && id != YOYO_CAST)) &&
             p->tick >= p->action.release) recovered = 1;
         if (done && (p->state == EHR_STRIKING || p->state == EHR_REELING))
             p->actor.yaw = (p->actor.yaw+p->action.exit_turn)&4095;
@@ -1409,8 +1424,7 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             p->actor.aim = EHR_FREE;
         break;
     case EHR_BEAST_MOVE:
-        steer(p,p->run_yaw,64);
-        recovery = 8;
+        steer(p,p->run_yaw,p->wall_ticks ? 32 : 80);
         break;
     case EHR_BEAST_STOP:
         duration = recovery = a->clip.ticks/2;
@@ -1852,9 +1866,7 @@ static int separate(ehr_duel *d) {
 static int touch(const ehr_duel *d, const ehr_collision *before, unsigned i) {
     const ehr_combatant *p = &d->player[i];
     const ehr_action *a = &p->action;
-    if (d->grapple.next || d->player[1-i].state == EHR_GRAPPLING ||
-        p->contact == 1 || p->state != EHR_STRIKING || !a->damage ||
-        p->tick+1 < a->start || p->tick+1 >= a->finish) return 0;
+    if (d->grapple.next || d->player[1-i].state == EHR_GRAPPLING || !a->damage) return 0;
     const ehr_combatant *q = &d->player[1-i];
     if (q->state == EHR_BLOCKING && a->level == 0 && a->id != slot(p,EHR_LOW_GRAB) &&
         !(ehr_u16(a->commands.data)&0x400))
@@ -1987,6 +1999,8 @@ static void impact(ehr_duel *d, unsigned i) {
     unsigned force = counter ? a->force_counter : a->force;
     int power_hit = !a->change && (a->id == slot(p,EHR_CAST) || a->id == slot(p,EHR_MAX_CAST)) &&
                     force && !other->costume->rig.quadruped;
+    int ground_hit = other->state == EHR_PRONE && !other->costume->rig.quadruped &&
+                     a->ground_response;
     int launcher = !row && force && !other->costume->rig.quadruped;
     if (launcher) row = force;
     int pounce = p->actor.transformed && a->id == beast_slot(d,EHR_PUNCH);
@@ -1995,9 +2009,17 @@ static void impact(ehr_duel *d, unsigned i) {
         if (!row) row = force;
         guard = 0;
     }
+    /* US 0x80050ce8 and 0x80052bd8 select a separate floor reaction
+     * from option 20. Its angle uses the body axis, before the exit turn. */
+    if (ground_hit) {
+        row = a->ground_response;
+        facing = other->actor.yaw;
+        guard = 0;
+    }
     unsigned side = ((unsigned)(other->impulse_yaw - facing + 2560) >> 10)&3;
     int ducking = (other->action.kind != 44 && (other->action.commands.data[0]&8)) ||
                   (other->state == EHR_RECOVERING && other->tick < (other->action.clip.ticks-1u)/2);
+    if (ground_hit) ducking = other->action.id == DOWN;
     unsigned column = (ducking ? 8u : 0u) + side*2 + (unsigned)guard;
     /* 0x80052d3c remaps the reaction in Jo's second form. */
     if (other->actor.transformed) {
@@ -2037,7 +2059,12 @@ static void impact(ehr_duel *d, unsigned i) {
         p->next = a->on_hit;
         p->response = EHR_RECOILING;
     }
-    if (air_hit && other->life) {
+    if (ground_hit && other->life) {
+        unsigned id = other->next;
+        launch_hit(other,other->impulse_yaw,damage,a->ground_height,a->ground_distance);
+        other->next = id;
+        other->side_hit = other->stun = 0;
+    } else if (air_hit && other->life) {
         /* 0x800525f8. Air hits use a separate launch profile and
          * select the reaction by struck limb in the victim's bank. */
         unsigned joint = other->hit_joint;
@@ -3126,7 +3153,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
             (p->state != EHR_REELING || p->tick >= p->stun)) {
             p->buffered = moves | (pad & EHR_GUARD);
             p->buffer_time = p->state == EHR_DEFLECTING ? 9 :
-                             p->state == EHR_STRIKING ? 11 : 6;
+                             (p->state == EHR_STRIKING || p->state == EHR_CASTING) ? 11 : 6;
         }
     }
     if ((coupled[0] || coupled[1]) && !advance_grapple(d)) return 0;
@@ -3207,11 +3234,13 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
                 attacker->contact = 0;
         }
         /* The two contact masks are captured before applying priority.
-         * A cancelled attack must not leave its previous joint latched. */
+         * Keep the previous joint through startup. The defender may
+         * still need it to settle onto the floor after the last hit. */
         int hit[2] = {0,0};
         for (unsigned i = 0; i < 2; ++i) {
             ehr_combatant *a = d->player+i;
-            if (!a->frozen && a->state == EHR_STRIKING && a->contact != 1) {
+            if (!a->frozen && a->state == EHR_STRIKING && a->contact != 1 &&
+                a->tick+1 >= a->action.start && a->tick+1 < a->action.finish) {
                 hit[i] = touch(d,&before,i);
                 d->player[1-i].hit_joint = hit[i] ? (unsigned)(hit[i]-1) : 0;
             }

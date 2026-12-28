@@ -27,7 +27,7 @@ static const uint8_t *next_option(const ehr_action *action, size_t *pos) {
     if (!length || length > data.length - *pos) return NULL;
     switch (*c) {
     case 9: case 0x0b: case 0x1c: case 0x25: case 0x2b: case 0x89: if (length < 8) return NULL; break;
-    case 0x91: if (length < 8) return NULL; break;
+    case 0x91: case 0xc0: if (length < 8) return NULL; break;
     case 0x20: if (length < 16) return NULL; break;
     case 0x22: case 0xb4: case 0xa0: if (length < 12) return NULL; break;
     }
@@ -238,7 +238,8 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->id = id;
     out->option_words = tables->option_words;
     out->air = NULL;
-    out->tumble = 0;
+    out->tumble = out->stop = out->early_stop = out->stop_tick = 0;
+    out->ground_response = out->ground_height = out->ground_distance = 0;
     out->start = out->finish = out->recovery = out->level = out->damage = out->group = 0;
     out->recoil = out->response = out->counter = out->prepare = out->loop_end = out->fire = out->lock = 0;
     out->force = out->force_counter = out->on_hit = out->on_contact = 0;
@@ -282,6 +283,11 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x28 && c[1] == 20) out->pierce = 1;
         if (c[0] == 0x22 && (c[1] == 0x3b || c[1] == 0x3c)) out->range_link = c;
         if (c[0] == 0x8a) out->drop_tick = c[2];
+        if (c[0] == 2) out->stop = ehr_u16(c+2);
+        if (c[0] == 0xc0 && c[2] == 1) {
+            out->stop_tick = c[1];
+            out->early_stop = ehr_u16(c+4);
+        }
         if (c[0] == 3) out->exit_turn = ehr_s16(ehr_u16(c+2));
         if (c[0] == 0x0b && c[1] < c[2] && c[2] < c[3] && c[3] <= out->clip.ticks)
             out->air = c;
@@ -327,6 +333,9 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
             out->distance[0] = (int)(c[8]^128) - 128;
             out->distance[1] = (int)(c[9]^128) - 128;
             out->height[2] = c[13];
+            if (c[3] < 86 && c[12]) out->ground_response = c[3];
+            out->ground_height = c[12];
+            out->ground_distance = (int)(c[10]^128) - 128;
             out->distance[2] = (int)(c[11]^128) - 128;
             if (c[4] < 86) out->response = c[4];
             if (c[6] < 86) out->counter = c[6];

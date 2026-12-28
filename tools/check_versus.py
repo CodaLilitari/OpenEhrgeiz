@@ -384,9 +384,15 @@ def timing_trials() -> dict:
     cases = {}
     for one, two, side, who in ROSTER:
         forward, back = ("left", "right") if side else ("right", "left")
-        pad = list(close_range("circle", side, 6))
-        pad[side] += "\n" + chord("triangle", 1616)
-        cases[f"bladehigh-{who}"] = (one, two, 2100, *pad)
+        for tag, keys, when, hold, last in (
+                ("bladehigh", "triangle", 1616, 5, 2100), ("powerlow", "cross", 1616, 5, 2100),
+                ("stepblade", "up", 1624, 22, 2050), ("ptap", "circle", 1585, 5, 2070)):
+            pad = list(close_range("circle", side, 6))
+            pad[side] += "\n" + chord(keys, when, hold)
+            cases[f"{tag}-{who}"] = (one, two, last, *pad)
+        pad = ["", ""]
+        pad[side] = chord("circle") + "\n" + chord("circle", 1620, 6)
+        cases[f"doublepower-{who}"] = (one, two, 2120, *pad)
         pad = list(close_range(back + " l2", side, 17))
         pad[side] += "\n" + chord("triangle", 1583, 7)
         cases[f"backleap-{who}"] = (one, two, 1980, *pad)

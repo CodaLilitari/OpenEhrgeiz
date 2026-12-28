@@ -42,9 +42,12 @@ typedef struct ehr_action {
     const uint8_t *air; /* validated eight-byte flight command */
     unsigned start, finish, recovery, level, damage, group, impulse, profile;
     unsigned recoil, release, response, counter, kind;
+    unsigned stop, early_stop, stop_tick;
     unsigned prepare, loop_end, cycles, fire, emitter, lock;
     unsigned force, force_counter, height[3], on_hit, on_contact;
     int distance[3];
+    unsigned ground_response, ground_height;
+    int ground_distance;
     unsigned pause_delay, pause_length;
     unsigned debit, change, drain_tick;
     int exit_turn, track, pierce, tumble;
