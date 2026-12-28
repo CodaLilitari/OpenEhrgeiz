@@ -651,6 +651,25 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual((actual, paused, readback), (expected, pose, state))
                 self.assertEqual(actual["frame"], tick-1421)
 
+        # The grab samples both poses before stepping either player.
+        # Guard can cross the crouch threshold during that same tick.
+        for case, tick, defender, before, after, grab in (
+                ("sameduck-1", 1561, 0, False, False, 0x50ad),
+                ("lowered-1", 1561, 0, True, True, 0x5077),
+                ("lowering-1", 1561, 0, False, True, 0x50ad),
+                ("rising-11", 1561, 1, True, False, 0x5077),
+                ("risen-11", 1561, 1, False, False, 0x50ad),
+                ("riseescape-1", 1572, 0, False, False, 0x5077),
+                ("riselast-1", 1572, 0, True, False, 0x5077)):
+            with self.subTest(case=case):
+                calls = replay(case, tick) + [("combat", {}), ("stop", {})]
+                replies = client(root, cli, image, calls)
+                self.assertFalse(any(r["isError"] for r in replies))
+                pair = json.loads(replies[-2]["content"][0]["text"])["players"]
+                self.assertIs(pair[defender]["was_crouched"], before)
+                self.assertIs(pair[defender]["crouched"], after)
+                self.assertEqual(pair[1-defender]["action"], grab)
+
         # Pause on the actual choice. The next tick must use the
         # reported action for that fighter, on either controller.
         for case, tick, lead, button, key, action in (

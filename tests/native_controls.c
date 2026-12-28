@@ -118,6 +118,36 @@ static void front_throw(const viewer_disc *disc, SDL_Joystick *pad, unsigned lea
     match_release(&g);
 }
 
+/* Tifa guards on the keyboard. Han presses Grab on the pad.
+ * One tick on Guard can decide which grab starts and whether it connects. */
+static void guard_throw(const viewer_disc *disc, SDL_Joystick *pad,
+                        unsigned start, unsigned end, unsigned grab, unsigned hp) {
+    match_options options={.record={186,126},.mode=LOCAL,.single_pad=1,.wins=1,.quick=1};
+    REQUIRE(match_init(&g,disc,&options));
+    control_scan(&c,&g);
+    REQUIRE(g.pads==1);
+    for (unsigned t=1400; t<1690; ++t) {
+        if (t==1500 || t==1510) key(SDL_SCANCODE_RIGHT,t==1500);
+        if (t==1500 || t==1508)
+            REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_DPAD_LEFT,t==1500));
+        if (t==start || t==end) key(SDL_SCANCODE_3,t==start);
+        if (t==1560 || t==1565)
+            REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_EAST,t==1560));
+        pump();
+        unsigned held[2];
+        control_sample(&c,&g,held);
+        if (t==1560) REQUIRE(held[1]==EHR_THROW_INPUT);
+        if (t>=start && t<end) REQUIRE(held[0]==EHR_GUARD);
+        REQUIRE(match_tick(&g,held[0],held[1]));
+        /* The last pose of the stop still selects the far guard. */
+        if (t==start && start==1530) REQUIRE(g.duel.player[0].action.id==0x659b);
+        if (t==start && start==1531) REQUIRE(g.duel.player[0].action.id==0x659d);
+        if (t==1560) REQUIRE(g.duel.player[1].action.id==grab);
+    }
+    REQUIRE(g.duel.player[0].life==hp && g.duel.player[1].life==184);
+    match_release(&g);
+}
+
 static void selector(const char *path) {
     viewer_disc *disc=viewer_open_image(path);
     match_options options={.record={204,204},.mode=LOCAL,.single_pad=1,.wins=1};
@@ -258,6 +288,16 @@ static void selector(const char *path) {
     match_release(&g);
     front_throw(disc,pad,0);
     front_throw(disc,pad,1);
+    guard_throw(disc,pad,1530,1588,0x5077,144);
+    guard_throw(disc,pad,1531,1588,0x5077,144);
+    guard_throw(disc,pad,1554,1588,0x5077,144);
+    guard_throw(disc,pad,1555,1588,0x50ad,184);
+    guard_throw(disc,pad,1560,1588,0x50ad,184);
+    guard_throw(disc,pad,1525,1554,0x50ad,144);
+    guard_throw(disc,pad,1525,1555,0x5077,184);
+    guard_throw(disc,pad,1525,1565,0x5077,184);
+    guard_throw(disc,pad,1525,1566,0x5077,144);
+    puts("Keyboard guard and virtual pad grab timing passed.");
     control_end(&c);
     REQUIRE(SDL_DetachVirtualJoystick(id));
     puts("Keyboard and virtual pad throw choices and impact ticks passed.");

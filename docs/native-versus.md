@@ -51,6 +51,7 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Hold High or Low, or press one with Low guard | The fighter's action data can select a held follow-up or a low attack. |
 | Start running, then press High, Low, Grab or Power | Running attacks and catches use their own timing. Try changing the direction of a grab. |
 | Tap High three times, or High, Low, High | An early press can reserve a follow-up through block recoil. Whether it links depends on the fighter, the hit and the timing. |
+| Tap Guard as the other player reaches for you | [Duck a standing grab](#ducking-a-grab). If you’re already crouched, try releasing Guard during a low grab. |
 | Tap Grab, then try holding it through the catch | [Choose a front throw](#choosing-a-front-throw) with High or Low. Hold forward to shove. Lee goes straight into his throw. Django strikes on the grab input. |
 | Come up beside or behind a fighter and tap Grab | The [angle of the catch](#grabs-from-the-side-and-behind) can change the throw. Press High or Low early to interrupt a shared hold. |
 | Hold Low guard and a direction | Walk facing your opponent. Doza opens with a dash. Django can dodge to the side. |
@@ -332,8 +333,17 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `victory-2` | P2 Godhand wins both rounds. The second point appears at 4624. | 3,407 | 177,164 |
 | `victory-11` | Tifa beats Han twice. After the first point the clock resets at 3098. | 3,587 | 182,937 |
 | `victory-8` | Yoko wins as P2. Lee reaches zero HP again at 5146. | 3,927 | 200,277 |
+| `sameduck-1` | Tifa guards on the same tick that P2 Han presses Grab. Both keep full HP. | 720 | 36,720 |
+| `lowered-11` | Tifa reaches low and Han takes 40 damage at 1688. | 720 | 36,720 |
+| `lowering-11` | Han starts Guard one tick later and ducks under the standing grab. | 720 | 36,720 |
+| `risen-2` | P2 Godhand catches Doza standing and deals 40 damage at 1665. | 710 | 36,920 |
+| `rising-2` | Doza releases Guard one tick later and stands up during the low grab. | 710 | 36,920 |
+| `slip-11` | Han guards at 1569 and Tifa misses. | 720 | 36,720 |
+| `sliplate-11` | Han tries Guard at 1570. Tifa catches him and lands the throw at 1686. | 720 | 36,720 |
+| `riseescape-1` | Tifa releases Guard at 1565. Han reaches low and misses. | 720 | 36,720 |
+| `riselast-1` | Tifa releases Guard at 1566. Han catches her at 1573. | 720 | 36,720 |
 
-All 41 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 43,347 paired ticks and 2,227,896 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All 50 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 49,807 paired ticks and 2,558,776 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -352,7 +362,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 4,001 recordings. The two players match across 2,546,357 paired ticks and 131,025,255 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 4,154 recordings. The two players match across 2,654,591 paired ticks and 136,596,273 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -389,6 +399,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `grips` | 34 | Interrupt twelve catches with High and Low, move Koji’s press by a tick and vary the held buttons for Lee and Inoba. |
 | `angles` | 31 | Approach from the other sides. Together with `ropes` and `gripbackhold-4`, each of the 16 human fighters initiates a grab from both sides and from behind. |
 | `rearchain` | 5 | Follow Koji’s rear throw through the automatic leg hold, an early High or Guard, and a Guard tap on either side of the last accepted tick. |
+| `grabdefense` | 153 | [Duck or rise during a grab](#ducking-a-grab) and vary Guard by one tick, including a simultaneous press on both pads. |
 | `clasp` | 34 | Hold High or Low at the front throw choice across the roster, including the direct throw and strike exceptions. |
 | `variants` | 15 | Check button priority, holding Grab, early and late taps and alternative inputs from the side and behind. |
 | `pivot` | 12 | Interrupt Koji’s [front Low](#choosing-a-front-throw) one tick at a time and follow the rear hold through release. |
@@ -412,6 +423,26 @@ P2 starts the jump at US tick 1902 and switches to the jumping kick at 1910. At 
 In `lifthigh-19`, Vincent guards Zack's jumping punch at US tick 1522. The [contact solver](../src/engine/contact.c) projects the sweep from the current sphere back to the previous one. Rounding each projection separately decides whether the punch connects. See US `EZ00.EXE` at `0x80054554` and `0x8005499c` and the adjacent hit and miss in [the contact test](../tests/native_fighter.c).
 
 The [match tests](../tests/test_native_fighter.py) also check scores and control timing. In `knockout`, Inoba reaches zero HP at US tick 3247. The verdict arrives at 3248 and the point at 3249. The next countdown starts at 3379. Koji's first look still uses Inoba's previous hip and neck positions. The first playable pose at 3508 has a full clock. With both pads released throughout the match, the first timeout is at 5263, the second at 9364 and the 2–2 result at 9558. See US `EZ00.EXE` at `0x80019688` and `0x8001b048` for time and health, `0x800199d8` and `0x80019d54` for points and the two countdowns, and `0x800980ac` for the clock display.
+
+### Ducking a grab
+
+Face Han as Tifa and let him reach for you. **Tap Guard as he starts to grab** to duck under his hands. Duck too early and Han reaches low instead. If you’re already crouching, standing up while he reaches low can also make him miss.
+
+Try `python3 -B tools/check_versus.py --case lowering-1 --mcp-at 1561` and send the printed calls to [MCP](#offline-test-controls). Call `combat` for the two crouch flags. `was_crouched` tells you whether Tifa was low when Han chose his grab. `crouched` tells you whether she’s low after the tick. In these recordings Han presses Grab at 1560. The action IDs below are hexadecimal.
+
+| Tifa’s Guard input | Han’s action at 1561 | Tifa’s HP at 1690 |
+| --- | --- | ---: |
+| Press at 1554 in `lowered-1` | Low grab `5077` | 144 |
+| Press at 1555 in `lowering-1` | Standing grab `50ad` | 184 |
+| Press at 1560 in `sameduck-1` | Standing grab `50ad` | 184 |
+| Release at 1554 in `risen-1` | Standing grab `50ad` | 144 |
+| Release at 1555 in `rising-1` | Low grab `5077` | 184 |
+| Release at 1565 in `riseescape-1` | Low grab `5077` | 184 |
+| Release at 1566 in `riselast-1` | Low grab `5077` | 144 |
+
+US `EZ00.EXE` sets the crouch bit halfway through the duck and clears it halfway through the rise at `0x80032d44`. Both sides read the previous sample at `0x80037be4` and `0x80038310`. Contact checks the defender again at `0x8004e998`. Guard entry already stops a standing grab. At 1572 in `riselast-1`, Tifa has just stood up. The grab still sees her crouch at 1571, so she gets caught at 1573. In `riseescape-1` she is already upright at 1571.
+
+At tick 1526 of `rising-1`, Tifa interrupts her stop with Guard. She uses the far guard animation even at close range. See `0x80033a24` and `0x8002d018`.
 
 ### Choosing a front throw
 

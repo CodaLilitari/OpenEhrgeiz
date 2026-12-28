@@ -92,6 +92,7 @@ static void combat(const match *g) {
         printf("%s{\"record\":%u,\"action\":%u,\"tick\":%u,\"hp\":%u,\"meter\":%u,"
                "\"heading\":%d,\"yaw\":%d,\"look_z\":%d,\"look_y\":%d,\"twist\":%d,"
                "\"input\":%u,\"pressed\":%u,\"buffered\":%u,\"buffer_time\":%u,"
+               "\"crouched\":%s,\"was_crouched\":%s,"
                "\"opening_key\":%u,\"opening_time\":%u,\"opening_run\":%s,\"damage\":%u,"
                "\"run_key\":%u,\"run_wait\":%u,\"wall_move\":%u,\"wall_pressure\":%u,"
                "\"combo_hits\":%u,\"air_hits\":%u,\"hit_joint\":%u,"
@@ -104,6 +105,7 @@ static void combat(const match *g) {
                i ? "," : "",g->options.record[i],a->id,p->tick,p->life,p->meter,
                p->heading,p->actor.yaw,p->actor.look_z,p->actor.look_y,p->actor.twist,
                p->input,p->pressed,p->buffered,p->buffered ? p->buffer_time : 0,
+               boolean_text(ehr_duel_crouched(p)),boolean_text(p->was_crouched),
                p->opening_time ? p->opening_key : 0,p->opening_time,
                boolean_text(p->opening_time && p->opening_run),a->damage,
                p->run_key,wait,p->run_key && p->state==EHR_RUNNING ? p->run_wall : 0,p->wall_pressure,

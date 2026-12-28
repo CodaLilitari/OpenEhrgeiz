@@ -1493,7 +1493,10 @@ static int ground_attack(ehr_duel *d, unsigned i, unsigned key, int dir, int run
         if (act == EHR_KICK+1 && slot(p,EHR_RUN_DUCK_LOW)) act = EHR_RUN_DUCK_LOW;
         if (act == EHR_PUNCH+1 && slot(p,EHR_RUN_DUCK_HIGH)) act = EHR_RUN_DUCK_HIGH;
     }
-    if (!animal && act == EHR_GRAB && d->player[1-i].state == EHR_BLOCKING &&
+    /* US EZ00.EXE 0x80037be4 and 0x80038310 read the opponent's
+     * last sampled crouch bit (0x80032d44). Guard can be held while
+     * still high, or released while still low. Sample both pads alike. */
+    if (!animal && act == EHR_GRAB && d->player[1-i].was_crouched &&
         slot(p,EHR_LOW_GRAB)) act = EHR_LOW_GRAB;
     if (low && act >= EHR_PUNCH && act <= EHR_LOW_POWER && slot(p,act+7)) act += 7;
     if (!slot(p,act)) act = key&EHR_LOW ? EHR_KICK : EHR_PUNCH;
@@ -2278,7 +2281,11 @@ static int decide(ehr_duel *d, unsigned i) {
             (p->tick >= p->action.commands.data[7] ||
              (dir >= 0 && !(p->input&EHR_GUARD) && (id == STOP_FRONT || id == STOP_SIDE)))) recovered = 1;
         if (!done && !recovered) return 1;
-        if (!done && p->state == EHR_CASTING && !p->buffered && dir < 0 && (p->pressed&EHR_GUARD))
+        /* US EZ00.EXE 0x80033a24 and 0x8002d018. A stop never sets
+         * the close guard mask, even on its last pose. While casting
+         * an early Guard press also takes the far entry. */
+        if ((p->state == EHR_BRAKING || (!done && p->state == EHR_CASTING)) &&
+            !p->buffered && dir < 0 && (p->pressed&EHR_GUARD))
             return load(d,p,slot(p,EHR_FAR_BLOCK),EHR_BLOCKING);
         if (!done && !p->buffered && dir < 0 && !(p->pressed&EHR_GUARD)) return 1;
         if (done && !p->buffered && dir < 0 && !(p->input&EHR_GUARD))
@@ -3290,7 +3297,14 @@ static int touch(ehr_duel *d, const ehr_collision *before, unsigned i) {
      * A low sweep can brush a body without starting a second launch. */
     if (a->skip_prone && (q->action.id == slot(q,EHR_FLOOR) ||
                           q->action.id == slot(q,EHR_FLOOR+1))) return 0;
-    if (reaching(p)) mask &= q->state == EHR_BLOCKING ? 0x8001bccfu : 0x8001bc47u;
+    if (reaching(p)) {
+        /* US EZ00.EXE 0x8004e998. A grab rechecks the opponent at contact.
+         * Guard entry immediately beats a standing grab. During a rise
+         * use the bit sampled before this tick's animation advance. */
+        int low = q->was_crouched;
+        if ((a->id == slot(p,EHR_LOW_GRAB)) != (q->state == EHR_BLOCKING || low)) return 0;
+        mask &= low ? 0x8001bccfu : 0x8001bc47u;
+    }
     /* 0x8004ec10, 0x80050070. A contact can still identify a limb
      * during protection, but neither a grab nor a hit can latch. */
     if (ehr_action_protected(&q->action,q->tick+1)) {
@@ -3612,6 +3626,11 @@ static int crouched(const ehr_combatant *p) {
         return second_half || (id != slot(p,EHR_BLOCK) && id != slot(p,EHR_FAR_BLOCK));
     return p->state == EHR_RECOVERING && !second_half &&
            (id == slot(p,EHR_STAND_UP) || id == slot(p,EHR_RISE));
+}
+
+int ehr_duel_crouched(const ehr_combatant *p) {
+    if (p->state == EHR_BLOCKING || p->state == EHR_RECOVERING) return crouched(p);
+    return p->action.kind != 44 && (p->action.commands.data[0]&8);
 }
 
 static void blast(ehr_duel *d, unsigned i, int yaw, unsigned damage) {
@@ -4993,8 +5012,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         /* US EZ00 0x80032d44 and 0x80052d04. The reaction table
          * uses the preceding pose's half-duck bit, including on the
          * first tick of a crouching attack. */
-        p->was_crouched = p->state == EHR_BLOCKING || p->state == EHR_RECOVERING ?
-            crouched(p) : p->action.kind != 44 && (p->action.commands.data[0]&8);
+        p->was_crouched = ehr_duel_crouched(p);
         /* 0x80032044 tests world slots +30c and +38c. Even a reel
          * without vertical velocity can lift both ankles off the floor.
          * 0x80033308 latches that result for the next contact pass. */

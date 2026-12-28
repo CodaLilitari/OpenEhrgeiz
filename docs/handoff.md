@@ -10,6 +10,8 @@ For a [disc-only emulator comparison](native-versus.md#cross-check-with-a-playst
 
 Run `--suite victories` for [first-to-two matches](native-versus.md#winning-the-second-point) on Dome. At `victory-10` tick 3392 Sephiroth has zero HP. Check the verdict one tick later and the point on the next tick. Use `victory-2` for a P2 win. The separate score records leave the v0.7.0 pose hashes intact.
 
+Use `--suite grabdefense` to [check Guard timing](native-versus.md#ducking-a-grab) on both controllers. Compare `lowering-1` and `rising-1` at 1561 with `combat`. Tifa crosses the crouch threshold in opposite directions. Han must miss both grabs.
+
 For [front throws](native-versus.md#choosing-a-front-throw), run `clasp`, `variants` and `pivot` with `--suite`. Stop a replay of `grab-11` with `"until":"throw"` and check `combat.throw_options` at frame 201. In `clasplow-14`, compare the follower’s right wrist at 1647 and 1648. The lead stays in `6c61` across that change. For the three different outcomes of a Low press one tick apart, try `claspearly-11`, `clasplow-11` and `clasplate-11`.
 
 For [catches at the ropes](native-versus.md#grabs-from-the-side-and-behind), run `ropes`, `grips`, `angles` and `rearchain` with `--suite`, one at a time. At US tick 1614 in `ropethrow-2`, inspect bones 38 and 44 on P2. Compare `edgehigh-14` and `latehigh-14` at 1641 before changing input timing. In `gripsidelow-14` the receiver repeats the last pose of the catch before the thrower triggers the fall. Check `elbow-4` at 1614 before changing the joint calculation. When the arm folds, the outer rows of bone 35 vanish for a tick. Use `koji-rear-limit` and `koji-rear-late` for the last accepted Guard press and the first missed one.

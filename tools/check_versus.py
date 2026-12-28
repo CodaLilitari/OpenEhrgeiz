@@ -1006,6 +1006,27 @@ def angle_trials() -> dict:
     return cases
 
 
+def grab_defense_trials() -> dict:
+    """Move through both halves of a duck when the opponent presses Grab."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        # US EZ00.EXE 0x80032d44 checks the one-based frame against
+        # half the clip length. The defender is the other player.
+        defender = (one, two)[1-side]
+        half = {11: 6, 7: 10}.get(defender, 7)
+        edge = 1560-half
+        for tag, start, end in (("lowered", edge, 1588), ("lowering", edge+1, 1588),
+                                ("risen", 1525, edge), ("rising", 1525, edge+1),
+                                # The low grab checks again 12 ticks after the press.
+                                ("riseescape", 1525, edge+11), ("riselast", 1525, edge+12),
+                                ("sameduck", 1560, 1588), ("slip", 1569, 1574),
+                                ("sliplate", 1570, 1575)):
+            pads = list(close_range(GRAB, side))
+            pads[1-side] += "\n" + chord("r2", start, end-start)
+            cases[f"{tag}-{who}"] = (one, two, 2120, *pads)
+    return cases
+
+
 def clasp_trials() -> dict:
     """Keep a strike held on the one-tick standing hold, on either pad."""
     cases = {}
@@ -1192,6 +1213,7 @@ def victory_trials() -> dict:
 
 
 add_suite("victories", victory_trials())
+add_suite("grabdefense", grab_defense_trials())
 
 
 def mcp_replay(name: str, tick: int) -> list[dict]:
