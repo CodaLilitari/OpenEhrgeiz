@@ -339,6 +339,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->air = NULL;
     out->tumble = out->stop = out->early_stop = out->stop_tick = 0;
     out->ground_response = out->ground_height = out->ground_distance = 0;
+    out->stagger_height = 0;
     out->start = out->finish = out->recovery = out->level = out->damage = out->group = 0;
     out->recoil = out->response = out->counter = out->prepare = out->loop_end = out->fire = out->lock = out->pursue = 0;
     out->force = out->force_counter = out->on_hit = out->on_contact = 0;
@@ -359,6 +360,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->wall_start = out->wall_end = 0;
     out->protect = out->expose = out->stun_tick = out->stun_time = 0;
     out->entry_turn = out->exit_turn = 0;
+    out->hit_window = out->counter_window = 0;
     out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
     const uint8_t *c = out->commands.data;
     out->impulse = out->profile = 0;
@@ -471,6 +473,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
             out->height[2] = c[13];
             if (c[3] < 86 && c[12]) out->ground_response = c[3];
             out->ground_height = c[12];
+            if (out->option_words[0x20] >= 5) out->stagger_height = c[16];
             out->ground_distance = (int)(c[10]^128) - 128;
             out->distance[2] = (int)(c[11]^128) - 128;
             if (c[4] < 86) out->response = c[4];
@@ -480,7 +483,9 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         } else if (c[0] == 0x25) {
             out->guard_delay = (int)(c[1]^128) - 128;
             out->hit_delay = (int)(c[2]^128) - 128;
+            out->hit_window = (int)(c[3]^128) - 128;
             out->counter_delay = (int)(c[5]^128) - 128;
+            out->counter_window = (int)(c[7]^128) - 128;
         }
     }
     return 1;

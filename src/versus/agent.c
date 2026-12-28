@@ -73,6 +73,7 @@ static void combat(const match *g) {
                "\"heading\":%d,\"yaw\":%d,\"look_z\":%d,\"look_y\":%d,\"twist\":%d,"
                "\"input\":%u,\"pressed\":%u,\"buffered\":%u,\"buffer_time\":%u,"
                "\"opening_key\":%u,\"opening_time\":%u,\"opening_run\":%s,\"damage\":%u,"
+               "\"combo_hits\":%u,\"air_hits\":%u,"
                "\"chain\":%u,\"chain_time\":%u,\"cast_pending\":%u,\"next\":%u,\"hit_protected\":%s,"
                "\"charging\":%s,\"power_ticks\":%u,\"drain_phase\":%u,\"floor_lock\":%u,"
                "\"weapon\":%s,\"weapon_mode\":%u,"
@@ -83,6 +84,7 @@ static void combat(const match *g) {
                p->input,p->pressed,p->buffered,p->buffered ? p->buffer_time : 0,
                p->opening_time ? p->opening_key : 0,p->opening_time,
                boolean_text(p->opening_time && p->opening_run),a->damage,
+               p->combo_hits,p->air_hits,
                p->chain,p->chain_time,p->cast_pending,p->next,
                boolean_text(ehr_action_protected(a,p->tick+1)),
                boolean_text(p->state==EHR_CHARGING),p->power_ticks,p->drain,

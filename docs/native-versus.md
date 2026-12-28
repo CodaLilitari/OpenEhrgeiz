@@ -59,6 +59,8 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Leap + High or Leap + Low | Start a jumping punch or kick. You can also tap the attack during takeoff. For Django, try waiting eight ticks after pressing Leap. |
 | Press High, Low or Power once airborne | An airborne strike, a landing attack or a cast depending on the fighter and time left in the jump. |
 
+For Koji's four-part string, press High, High, Low, High. In [the recorded example](../tools/check_versus.py) each tap lasts three ticks and the presses start 12, 21 and 16 ticks apart. A block can change which follow-up comes out. If you're defending, try a return punch just as you recover from a block. Press too early and the input expires. Press a tick later and you can be hit while the punch starts.
+
 Low guard can speed up a duck under a high attack. A hit during startup can deal counter damage. These interactions also work between local players.
 
 ## Fighter powers
@@ -202,6 +204,8 @@ Run `python3 -B tools/check_versus.py --case power-9 --mcp-at 1620` for Jo's tra
 
 The development build adds `combat`. Use the adapter and player from the same checkout. Like `pose`, it reads the paused tick. No extra setup, port or write access is needed.
 
+- Compare `--case earlyreply-2 --mcp-at 1588` and `--case reply-2 --mcp-at 1588`. Watch P1’s `action`, `tick` and `hp`. The two [disc replays](#cross-check-with-a-playstation-emulator) differ by one tick of input.
+- In `--case string-15 --mcp-at 1694`, call `combat` after the replay. Clair’s `combo_hits` is 2, `air_hits` is 0 and Jo has 139 HP. These are the attacking player’s melee damage counters. They can reset while the same button sequence continues. In `ultimate-15`, Clair hits again on the last tick of stun. Jo loses 12 HP at 1698 and the count returns to 1.
 - Run `python3 -B tools/check_versus.py --case max-1 --mcp-at 1661` and send the printed calls. Call `combat` with `{}`. P2 Han has three reserved projectile slots with `launched` false. Send `step` with `{"frames":1,"p2":["circle"]}` and call `combat` again. All three launched missiles have position `[695,1114,-41]`. Count slots, even when positions coincide. The list omits expired effects. `velocity` and `step` are raw motion fields. Guidance, collisions and tethers can change the next position.
 - Try `--case drivestep-8 --mcp-at 1628`. The P2 yo-yo tip is at `[675,204,-3931]`. Step once. The tip reaches the wall at `[654,229,-4028]` and `returning` becomes true. The next tick puts it at `[715,458,-4028]`.
 - Run `--case slipm1-3 --mcp-at 1513` and call `combat`. Lee has two ticks left to change his running Heavy (`opening_time` is 2 and `opening_run` is true). `opening_key` is 48, the High and Low button mask. Step one tick holding just those two buttons. Lee switches to standing Heavy and `damage` drops from 30 to 20. This is the move's damage before guarding, counters or combo scaling.
@@ -274,8 +278,10 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `volleymax-3` | Lee holds Power as Yoko throws her yo-yo. At tick 1592 the catch resets Lee's next action origin while his visible hip stays in place. | 636 | 32,436 |
 | `jumplow-2` | P2 Godhand presses Leap and Low together. The planted foot anchors the first four poses of his jumping kick. | 400 | 20,800 |
 | `liftlow-3` | Lee taps Low eight ticks after Leap. His meter drops from 208 to 168 at tick 1509 and stays there when the attack fires. | 396 | 20,196 |
+| `earlyreply-2` | Doza taps High at US tick 1575. The input expires and he blocks Godhand’s next attack at 1588 with 184 HP. | 640 | 33,280 |
+| `reply-2` | Shift that tap to 1576. Doza starts his punch at 1588. Godhand catches him on the first tick and leaves him at 172 HP. | 640 | 33,280 |
 
-All four runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 1,892 paired ticks and 97,352 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All six runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 3,172 paired ticks and 163,912 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -294,7 +300,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,302 recordings. The two players match across 1,934,829 paired ticks and 99,656,184 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,388 recordings. The two players match across 1,989,593 paired ticks and 102,475,312 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -317,7 +323,8 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `chords` | 272 | Press a second button one to three ticks after the first, with or without overlap. Change the run direction input on the same tick or keep running. |
 | `taps` | 34 | Double-tap Forward for a held jump and Up for the shortest qualifying second press |
 | `takeoff` | 68 | Press Leap with High or Low, High four ticks later or Low eight ticks later, for all 17 fighters |
-| `matches` | 1 | Play both sides of a 984-tick Vincent mirror match on Elevator, including a guard turn, a jumping kick and a ledge drop |
+| `combos` | 85 | Three to six timed presses per fighter against a neutral opponent, low guard, a fixed reply and two replies a tick apart |
+| `matches` | 2 | Play both sides of a 984-tick Vincent mirror match on Elevator and Yuffie's 584-tick juggle trial against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
 | `interrupt` | 119 | Opposing grab at five offsets, or a simultaneous High or Low against Power |
@@ -420,7 +427,9 @@ The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by t
 - The guarded stance uses the previous facing mask (`0x800339fc`, `0x80033be0`). For a runner, the response calculation at `0x80052ce8` includes the rotation of the root joint. The recovery pose keeps the marked foot planted.
 - For low throws and rebounds see `0x80072e8c` and `0x800796ac`. Yoko's charges start testing the lower target on the ground. Stationary stances have their own exclusions at `0x8007f310`. Godhand's timed blast can hurt either fighter.
 - See `0x8002ce48` for ducking under a strike, `0x80050ac4` and `0x80050ae8` for separate impact and damage scales on a counter, and `0x80051a44` for stun after contact. Launch and landing use `0x80029184`, `0x80029314` and `0x80031348`. Airborne attack steering and the remaining flight check use `0x80027d38` and `0x8003b7b8`.
-- The air flag is saved after contact at `0x80033308`. Airborne hits use a separate damage scale (`0x8004ffb8`), command 20's air launch parameters and a reaction selected by the struck region (`0x800525f8`). See `0x80044814` for the standing reaction above ground. Yoko's tether length uses the horizontal plane at `0x80078ce0`.
+- US `EZ00.EXE` scales successive strikes at `0x8004ff48`. It checks for a new string at `0x8004f9d8` using the recovery window from `0x80051284`, then updates the ground and air counters at `0x80032f70`–`0x800331e8`. Compare `string-6` at 1672 with `string-15` at 1694. For the short lift during Godhand's string see `0x8002d214` and `fightstring-2` at 1643. The last part of the flight can trigger a rope rebound at `0x80091918` as in `duckstring-13` at 1687.
+- At US tick 1658 in `yuffie-juggle` Yuffie hits Sasuke in midair. His exit turn from `0x4f71` and his entry turn into `0x507d` cancel. [The next flight](../src/engine/duel.c) starts at yaw 1024. Compare `earlyreply-1`, where Tifa's interrupted fall has only an exit turn.
+- Both ankles can clear the floor (`0x80032044`) even during a standing reaction. The air flag is saved after contact at `0x80033308`. Airborne hits use a separate damage scale (`0x8004ffb8`), command 20's air launch parameters and a reaction selected by the struck region (`0x800525f8`). See `0x80044814` for the standing reaction above ground. Yoko's tether length uses the horizontal plane at `0x80078ce0`.
 - In `runningduck-4`, Inoba uses slot 288, goes to the floor and rolls back to his feet. Compare `antiair-1` with `antiair-11` for different air reactions. Command `1d` changes motion during the tumble, while `91` supplies the landing clip. Both preserve the original launch and the accumulated fall.
 - [Power and equipment](../src/engine/duel.c) use the cost table at file offset `0xcedcc`, Jo's alternate actions at `0xd3488` and timing commands from the fighter's bank. See `0x80034acc` for the cost check and `0x80030b64` and `0x8004da18` for weapon changes. [Costume groups](../src/engine/combat.c) correspond to the flags at player offset `0xebc`. The native renderer keeps the detailed mesh even when the original switches to its coarse version. Lee's [staff curves](../src/engine/motion.c) come from US `ALLBIN.BIN` record 454.
 - The [equipment contact tables](../src/engine/contact.c) start at file offsets `0xd84a0`, `0xd84ec` and `0xd3d10`. See `0x800546a0` for hit selection, `0x8005138c` for launch speed, `0x800720dc` for missile flight, `0x8007fe58` for projectile contact and `0x80078b08` and `0x80077dac` for Yoko's cord.

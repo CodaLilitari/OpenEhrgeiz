@@ -49,7 +49,7 @@ typedef struct ehr_action {
     unsigned prepare, moving_charge, loop_end, cycles, fire, emitter, lock, pursue, free_aim, aim_lock, roll_start, turn_after, lighten, face_from, face_after;
     unsigned force, force_counter, height[3], on_hit, on_contact;
     int distance[3];
-    unsigned ground_response, ground_height;
+    unsigned ground_response, ground_height, stagger_height;
     int ground_distance;
     unsigned pause_delay, pause_length;
     unsigned debit, change, revert, drain_tick;
@@ -59,7 +59,8 @@ typedef struct ehr_action {
     unsigned drop_tick, mirror, fixed_stun, wall_start, wall_end;
     unsigned protect, expose, stun_tick, stun_time;
     unsigned reaction[4];
-    int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, air_mode;
+    int guard_delay, hit_delay, counter_delay, hit_window, counter_window;
+    int immediate, slow, rebound, air_mode;
     unsigned jump_start;  /* One-based startup pose from option 0c, or zero when absent. */
 } ehr_action;
 

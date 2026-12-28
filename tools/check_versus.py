@@ -649,6 +649,55 @@ def takeoff_trials() -> dict:
     return cases
 
 
+def combo_trials() -> dict:
+    """Keep both pads live through character-specific chains and their recoveries."""
+    # High/Low press offsets from tick 1560. Some branches require a fresh
+    # press after twelve clear ticks. A block can change the rest of a string.
+    patterns = {
+        14: ("hhlh",   (0, 12, 33, 49)),
+         4: ("hhh",    (0, 13, 34)),
+        11: ("hhlh",   (0, 12, 37, 53)),
+         1: ("hhhhhh", (0, 11, 27, 48, 62, 73)),
+         7: ("hhlhhh", (0, 12, 33, 55, 65, 86)),
+         2: ("hhhhhh", (0, 12, 30, 53, 90, 102)),
+        10: ("hhlhh",  (0, 11, 27, 52, 94)),
+        13: ("hhhhh",  (0, 11, 27, 45, 81)),
+         3: ("hhhh",   (0, 16, 48, 82)),
+         8: ("hhlhhh", (0, 11, 29, 43, 68, 95)),
+        15: ("hhlhlh", (0, 10, 39, 83, 118, 154)),
+         9: ("lhhhh",  (0, 17, 41, 75, 140)),
+        16: ("hhlhhh", (0, 12, 28, 47, 80, 107)),
+         6: ("hhhlh",  (0, 12, 28, 50, 79)),
+        17: ("hhhhhh", (0, 12, 30, 53, 90, 102)),
+        19: ("hhlhh",  (0, 11, 27, 52, 94)),
+        12: ("hhh",    (0, 22, 44)),
+    }
+    # First High attempt after the block, then the Low follow-up.
+    # Move only High one tick earlier to probe the input buffer edge.
+    reply = {
+        14: (1576, 1603), 4: (1575, 1601), 11: (1575, 1602), 1: (1574, 1601),
+        7: (1574, 1599), 2: (1576, 1603), 10: (1573, 1600), 13: (1573, 1600),
+        3: (1574, 1601), 8: (1573, 1597), 15: (1572, 1596), 9: (1639, 1666),
+        16: (1573, 1594), 6: (1573, 1594), 17: (1576, 1603), 19: (1573, 1600),
+        12: (1582, 1606),
+    }
+    cases = {}
+    buttons = {"h": "triangle", "l": "cross"}
+    for one, two, side, who in ROSTER:
+        keys, times = patterns[who]
+        high, low = reply[who]
+        for tag, answer in (("string", ""), ("duckstring", "\n1540 r2 255"),
+                            ("fightstring", "\n1578 triangle 4\n1603 cross 4"),
+                            ("earlyreply", f"\n{high-1} triangle 1\n{low} cross 4"),
+                            ("reply", f"\n{high} triangle 1\n{low} cross 4")):
+            pads = ["1500 right 10", BOTH]
+            pads[1-side] += answer
+            for key, delay in zip(keys, times, strict=True):
+                pads[side] += "\n" + chord(buttons[key], 1560 + delay, 3)
+            cases[f"{tag}-{who}"] = (one, two, 2050, *pads)
+    return cases
+
+
 def interrupt_trials() -> dict:
     """Try to catch the start, release and recovery of a standing Power."""
     cases = {}
@@ -683,11 +732,17 @@ add_suite("interrupt", interrupt_trials())
 add_suite("pace", pace_trials())
 add_suite("taps", tap_trials())
 add_suite("takeoff", takeoff_trials())
+add_suite("combos", combo_trials())
 
 # Fixed digital inputs from a native demo. Freeze both pads so a later
 # change in the demo AI cannot silently invalidate the reference fight.
 ARENAS["elevator-vincent"] = (9, 15, 15, 1356)
 add_suite("matches", {
+    # The next strike catches Sasuke in his first fall. The entry turn
+    # of his second flight follows option 0b.
+    "yuffie-juggle": (16, 6, 2010,
+                      "1553 right 9\n1560 r2 4\n1560 cross 4\n1607 triangle 10\n1640 triangle 20",
+                      "1635 left 9"),
     "elevator-vincent": (17, 17, 2340, *(
         (trial.ROOT / "tests" / f"elevator-vincent-p{pad}.txt").read_text(encoding="ascii").strip()
         for pad in (1, 2)

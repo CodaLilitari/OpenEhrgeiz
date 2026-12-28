@@ -15,7 +15,7 @@ import check_versus as cv
 # Controller presses from Godhand on the default US selection screen.
 # Limit the check to routes verified with an empty memory card.
 ROUTES = {(7, 2): (4, 0), (3, 8): (1, 5)}
-CASES = ('taprun-7', 'volleymax-3', 'jumplow-2', 'liftlow-3')
+CASES = ('taprun-7', 'volleymax-3', 'jumplow-2', 'liftlow-3', 'earlyreply-2', 'reply-2')
 
 
 def schedule(name: str) -> str:

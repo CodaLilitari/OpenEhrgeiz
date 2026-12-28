@@ -58,8 +58,9 @@ class Replay(unittest.TestCase):
             if suite == "baseline":
                 continue
             if suite == "matches":
-                self.assertEqual(names, ("elevator-vincent",))
-                self.assertEqual(check_versus.selection(names[0]), (1356, (1, 0), [225, 222]))
+                self.assertEqual(set(names), {"elevator-vincent", "yuffie-juggle"})
+                self.assertEqual(check_versus.selection("elevator-vincent"), (1356, (1, 0), [225, 222]))
+                self.assertEqual(check_versus.selection("yuffie-juggle"), (1426, (0, 0), [216, 156]))
                 continue
             groups = {}
             for name in names:
@@ -102,6 +103,14 @@ class Replay(unittest.TestCase):
         kick = check_redux.schedule("liftlow-3")
         self.assertIn('[86] = {{1, "L2", true}}', kick)
         self.assertIn('[94] = {{1, "CROSS", true}}', kick)
+        # Doza's single-tick reply shifts by just one tick. Everything
+        # else, including the six High presses from Godhand, is identical.
+        early, late = (check_redux.schedule(case) for case in ("earlyreply-2", "reply-2"))
+        first = '[165] = {{1, "TRIANGLE", true}, {2, "TRIANGLE", false}},\n    [166] = {{1, "TRIANGLE", false}}'
+        second = ('[165] = {{2, "TRIANGLE", false}},\n    [166] = {{1, "TRIANGLE", true}},'
+                  '\n    [167] = {{1, "TRIANGLE", false}}')
+        self.assertIn(first, early)
+        self.assertEqual(early.replace(first, second), late)
 
     def test_projectile_positions_keep_count_and_order_in_time(self):
         saved = json.loads((ROOT / "data/versus-shots-us.json").read_text(encoding="ascii"))
@@ -570,6 +579,38 @@ class NativeFighter(unittest.TestCase):
                 koji = data(1)["players"][0]
                 self.assertEqual(koji["record"], 204)
                 self.assertEqual((koji["look_z"], koji["look_y"], koji["twist"]), angles)
+
+        def sample(case, tick):
+            replay = check_versus.mcp_replay(case, tick)
+            calls = [(r["name"], r["arguments"]) for r in replay]
+            result = client(root, cli, image, calls + [("combat", {}), ("stop", {})])
+            self.assertFalse(any(r["isError"] for r in result))
+            return tuple(json.loads(r["content"][0]["text"])["players"] for r in result[-3:-1])
+
+        # A one-tick shift lets Doza start a jab that Godhand interrupts.
+        # The US disc boot and the separate observer agree on both paths.
+        for case, action, frame, life in (("earlyreply-2", 0x4ff5, 15, 184),
+                                          ("reply-2", 0x5dcc, 0, 172)):
+            with self.subTest(case=case):
+                _, (doza, godhand) = sample(case, 1588)
+                self.assertEqual((doza["action"], doza["tick"], doza["hp"]), (action, frame, life))
+                self.assertEqual((godhand["action"], godhand["tick"]), (0x553c, 15))
+
+        # US EZ00.EXE +3844 and +3848 count hits separately from the
+        # input chain. A deferred rise can take discounted damage and
+        # start a fresh counter on that same tick.
+        for case, tick, side, hits, air, hp in (
+                ("string-15", 1694, 0, 2, 0, 139),
+                ("string-6", 1672, 1, 1, 0, 138),
+                ("ultimate-15", 1698, 0, 1, 0, 157),
+                ("earlyreply-1", 1618, 1, 2, 1, 152),
+                ("earlyreply-19", 1679, 1, 3, 0, 119)):
+            with self.subTest(case=case):
+                pose, player = sample(case, tick)
+                self.assertEqual((player[side]["combo_hits"], player[side]["air_hits"]), (hits, air))
+                self.assertEqual(player[1-side]["hp"], hp)
+                if case == "earlyreply-19":
+                    self.assertEqual(pose[0]["bones"][0]["origin"], [-2206, 902, -2])
 
         # Yoko catches Lee mid-cast. US tick 1592 changes the root by
         # (-468,-14), but the hip stays in place until the next pose.

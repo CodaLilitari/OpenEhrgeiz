@@ -6,7 +6,7 @@
 
 Reproduce the [reference cases](../tools/check_versus.py) before extending combat. Check all 92 fields and the joints bound to the active mesh on each tick. Use the [native MCP adapter](native-versus.md#offline-test-controls) to inspect individual poses. Try `--case power-9 --mcp-at 1620` for Jo’s wolf form, `--case power-10 --mcp-at 1620` for Cloud’s sword, `--case django-rebound --mcp-at 1625` for the rebound at the ropes and `--case grab-4 --mcp-at 1594` for a clinch.
 
-For a [disc-only emulator comparison](native-versus.md#cross-check-with-a-playstation-emulator), use `tools/check_redux.py`. The four cases cover Doza’s directional jump at tick 1515, Yoko catching Lee at 1592, Godhand’s Leap + Low and Lee’s jumping kick. For the longer Elevator replay, use `--case elevator-vincent --mcp-at 2340` with `tools/check_versus.py` and send both `step` calls. The native `post` vector places the visible pose. The US observer records the difference between the simulation anchor and the animation origin. On the catch tick the two offsets differ.
+For a [disc-only emulator comparison](native-versus.md#cross-check-with-a-playstation-emulator), use `tools/check_redux.py`. Four cases cover Doza’s directional jump at tick 1515, Yoko catching Lee at 1592, Godhand’s Leap + Low and Lee’s jumping kick. `earlyreply-2` and `reply-2` shift a single High by one tick. Check Doza's health at 1588. For a midair interruption, inspect `--case yuffie-juggle --mcp-at 1659`. Sasuke's next motion starts at yaw 1024. For the longer Elevator replay, use `--case elevator-vincent --mcp-at 2340` with `tools/check_versus.py` and send both `step` calls. The native `post` vector places the visible pose. The US observer records the difference between the simulation anchor and the animation origin. On the catch tick the two offsets differ.
 
 To reproduce a height change, follow the [arena checkpoints](arenas.md#reproduce-a-checkpoint). Check the loaded variant and opening tick before comparing poses. Train and Elevator keep their base IDs. The moving parts use a clock that includes the 129-tick lead-in. Keep the stage surfaces separate from visual transforms. The full roster test needs a separate `--check` for each arena.
 
@@ -18,7 +18,7 @@ The `interrupt`, `repeat` and `pace` suites test changing form under pressure, r
 
 The [round checks](native-versus.md#round-timing-in-the-development-build) use the two unmodified Dome outfits (204 and 144). The clock counts down from 3,840. Check the hit, verdict and point on separate ticks. For a single-round draw use `start` with `{"wins":1}` and step 4,036 ticks with both pads released. A 2–1 win after a tied round has different `winner` and `match_winner` values.
 
-Next compare longer strings, late hits and held inputs through a round transition. Keep the US reference build separate from the native executable.
+Use `--suite combos` for the roster’s longer strings and counter timing. Next compare late hits and held inputs through a round transition. Keep the US reference build separate from the native executable.
 
 ### Latest release
 
