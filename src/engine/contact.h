@@ -57,8 +57,7 @@ int ehr_collide(const ehr_contact_table *table, const ehr_skeleton *one,
 int ehr_overlap(ehr_ball a, ehr_ball b);
 int ehr_contact_depth(const ehr_collision *c, unsigned mask_a, unsigned mask_b);
 /* Sweep active strike volumes between consecutive snapshots. Ignore the
- * selected target joints for damage only. Return zero on a miss or one
- * plus the highest affected target joint. */
-int ehr_strike(const ehr_contact_table *table, const ehr_collision *before,
-               const ehr_collision *now, unsigned side, unsigned group, uint32_t ignore);
+ * selected target joints for damage only. Return a bit per joint hit. */
+uint32_t ehr_strike_mask(const ehr_contact_table *table, const ehr_collision *before,
+                         const ehr_collision *now, unsigned side, unsigned group, uint32_t ignore);
 #endif

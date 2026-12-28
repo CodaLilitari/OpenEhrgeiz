@@ -58,6 +58,10 @@ static unsigned slot(const ehr_combatant *p, unsigned i) {
 
 static int load_from(const ehr_duel *d, ehr_combatant *p, const ehr_actions *bank,
                      unsigned id, ehr_state state) {
+    /* Reversing the guard entry clears the low attack bank. Rising
+     * from an established crouch keeps it (US EZ00 0x800273c0). */
+    p->guard_cancel = state == EHR_RECOVERING && p->state == EHR_BLOCKING &&
+                      (p->action.id == slot(p,EHR_BLOCK) || p->action.id == slot(p,EHR_FAR_BLOCK));
     if (!id || !ehr_action_load(d->tables, bank, &d->common, id, &p->action)) return 0;
     p->loops = p->tick = p->contact = p->skip_recovery = p->floor_delay = p->low_bounce = p->cast_pending = 0;
     if (state != EHR_RECOILING) p->chain = p->chain_time = 0;
@@ -1064,7 +1068,7 @@ static int decide(ehr_duel *d, unsigned i) {
         }
         return load(d,p,slot(p,in_reach(d,i) ? EHR_STAND_UP : EHR_RISE),EHR_RECOVERING);
     }
-    if (p->state == EHR_RECOVERING) {
+    if (p->state == EHR_RECOVERING && !p->buffered) {
         if (!done) return 1;
         return load(d,p,in_reach(d,i) ? p->ready : p->stance,EHR_STANDING);
     }
@@ -1176,7 +1180,8 @@ static int decide(ehr_duel *d, unsigned i) {
                 return 1;
             }
         }
-        int recovered = (p->state == EHR_DEFLECTING || p->state == EHR_REELING) && p->tick > p->stun;
+        int recovered = p->state == EHR_RECOVERING ||
+                        ((p->state == EHR_DEFLECTING || p->state == EHR_REELING) && p->tick > p->stun);
         if (p->state == EHR_STRIKING && p->action.recovery && p->tick >= p->action.recovery)
             recovered = 1;
         if ((p->state == EHR_RECOILING ||
@@ -1210,9 +1215,11 @@ static int decide(ehr_duel *d, unsigned i) {
         }
         if (!animal && act == EHR_GRAB && d->player[1-i].state == EHR_BLOCKING &&
             slot(p,EHR_LOW_GRAB)) act = EHR_LOW_GRAB;
-        /* The second set of seven normal attacks starts from a low pose. */
-        if (p->state == EHR_STRIKING && (p->action.commands.data[0]&8) &&
-            act >= EHR_PUNCH && act <= EHR_HEAVY && slot(p,act+7)) act += 7;
+        /* US EZ00 0x800377f0. The rise command keeps the low attack bank
+         * available until the fighter returns to their standing pose. */
+        int low = (p->state == EHR_RECOVERING && !p->guard_cancel) ||
+                  (p->state == EHR_STRIKING && (p->action.commands.data[0]&8));
+        if (low && act >= EHR_PUNCH && act <= EHR_LOW_POWER && slot(p,act+7)) act += 7;
         if (!slot(p,act)) act = key&EHR_LOW ? EHR_KICK : EHR_PUNCH;
         if ((key&EHR_POWER) && !(key&(EHR_HIGH|EHR_LOW))) {
             if (p->meter >= p->cost && slot(p,EHR_CHARGE))
@@ -1225,6 +1232,10 @@ static int decide(ehr_duel *d, unsigned i) {
         if (key&EHR_LEAP) return start_jump(d,p,dir);
         p->buffered = p->buffer_time = 0;
         d->event[i] = EHR_SWING;
+        /* The US EZ00 standing clinch paths at 0x80037bd0 and 0x800382fc
+         * skip the separate pivot and steer during the reach itself. */
+        if (!animal && (act == EHR_GRAB || act == EHR_LOW_GRAB))
+            return start_move(d,p,slot(p,act));
         return face_move(d,p,slot(p,act));
     }
     if ((p->input&EHR_GUARD) && d->winner < 0) {
@@ -1519,10 +1530,15 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         else if (entering && !rig->quadruped && last >= 0x51d3 && last <= 0x51d6)
             p->actor.yaw = (p->actor.yaw + limit(wrap(p->heading-p->turn_yaw),64))&4095;
         /* A pending catch (2) can still turn for its confirmation tick. */
-        else if (!(p->air_attack && p->actor.absolute_y) && (a->track || (a->lock ? p->tick < a->lock : (p->contact != 1 || (a->cycles && (p->tick >= a->prepare || p->loops))) && p->tick < a->finish)) &&
-                 (a->track || abs(wrap(p->heading-p->actor.yaw)) < 1024))
-            steer(p,p->heading,reaching(p) ? 128 :
-                  a->cycles && (p->tick >= a->prepare || p->loops) ? 32 : 64);
+        else if (!(p->air_attack && p->actor.absolute_y)) {
+            int cycling = a->cycles && (p->tick >= a->prepare || p->loops);
+            int active = a->lock ? p->tick < a->lock :
+                         (p->contact != 1 || cycling) && p->tick < a->finish;
+            if (a->track || (active && abs(wrap(p->heading-p->actor.yaw)) < 1024)) {
+                int slow = (rig->quadruped && a->track) || cycling;
+                steer(p,p->heading,reaching(p) ? 128 : slow ? 32 : 64);
+            }
+        }
         if (reaching(p)) duration = a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
         if (p->tick < a->recovery) p->actor.aim = EHR_FREE;
         if (a->clip.flags&128) anchor = 2;
@@ -1874,11 +1890,12 @@ static int separate(ehr_duel *d) {
     return 1;
 }
 
-static int touch(const ehr_duel *d, const ehr_collision *before, unsigned i) {
+static int touch(ehr_duel *d, const ehr_collision *before, unsigned i) {
     const ehr_combatant *p = &d->player[i];
+    ehr_combatant *q = &d->player[1-i];
+    q->hit_joint = 0;
     const ehr_action *a = &p->action;
     if (d->grapple.next || d->player[1-i].state == EHR_GRAPPLING || !a->damage) return 0;
-    const ehr_combatant *q = &d->player[1-i];
     if (q->state == EHR_BLOCKING && a->level == 0 && a->id != slot(p,EHR_LOW_GRAB) &&
         !(ehr_u16(a->commands.data)&0x400))
         return 0;
@@ -1887,7 +1904,12 @@ static int touch(const ehr_duel *d, const ehr_collision *before, unsigned i) {
     unsigned id = q->costume->mesh.character;
     uint32_t ignore = q->weapon && (id == LEE || id == SASUKE || id == CLOUD || id == ZACK)
                       ? 1u << 17 : 0;
-    return ehr_strike(&d->volumes,before,&d->collision,i,a->group,ignore);
+    uint32_t mask = ehr_strike_mask(&d->volumes,before,&d->collision,i,a->group,ignore);
+    /* US EZ00 0x800546a0 uses the highest joint for the landing pose, but
+     * 0x8004eb14 checks the full set to decide if a grab can latch. */
+    for (uint32_t bits = mask >> 1; bits; bits >>= 1) ++q->hit_joint;
+    if (reaching(p)) mask &= q->state == EHR_BLOCKING ? 0x8001bccfu : 0x8001bc47u;
+    return mask != 0;
 }
 
 /* US EZ00 0x8005138c. The two power coefficients scale flight time and
@@ -3267,7 +3289,6 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
             if (!a->frozen && a->state == EHR_STRIKING && a->contact != 1 &&
                 a->tick+1 >= a->action.start && a->tick+1 < a->action.finish) {
                 hit[i] = touch(d,&before,i);
-                d->player[1-i].hit_joint = hit[i] ? (unsigned)(hit[i]-1) : 0;
             }
         }
         if (hit[0] && hit[1]) {

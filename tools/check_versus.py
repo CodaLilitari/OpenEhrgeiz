@@ -437,6 +437,26 @@ def defense_trials() -> dict:
     return cases
 
 
+def recovery_trials() -> dict:
+    cases = {}
+    for one, two, side, who in ROSTER:
+        for tag, attack, hold, response, end in (
+                ("recoverhigh", "triangle cross", 6, chord("triangle", 1660, 9), 1980),
+                ("lowlate", "cross", 6, chord("r2", 1569, 72), 1960),
+                ("lowcounter", "cross", 5, chord("cross", 1572, 6), 1980)):
+            pad = list(close_range(attack, side, hold))
+            pad[1-side] += "\n" + response
+            cases[f"{tag}-{who}"] = (one, two, end, *pad)
+        for tag, attack, hold, follow, end in (
+                ("delayedgrab", "triangle", 5, chord(GRAB, 1605), 2120),
+                ("repeatlow", "cross", 6, chord("cross", 1616, 5), 1980),
+                ("attackrise", "r2", 20, chord("triangle", 1581, 6), 1960)):
+            pad = list(close_range(attack, side, hold))
+            pad[side] += "\n" + follow
+            cases[f"{tag}-{who}"] = (one, two, end, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
@@ -444,6 +464,7 @@ add_suite("pressure", pressure_trials())
 add_suite("exchanges", exchange_trials())
 add_suite("timing", timing_trials())
 add_suite("defense", defense_trials())
+add_suite("recovery", recovery_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:

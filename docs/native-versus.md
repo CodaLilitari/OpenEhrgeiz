@@ -230,8 +230,11 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `exchanges` | 153 | Opposing Power, running guard + Low and High + Low, four inputs from guard, heavy strikes against guard and a delayed Low after a heavy strike |
 | `timing` | 153 | Two Power taps at different intervals and distances, High, Low or a step after Power, a backward jump with High, a running jump with Low, a late guard against Power and a long Power hold against a short one |
 | `defense` | 85 | Late grab and guard attempts, guarded Low against guard, Heavy against High and a return punch into two High inputs |
+| `recovery` | 102 | High after defending Heavy, late low guard, Low against Low, High then a delayed grab, Low twice with time to recover and High on the way up from guard |
 
 Compare `heavytrade-15` and `trade-10`. Clair’s Heavy and Jo’s High touch on the same tick. Clair wins because her base damage exceeds Jo’s by more than five points. Within five, the move with the earlier first active frame wins. Cloud and Sephiroth tie on both tests, so both punches land (US `EZ00.EXE` at `0x8004db7c`). In `highpressure-4`, Inoba reserves his second punch just as the first bounces off Koji’s guard.
+
+Try `delayedgrab-7` and `delayedgrab-2`. Doza and Godhand touch each other at the end of a reach without establishing a clinch. The throw check uses the full set of joints touched by the sweep. Landing still uses the highest numbered joint. In `repeatlow-3`, Lee can start his second Low during the rise and gets a different kick.
 
 The second grab in `grabescape` is too late to break any of the 16 human standing throws tested. Django strikes instead. In `throwguard-12`, Koji can start ducking on the first tick after block stun, before his standing block animation finishes.
 

@@ -198,23 +198,21 @@ static int crosses(ehr_ball from, ehr_ball to, ehr_ball target) {
     return ax*ax + ay*ay + az*az <= radius*radius;
 }
 
-int ehr_strike(const ehr_contact_table *table, const ehr_collision *before,
-               const ehr_collision *now, unsigned side, unsigned group, uint32_t ignore) {
+uint32_t ehr_strike_mask(const ehr_contact_table *table, const ehr_collision *before,
+                         const ehr_collision *now, unsigned side, unsigned group, uint32_t ignore) {
     if (!table || !before || !now || side > 1 || group >= EHR_GROUPS ||
         table->count[0] > EHR_MAX_CONTACTS || table->count[1] > EHR_MAX_CONTACTS) return 0;
     unsigned mask = table->strikes[side][group];
-    int hit = 0;
+    uint32_t hit = 0;
     for (unsigned i = 0; i < table->count[side]; ++i) {
         if (!(mask & (1u<<i))) continue;
         ehr_ball a = before->body[side][i], b = now->body[side][i];
         if (!a.radius) a = b;
-        /* US EZ00 0x800546a0. The landing solver uses the highest set
-         * joint bit, which can belong to a later sphere of the sweep. */
         for (unsigned j = 0; j < table->count[1-side]; ++j) {
             unsigned joint = table->joint[1-side][j];
             if (joint > 31 || (ignore & (1u << joint))) continue;
-            int id = (int)joint + 1;
-            if (id > hit && crosses(a,b,now->body[1-side][j])) hit = id;
+            uint32_t bit = 1u << joint;
+            if (!(hit & bit) && crosses(a,b,now->body[1-side][j])) hit |= bit;
         }
     }
     return hit;

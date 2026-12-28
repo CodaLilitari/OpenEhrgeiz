@@ -303,31 +303,31 @@ static void contact(void) {
     before.body[1][last] = (ehr_ball){{-80,12,0},5};
     after.body[1][last] = (ehr_ball){{80,12,0},5};
     assert(!ehr_overlap(target,before.body[1][last]) && !ehr_overlap(target,after.body[1][last]));
-    assert(ehr_strike(&table,&before,&after,1,2,0) == 1);
-    /* Landing uses the highest joint hit, independent of sphere order. */
+    assert(ehr_strike_mask(&table,&before,&after,1,2,0) == 1);
+    /* Catches inspect the entire mask, including lower numbered joints. */
     table.count[0] = 2;
     after.body[0][1] = target;
     table.joint[0][1] = 6;
-    assert(ehr_strike(&table,&before,&after,1,2,0) == 7);
+    assert(ehr_strike_mask(&table,&before,&after,1,2,0) == (1u | 1u<<6));
     table.joint[0][0] = 13;
-    assert(ehr_strike(&table,&before,&after,1,2,0) == 14);
+    assert(ehr_strike_mask(&table,&before,&after,1,2,0) == (1u<<6 | 1u<<13));
     /* A weapon protects its own spheres, never the fighter behind it. */
     table.joint[0][0] = 17;
-    assert(ehr_strike(&table,&before,&after,1,2,1u<<17) == 7);
+    assert(ehr_strike_mask(&table,&before,&after,1,2,1u<<17) == (1u<<6));
     table.count[0] = 1;
-    assert(!ehr_strike(&table,&before,&after,1,2,1u<<17));
-    assert(ehr_strike(&table,&before,&after,1,2,0) == 18);
-    assert(!ehr_strike(&table,&before,&after,1,1,0));
-    assert(!ehr_strike(&table,&before,&after,0,2,0));
-    assert(!ehr_strike(&table,&before,&after,1,EHR_GROUPS,0));
+    assert(!ehr_strike_mask(&table,&before,&after,1,2,1u<<17));
+    assert(ehr_strike_mask(&table,&before,&after,1,2,0) == (1u<<17));
+    assert(!ehr_strike_mask(&table,&before,&after,1,1,0));
+    assert(!ehr_strike_mask(&table,&before,&after,0,2,0));
+    assert(!ehr_strike_mask(&table,&before,&after,1,EHR_GROUPS,0));
     ++table.count[1];
-    assert(!ehr_strike(&table,&before,&after,1,2,0));
+    assert(!ehr_strike_mask(&table,&before,&after,1,2,0));
     --table.count[1];
     after.body[0][0].center.y = -4;
-    assert(!ehr_strike(&table,&before,&after,1,2,0));
+    assert(!ehr_strike_mask(&table,&before,&after,1,2,0));
     after.body[0][0] = target;
     before.body[1][last].radius = 0;
-    assert(!ehr_strike(&table,&before,&after,1,2,0));
+    assert(!ehr_strike_mask(&table,&before,&after,1,2,0));
 }
 
 static void options(void) {
