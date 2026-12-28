@@ -25,7 +25,7 @@ START = 1421
 OPENING = {
     (4, 14): 1420, (14, 14): 1410, (11, 1): 1400, (7, 2): 1410,
     (10, 13): 1414, (3, 8): 1414, (15, 9): 1416, (16, 6): 1426,
-    (17, 19): 1404, (12, 14): 1404, (12, 11): 1387, (12, 12): 1413, (14, 12): 1403,
+    (17, 19): 1404, (12, 14): 1404, (12, 11): 1387, (12, 12): 1413, (14, 12): 1404,
 }
 # Nonstandard records come from the US costume selector. Keep this mapping
 # independent of the C selector so the test exercises the chosen disc records.
@@ -913,8 +913,38 @@ def stage_rounds() -> dict:
     return cases
 
 
+def chase_trials() -> dict:
+    """Press Low during a run, then turn and pursue through the round change."""
+    cases = {}
+    for one, two, side, who in [*ROSTER, (14, 12, 0, None)]:
+        directions = ("right", "left")
+        commands = ["", ""]
+        commands[1-side] = f"1500 {directions[1-side]} 8"
+        commands[side] = "\n".join(
+            f"{at} {directions[side]} 18\n{at+10} cross 6"
+            for at in range(1500, 3100, 80))
+        label = "chase-django" if who is None else f"finish-{who}"
+        cases[label] = (one, two, 3380, *commands)
+    return cases
+
+
 add_suite("rounds", round_trials())
 add_suite("restarts", stage_rounds())
+add_suite("chase", chase_trials())
+
+
+# First zero-HP sample in US title ticks and the player who lost it.
+# Keep this check independent of agreement between the two recordings.
+KNOCKOUTS = {
+    "knockout": (3247, 2), "mirror-ko": (3247, 2),
+    **{name: (3247, 2) for name in SUITES["rounds"] if name.startswith("ko-")},
+    "pressure-dome": (3054, 2), "pressure-roof": (2964, 2), "pressure-airship": (2949, 2),
+    "pressure-hong-kong": (3050, 2), "pressure-train": (2950, 2), "pressure-colosseum": (2971, 2),
+    "pressure-dig-site": (2954, 2), "pressure-shelter": (2952, 2), "pressure-elevator": (3046, 2),
+    "pressure-underground": (3266, 2), "pressure-computer": (2956, 2),
+    "finish-14": (2753, 2), "finish-11": (2966, 2), "finish-2": (2886, 1), "finish-6": (3058, 1),
+    "finish-17": (2730, 2), "finish-12": (2887, 2), "chase-django": (2588, 2),
+}
 
 
 def pads(text: str, start: int, last: int) -> list[int]:
@@ -929,7 +959,8 @@ def pads(text: str, start: int, last: int) -> list[int]:
 
 def selection(name: str):
     one, two = CASES[name][:2]
-    start = OPENING.get((one, two), START)
+    # With his second outfit Django finishes loading one blank earlier.
+    start = 1403 if name == "django-guard" else OPENING.get((one, two), START)
     if name in ARENAS:
         start = ARENAS[name][3]
     outfits = (0, int(one == two or name in ("django-guard", "swords-elevator")))
@@ -1066,6 +1097,20 @@ def fingerprints(traces: dict[str, str]) -> dict[str, str]:
             for key, group in groups.items()}
 
 
+def first_knockout(name: str, start: int, trace: bytes) -> int:
+    """Validate the first zero-HP sample even in a native-only run."""
+    hp = struct.Struct("<i")
+    result = None
+    for n, pos in enumerate(range(13*hp.size, len(trace), RECORD)):
+        if hp.unpack_from(trace, pos)[0] == 0:
+            result = (start + n//2 + 1, n%2 + 1)
+            break
+    expected = KNOCKOUTS.get(name)
+    if result != expected:
+        raise SystemExit(f"{name} first knockout (tick, player) {result}, expected {expected}")
+    return result[0] if result else 0
+
+
 def native_check(cc: str, disc: Path, root: Path, suite: str | None) -> None:
     """Detect regressions against previous matches without running the US player."""
     expected = json.loads((trial.ROOT / "data/versus-us.json").read_text(encoding="ascii"))
@@ -1076,7 +1121,10 @@ def native_check(cc: str, disc: Path, root: Path, suite: str | None) -> None:
         for name in SUITES[group]:
             with tempfile.TemporaryDirectory(dir=root) as work:
                 folder = Path(work)
-                traces[name] = hashlib.sha256(run_native(name, native, disc, folder)).hexdigest()
+                trace = run_native(name, native, disc, folder)
+                first_knockout(name, selection(name)[0], trace)
+                traces[name] = hashlib.sha256(trace).hexdigest()
+                del trace
                 check_shots(name, folder, selection(name)[0], CASES[name][2], live=False)
         actual = fingerprints(traces)
         wanted = {k: v for k, v in expected.items() if k.split("/")[0] == group}
@@ -1093,7 +1141,7 @@ def compare(name: str, folder: Path, start: int, last: int, trace: bytes) -> tup
     ticks = last - start
     if len(actual) != len(reference) or len(actual) != 2*ticks*RECORD:
         raise SystemExit(f"{name} incomplete trace, {len(actual)} and {len(reference)} bytes")
-    digest, ko, poses = hashlib.sha256(), 0, 0
+    digest, poses = hashlib.sha256(), 0
     for n in range(2*ticks):
         side, tick = n % 2, start + n//2 + 1
         offset = n*RECORD
@@ -1117,10 +1165,7 @@ def compare(name: str, folder: Path, start: int, last: int, trace: bytes) -> tup
                 y = JOINT.unpack_from(reference, pos)
                 raise SystemExit(f"{name} tick {tick} P{side+1} bone {i} native {x} reference {y}")
             poses += 1
-        if not a[13] and not ko:
-            ko = tick
-    if ko != (3247 if name in ("knockout", "mirror-ko") or name.startswith("ko-") else 0):
-        raise SystemExit(f"{name} unexpected knockout time {ko}")
+    ko = first_knockout(name, start, trace)
     print(f"{name}  {ticks} matching ticks for both players  KO {ko or '-'}  "
           f"{STATE.size // 4} fields and {poses} joint transforms  SHA-256 {digest.hexdigest()}", flush=True)
     return ticks, poses, digest.hexdigest()

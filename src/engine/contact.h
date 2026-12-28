@@ -20,7 +20,8 @@ typedef struct ehr_contact_rule {
 
 typedef struct ehr_contact_table {
     unsigned count[2];
-    unsigned char joint[2][EHR_MAX_CONTACTS];
+    unsigned char joint[2][EHR_MAX_CONTACTS]; /* current weapon and strike groups */
+    unsigned char hit_joint[EHR_MAX_CONTACTS]; /* body region used by the defender */
     ehr_contact_rule rule[2][EHR_MAX_CONTACTS];
     uint16_t angle[1025];
     uint32_t strikes[2][EHR_GROUPS];
@@ -59,7 +60,7 @@ int ehr_collide(const ehr_contact_table *table, const ehr_skeleton *one,
 int ehr_overlap(ehr_ball a, ehr_ball b);
 int ehr_contact_depth(const ehr_collision *c, unsigned mask_a, unsigned mask_b);
 /* Sweep active strike volumes between consecutive snapshots. Ignore the
- * selected target joints for damage only. Return a bit per joint hit. */
+ * selected target joints for damage only. Return a bit per body region hit. */
 uint32_t ehr_strike_mask(const ehr_contact_table *table, const ehr_collision *before,
                          const ehr_collision *now, unsigned side, unsigned group, uint32_t ignore);
 #endif

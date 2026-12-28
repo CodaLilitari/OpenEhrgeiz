@@ -102,7 +102,7 @@ int viewer_command(int argc, char **argv) {
          * and keep the previous tracking target, as the player does. */
         if (fight.finish+1 == EHR_ROUND_HOLD && !fight.final_round) {
             if (!ehr_duel_prepare(&fight,&d->assets,data,&d->tables,fighter,fighter+1,
-                                  fight.stage.index,&fight.player[1].pose)) return 6;
+                                  fight.stage.index,&fight)) return 6;
         } else if (!ehr_duel_match_step(&fight,input[0],input[1],points,2)) return 6;
         if (!record(out,0) || !record(out,1) || (shots && !record_shots(shots))) return 6;
     }

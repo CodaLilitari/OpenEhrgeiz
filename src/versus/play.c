@@ -40,7 +40,7 @@ static int begin(match *g, play_screen screen) {
     }
     const ehr_costume *one = &g->models.fighter[0].suit, *two = &g->models.fighter[1].suit;
     if (screen == READY) {
-        const ehr_skeleton *previous = g->round > 1 ? &g->duel.player[1].pose : NULL;
+        const ehr_duel *previous = g->round > 1 ? &g->duel : NULL;
         if (!ehr_duel_prepare(&g->duel,&d->assets,data,&d->tables,one,two,g->options.stage,previous)) return 0;
     } else if (!ehr_duel_start(&g->duel,&d->assets,data,&d->tables,one,two,g->options.stage)) return 0;
     if (g->models.ring.record != g->duel.stage.record) {

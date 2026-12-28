@@ -17,7 +17,8 @@ typedef struct ehr_joint {
 typedef struct ehr_rig {
     ehr_vec bind[EHR_BIND_POINTS], standard[20];
     ehr_vec paw[4]; /* unscaled quadruped plant offsets */
-    unsigned height;
+    ehr_vec unscaled[EHR_BIND_POINTS]; /* quadruped offsets before the first draw */
+    unsigned height, model_height;
     int quadruped;
     uint8_t used[EHR_BONES];
 } ehr_rig;
@@ -49,6 +50,9 @@ typedef struct ehr_grip {
     ehr_vec start, contact;
     ehr_axes shoulder, elbow;
 } ehr_grip;
+
+/* Initial quadruped look target between rounds. */
+ehr_vec ehr_rig_reset_neck(const ehr_rig *rig, const ehr_targets *previous);
 
 /* Keep the solved wrist position while orienting the held weapon. */
 void ehr_rig_staff(ehr_skeleton *pose, int yaw, const int16_t rotation[3]);

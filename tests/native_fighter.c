@@ -236,8 +236,15 @@ static void quadruped(void) {
     put(tag,8); put(tag+4,44);
     memcpy(tag+8,bones,sizeof bones);
     ehr_rig rig;
+    assert(!ehr_rig_read(base,asset,config,&rig)); /* missing model unit */
+    put(props+12,8192);
     assert(ehr_rig_read(base,asset,config,&rig));
     assert(rig.quadruped && rig.bind[11].x == 119 && rig.height == 29);
+    assert(rig.unscaled[11].x == 150 && rig.model_height == 36);
+    ehr_targets previous = {0};
+    previous.point[0] = (ehr_vec){800,1200,-400};
+    ehr_vec neck = ehr_rig_reset_neck(&rig,&previous);
+    assert(neck.x == 150 && !neck.y && !neck.z);
     ehr_actor actor = {0};
     ehr_sample sample = {0};
     ehr_skeleton a,b;
@@ -307,16 +314,22 @@ static void contact(void) {
     /* Catches inspect the entire mask, including lower numbered joints. */
     table.count[0] = 2;
     after.body[0][1] = target;
-    table.joint[0][1] = 6;
+    table.hit_joint[1] = table.joint[0][1] = 6;
     assert(ehr_strike_mask(&table,&before,&after,1,2,0) == (1u | 1u<<6));
-    table.joint[0][0] = 13;
+    table.hit_joint[0] = table.joint[0][0] = 13;
     assert(ehr_strike_mask(&table,&before,&after,1,2,0) == (1u<<6 | 1u<<13));
     /* A weapon protects its own spheres, never the fighter behind it. */
-    table.joint[0][0] = 17;
+    table.hit_joint[0] = table.joint[0][0] = 17;
     assert(ehr_strike_mask(&table,&before,&after,1,2,1u<<17) == (1u<<6));
     table.count[0] = 1;
     assert(!ehr_strike_mask(&table,&before,&after,1,2,1u<<17));
     assert(ehr_strike_mask(&table,&before,&after,1,2,0) == (1u<<17));
+    /* The tail can attack as joint 22, but takes a hit at the pelvis. */
+    table.joint[0][0] = 22;
+    table.hit_joint[0] = 1;
+    assert(ehr_strike_mask(&table,&before,&after,1,2,0) == (1u<<1));
+    assert(!ehr_strike_mask(&table,&before,&after,1,2,1u<<22));
+    table.hit_joint[0] = table.joint[0][0] = 17;
     assert(!ehr_strike_mask(&table,&before,&after,1,1,0));
     assert(!ehr_strike_mask(&table,&before,&after,0,2,0));
     assert(!ehr_strike_mask(&table,&before,&after,1,EHR_GROUPS,0));

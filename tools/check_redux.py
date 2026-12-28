@@ -15,10 +15,10 @@ import check_versus as cv
 # Controller presses from Godhand on the default US selection screen.
 # Positive steps move right, negative steps move left.
 # Limit the check to routes verified with an empty memory card.
-ROUTES = {(7, 2): (4, 0), (3, 8): (1, 5), (11, 1): (8, -1)}
+ROUTES = {(7, 2): (4, 0), (3, 8): (1, 5), (11, 1): (8, -1), (10, 13): (7, -2)}
 CASES = ('taprun-7', 'volleymax-3', 'jumplow-2', 'liftlow-3', 'earlyreply-2', 'reply-2',
          'turnguard-7', 'guardroll-8', 'lowcast-8', 'spring-7', 'quickhigh-7', 'rollrun-8',
-         'grab-11', 'spring-11')
+         'grab-11', 'spring-11', 'finish-11', 'finish-2', 'finish-10')
 
 
 def schedule(name: str) -> str:

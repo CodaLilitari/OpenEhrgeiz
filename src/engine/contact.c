@@ -54,8 +54,13 @@ int ehr_contact_equip(ehr_bytes data, unsigned side, unsigned fighter, unsigned 
      * joint. The first endpoint in a contact rule need not be its joint. */
     for (unsigned i = 0; i < table->count[side]; ++i) {
         unsigned id = ehr_u32(joints + i*4);
-        if (id > 31) return 0;
+        /* 0x800542f0 uses the equipped joint for weapon exclusion.
+         * 0x80054648 uses a fixed table for reactions instead. Django's
+         * three tail spheres all register in the pelvis region. */
+        unsigned hit = ehr_u32(data.data + (0xd41a4 - EHR_EZ_DATA_OFFSET) + i*4);
+        if (id > 31 || hit > 31) return 0;
         table->joint[side][i] = (unsigned char)id;
+        table->hit_joint[i] = (unsigned char)hit;
     }
     for (unsigned g = 0; g < EHR_GROUPS; ++g) {
         uint32_t set = ehr_u32(data.data + (0xd3d90 - EHR_EZ_DATA_OFFSET) + g*4);
@@ -216,7 +221,8 @@ uint32_t ehr_strike_mask(const ehr_contact_table *table, const ehr_collision *be
         for (unsigned j = 0; j < table->count[1-side]; ++j) {
             unsigned joint = table->joint[1-side][j];
             if (joint > 31 || (ignore & (1u << joint))) continue;
-            uint32_t bit = 1u << joint;
+            if (table->hit_joint[j] > 31) continue;
+            uint32_t bit = 1u << table->hit_joint[j];
             if (!(hit & bit) && crosses(a,b,now->body[1-side][j],axis,base,length)) hit |= bit;
         }
     }

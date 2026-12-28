@@ -63,6 +63,17 @@ class Replay(unittest.TestCase):
                     self.assertEqual(check_versus.selection(name), (1421, (0, 0), [204, 144]))
                     self.assertGreater(check_versus.CASES[name][2], 5523 if name.startswith("bell-") else 3508)
                 continue
+            if suite == "chase":
+                self.assertEqual(set(names), {f"finish-{who}" for who in roster} | {"chase-django"})
+                self.assertEqual(check_versus.selection("chase-django"), (1404, (0, 0), [204, 192]))
+                self.assertEqual(check_versus.selection("django-guard"), (1403, (0, 1), [204, 195]))
+                for case in names:
+                    a, b, last, *pads = check_versus.CASES[case]
+                    actor = 14 if case == "chase-django" else int(case.split("-")[1])
+                    self.assertEqual((a, b)[sides[actor]], actor)
+                    self.assertEqual(last, 3380)
+                    self.assertEqual(pads[sides[actor]].count("cross 6"), 20)
+                continue
             if suite == "restarts":
                 by_kind = {}
                 for name in names:
@@ -115,8 +126,34 @@ class Replay(unittest.TestCase):
         traces["knockout"] = "0"*64
         self.assertNotEqual(check_versus.fingerprints(traces)["baseline"], expected["baseline"])
 
+    def test_reference_knockout_tick_and_player(self):
+        # A matching pair of traces can still describe the wrong trial.
+        cv = check_versus
+        self.assertTrue(cv.KNOCKOUTS.keys() <= cv.CASES.keys())
+        for name, (tick, side) in cv.KNOCKOUTS.items():
+            self.assertIn(side, (1, 2))
+            self.assertTrue(cv.selection(name)[0] < tick <= cv.CASES[name][2])
+        joint = cv.JOINT.pack(*([0]*9 + [1, 0, 0, 0]))
+        down = bytes(cv.STATE.size) + joint*70
+        standing = cv.STATE.pack(*([0]*13 + [1] + [0]*78)) + joint*70
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            trace = down + standing
+            (folder / "reference.bin").write_bytes(trace)
+            self.assertEqual(cv.compare("finish-2", folder, 2885, 2886, trace)[:2], (1, 140))
+            with self.assertRaisesRegex(SystemExit, "first knockout"):
+                cv.compare("finish-2", folder, 2886, 2887, trace)
+            with self.assertRaisesRegex(SystemExit, "first knockout"):
+                cv.compare("finish-11", folder, 2965, 2966, trace)
+            trace = standing + down
+            (folder / "reference.bin").write_bytes(trace)
+            self.assertEqual(cv.compare("pressure-roof", folder, 2963, 2964, trace)[:2], (1, 140))
+
     def test_redux_uses_the_native_input_edges_and_verified_routes(self):
         self.assertRaises(ValueError, check_redux.schedule, "knockout")
+        self.assertIn("steps = {7, -2}, ticks = 1966", check_redux.schedule("finish-10"))
+        self.assertIn('[100] = {{2, "CROSS", true}}', check_redux.schedule("finish-2"))
+        self.assertIn('[1630] = {{1, "CROSS", true}}', check_redux.schedule("finish-11"))
         run = check_redux.schedule("taprun-7")
         self.assertIn("steps = {4, 0}, ticks = 460", run)
         self.assertEqual([line.strip().rstrip(",") for line in run.splitlines() if "[" in line], [
@@ -557,6 +594,21 @@ class NativeFighter(unittest.TestCase):
                     lead = 1 + int(tick == 3974 and live == 4102)
                     self.assertEqual((state["lead_ticks"], state["players"][0]["tick"]), (lead, lead-1))
 
+        # The starting height changes on Django's first two poses after
+        # a knockout. Later, a hit against the ropes carries him below
+        # the floor plane for a tick before subtracting one more HP.
+        for case, tick, side, action, pose, hp, hip in (
+                ("finish-12", 3019, 0, 0x6795, 0, 184, [-1160, 629, 0]),
+                ("chase-django", 2720, 1, 0x6795, 0, 184, [1160, 629, 0]),
+                ("chase-django", 2722, 1, 0x6795, 1, 184, [1160, 542, 0]),
+                ("chase-django", 2997, 1, 0x67b3, 4, 147, [3720, 158, -70]),
+                ("chase-django", 2998, 1, 0x67b3, 39, 146, [3720, 155, -71]),
+                ("finish-2", 2953, 1, 0x520e, 2, 184, [-3710, 1052, 1039]),
+                ("finish-11", 3033, 0, 0x51d4, 0, 184, [3720, 969, -2194])):
+            with self.subTest(case=case, tick=tick):
+                p = round_sample(case, tick)["players"][side]
+                self.assertEqual((p["action"], p["tick"], p["hp"], p["position"]), (action, pose, hp, hip))
+
         # Inoba's front and side falls start with different impulses.
         # The turn out of 4f12 also changes the reaction on the wall.
         for case, tick, action, yaw, position in (
@@ -723,6 +775,27 @@ class NativeFighter(unittest.TestCase):
             result = client(root, cli, image, calls + [("combat", {}), ("stop", {})])
             self.assertFalse(any(r["isError"] for r in result))
             return tuple(json.loads(r["content"][0]["text"])["players"] for r in result[-3:-1])
+
+        # The US running reservation at 3b80 counts to zero. The
+        # alternative at 3b88 is cancelled when contact is lost.
+        for case, tick, wait, wall in (
+                ("finish-14", 1991, 3, 0x520e), ("finish-14", 1993, 1, 0x520e),
+                ("finish-14", 1994, 0, 0), ("finish-17", 1911, 10, 0x520e),
+                ("finish-17", 1912, 9, 0)):
+            with self.subTest(case=case, tick=tick):
+                _, values = sample(case, tick)
+                run = values[0]
+                self.assertEqual((run["run_key"], run["run_wait"], run["wall_move"]),
+                                 (32 if wait else 0, wait, wall))
+                if tick == 1991:
+                    self.assertEqual((run["opening_key"], run["opening_run"]), (32, True))
+                if tick == 1994:
+                    self.assertEqual(run["action"], 0x520e)
+
+        _, values = sample("chase-django", 2086)
+        self.assertEqual(values[1]["hit_joint"], 1)
+        _, values = sample("chase-django", 2720)
+        self.assertEqual([values[0][key] for key in ("look_z", "look_y", "twist")], [52, 16, -92])
 
         # The visible pelvis on Dig Site starts 12 units above its
         # floor-adjusted position and settles on the second pose.

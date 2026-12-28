@@ -371,7 +371,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->id = id;
     out->option_words = tables->option_words;
     out->air = NULL;
-    out->tumble = out->stop = out->early_stop = out->stop_tick = 0;
+    out->tumble = out->stop = out->early_stop = out->stop_tick = out->run_release = 0;
     out->ground_response = out->ground_height = out->ground_distance = 0;
     out->stagger_height = 0;
     out->start = out->finish = out->recovery = out->level = out->damage = out->group = 0;
@@ -420,6 +420,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     while ((c = next_option(out,&pos))) {
         if (c[0] == 0x28 && c[1] == 15) out->skip_prone = 1;
         if (c[0] == 0x33) out->roll_start = c[2];
+        if (c[0] == 0x3a) out->run_release = c[1];
         if (c[0] == 0x27 && c[1] == 19) out->turn_after = ~0u;
         /* Both a single-bit clear and a full mask can release the
          * floor weight. The latter also clears reverse prone facing. */

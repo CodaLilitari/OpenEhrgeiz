@@ -88,6 +88,13 @@ int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig 
             }
             out->paw[limb] = v;
         }
+        /* 0x80026244 uses the model height and unit before the
+         * normal quadruped height takes over on a round change. */
+        unsigned unit = ehr_u32(properties.data + 12);
+        if (!unit) return 0;
+        out->model_height = (unsigned)((uint64_t)(height*256/unit)*3276 >> 12);
+        if (!out->model_height || out->model_height > 1024) return 0;
+        memcpy(out->unscaled,out->bind,sizeof out->bind);
         /* Django's actor scales the bind offsets before rotating them. */
         for (unsigned i = 0; i < EHR_BIND_POINTS; ++i) {
             vec v = out->bind[i];
@@ -358,6 +365,14 @@ static axes facing_axes(int yaw) {
     return (axes){{{(int16_t)c, (int16_t)-(c < 0), (int16_t)s},
                    {(int16_t)-(s < 0), 4096, 0},
                    {(int16_t)-s, (int16_t)-(s > 0), (int16_t)c}}};
+}
+
+/* US EZ00 0x80044e50 reads this unscaled anchor when the previous
+ * opponent is a quadruped. World yaw and translation have been reset. */
+ehr_vec ehr_rig_reset_neck(const ehr_rig *rig, const ehr_targets *previous) {
+    axes base = euler(facing_axes(0),previous->rotation);
+    axes spine = euler(base,previous->rotation+18);
+    return rotate(spine,rig->unscaled[11]);
 }
 
 void ehr_rig_staff(ehr_skeleton *pose, int yaw, const int16_t rotation[3]) {

@@ -66,7 +66,7 @@ typedef struct ehr_combatant {
     unsigned elevation, landing_damage, breakfall, juggled, was_airborne, was_crouched, skimming, side_hit, windup, downward;
     unsigned walk_way, from_walk, step_index, guard_stride;
     int16_t step_history[16];
-    unsigned step_moving, run_window;
+    unsigned step_moving, run_window, run_key, run_wall, wall_pressure;
     uint8_t pad_history[22], tap_jump;
     int direction, cast_yaw, impulse_yaw, heading, run_yaw, turn_yaw, turn_sample;
     ehr_state state, response;
@@ -118,7 +118,7 @@ typedef struct ehr_duel {
     int emitter[3]; /* shared flight angles carried between power volleys */
     ehr_focus framing;
     ehr_stage stage;
-    unsigned clock, lead, ready_hold, elapsed, finish, phase, timed_out, final_round;
+    unsigned clock, lead, ready_hold, subsequent, elapsed, finish, phase, timed_out, final_round;
     int stance_distance;
     int winner; /* -1 while playing, 0 or 1 for winner, 2 for a draw */
     ehr_event event[2];
@@ -127,10 +127,10 @@ typedef struct ehr_duel {
 /* Allocate on the heap. The catalog's data, tables and costumes must stay
  * valid. Prepare presents the first countdown pose. Start advances all
  * lead-in poses before returning, for quick play and recorded input.
- * Pass player two's last pose for a new round, NULL for a new match. */
+ * Pass the previous duel (may be the same object) or NULL for a new match. */
 int ehr_duel_prepare(ehr_duel *duel, const ehr_catalog *assets, ehr_bytes data,
                      const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
-                     unsigned stage, const ehr_skeleton *previous);
+                     unsigned stage, const ehr_duel *previous);
 int ehr_duel_start(ehr_duel *duel, const ehr_catalog *assets, ehr_bytes data,
                    const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
                    unsigned stage);

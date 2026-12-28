@@ -69,11 +69,15 @@ static void combat(const match *g) {
     for (unsigned i=0; i<2; ++i) {
         const ehr_combatant *p=g->duel.player+i;
         const ehr_action *a=&p->action;
+        unsigned wait = 0;
+        if (p->run_key)
+            wait = a->run_release > p->tick ? a->run_release - p->tick : 1;
         printf("%s{\"record\":%u,\"action\":%u,\"tick\":%u,\"hp\":%u,\"meter\":%u,"
                "\"heading\":%d,\"yaw\":%d,\"look_z\":%d,\"look_y\":%d,\"twist\":%d,"
                "\"input\":%u,\"pressed\":%u,\"buffered\":%u,\"buffer_time\":%u,"
                "\"opening_key\":%u,\"opening_time\":%u,\"opening_run\":%s,\"damage\":%u,"
-               "\"combo_hits\":%u,\"air_hits\":%u,"
+               "\"run_key\":%u,\"run_wait\":%u,\"wall_move\":%u,\"wall_pressure\":%u,"
+               "\"combo_hits\":%u,\"air_hits\":%u,\"hit_joint\":%u,"
                "\"chain\":%u,\"chain_time\":%u,\"cast_pending\":%u,\"next\":%u,\"hit_protected\":%s,"
                "\"charging\":%s,\"power_ticks\":%u,\"drain_phase\":%u,\"floor_lock\":%u,"
                "\"weapon\":%s,\"weapon_mode\":%u,"
@@ -84,7 +88,8 @@ static void combat(const match *g) {
                p->input,p->pressed,p->buffered,p->buffered ? p->buffer_time : 0,
                p->opening_time ? p->opening_key : 0,p->opening_time,
                boolean_text(p->opening_time && p->opening_run),a->damage,
-               p->combo_hits,p->air_hits,
+               p->run_key,wait,p->run_key && p->state==EHR_RUNNING ? p->run_wall : 0,p->wall_pressure,
+               p->combo_hits,p->air_hits,p->hit_joint,
                p->chain,p->chain_time,p->cast_pending,p->next,
                boolean_text(ehr_action_protected(a,p->tick+1)),
                boolean_text(p->state==EHR_CHARGING),p->power_ticks,p->drain,
