@@ -76,6 +76,18 @@ int ehr_rig_read(ehr_bytes data, ehr_bytes model, ehr_bytes properties, ehr_rig 
         if (bones != sizeof animal) return 0;
         for (unsigned i = 0; i < sizeof animal; ++i)
             if (!out->used[animal[i]]) return 0;
+        /* US EZ00 0x80049c84 saves the four paw offsets in the
+         * unscaled bind pose. The visible model uses shorter limbs. */
+        for (unsigned limb = 0; limb < 4; ++limb) {
+            unsigned start = (limb < 2 ? 2 : 12) + 4*(limb&1);
+            vec v = limb < 2 ? (vec){0} : out->bind[26+(limb&1)];
+            for (unsigned j = start; j < start+4; ++j) {
+                v.x += out->bind[j].x;
+                v.y += out->bind[j].y;
+                v.z += out->bind[j].z;
+            }
+            out->paw[limb] = v;
+        }
         /* Django's actor scales the bind offsets before rotating them. */
         for (unsigned i = 0; i < EHR_BIND_POINTS; ++i) {
             vec v = out->bind[i];

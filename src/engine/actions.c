@@ -129,6 +129,17 @@ unsigned ehr_action_tumble(const ehr_action *action, unsigned time, int landing)
     return move;
 }
 
+/* US EZ00 0x80030648. Setting attack bit 9 again enables another
+ * contact within one action, as in Django's multi-hit wake-up. */
+int ehr_action_rearm(const ehr_action *action, unsigned time) {
+    if (!action || !action->damage) return 0;
+    size_t pos = options(action);
+    const uint8_t *c;
+    while ((c = next_option(action,&pos)))
+        if (c[0] == 0xa1 && c[1] == 9 && c[2] == time) return 1;
+    return 0;
+}
+
 unsigned ehr_action_ignore(const ehr_action *action, unsigned time) {
     if (!action || !action->damage) return 0;
     size_t pos = options(action);
@@ -262,7 +273,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->release = bank->commands.data[7+4*index];
     for (unsigned i = 0; i < 4; ++i) out->reaction[i] = 0;
     out->range_link = NULL;
-    out->drop_tick = 0;
+    out->drop_tick = out->mirror = out->free_aim = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
     out->exit_turn = out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
@@ -287,6 +298,8 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     }
     size_t pos = options(out);
     while ((c = next_option(out,&pos))) {
+        if (c[0] == 0xa1 && !c[1]) out->free_aim = c[2];
+        if (c[0] == 0x21) out->mirror = ehr_u16(c+2);
         if (c[0] == 0x13 && out->kind == 41) out->tumble = 1;
         if (c[0] == 0x28 && c[1] == 4) out->track = 1;
         if (c[0] == 0x28 && c[1] == 20) out->pierce = 1;

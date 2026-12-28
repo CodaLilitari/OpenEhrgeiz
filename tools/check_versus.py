@@ -457,6 +457,47 @@ def recovery_trials() -> dict:
     return cases
 
 
+def footwork_trials() -> dict:
+    cases = {}
+    for one, two, side, who in ROSTER:
+        forward, back = ("left", "right") if side else ("right", "left")
+        pad = list(close_range("cross", side))
+        pad[1-side] += "\n1550 up 45"
+        cases[f"dodgelow-{who}"] = (one, two, 1980, *pad)
+        for name, run, guard in (("blockrun", 33, 36), ("sprint", 66, 28)):
+            pad = ["", ""]
+            pad[side] = f"1500 {forward} {run}\n1515 r2 {guard}"
+            cases[f"{name}-{who}"] = (one, two, 1950, *pad)
+        cases[f"cancel-{who}"] = (one, two, 1930, *close_range("r2", side, 6))
+        for name, keys, duration in (("step", forward + " r2", 24), ("backstep", back + " r2", 23),
+                                     ("sidestep2", "up r2", 28), ("guardmove", "r2", 43)):
+            pad = list(close_range(keys, side, duration))
+            if name == "guardmove":
+                pad[side] += "\n1582 up 19"
+            cases[f"{name}-{who}"] = (one, two, 1940, *pad)
+    return cases
+
+
+
+def wake_trials() -> dict:
+    # First prone tick after a recorded throw or power. Anchor the pads to
+    # those US ticks, independent of when the native engine hits the floor.
+    floor = {14: 1716, 4: 1855, 11: 1653, 1: 1722, 7: 1705, 2: 1641, 10: 1688,
+             13: 1697, 3: 1712, 8: 1717, 15: 1715, 9: 1634, 16: 1633, 6: 1752,
+             17: 1697, 19: 1637, 12: 1721}
+    cases = {}
+    for one, two, side, who in ROSTER:
+        attack = "power" if who in (14, 4, 11, 2, 9, 16, 19) else "grab"
+        base = "volley-12" if who == 12 else f"{attack}-{(one, two)[1-side]}"
+        start = floor[who]
+        for tag, key, hold in (("wakeguard", "r2", 32), ("wakejump", "l2", 7),
+                               ("wakehigh", "triangle", 7), ("wakelow", "cross", 7)):
+            pad = list(CASES[base][3:])
+            pad[side] += "\n" + chord(key, start+67, hold)
+            cases[f"{tag}-{who}"] = (one, two, start+273, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
@@ -465,6 +506,8 @@ add_suite("exchanges", exchange_trials())
 add_suite("timing", timing_trials())
 add_suite("defense", defense_trials())
 add_suite("recovery", recovery_trials())
+add_suite("footwork", footwork_trials())
+add_suite("wake", wake_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:

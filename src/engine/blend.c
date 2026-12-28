@@ -125,6 +125,21 @@ void ehr_blend_hinges(const ehr_targets *from, const ehr_targets *to, ehr_transi
     out->step[0] = (ehr_vec){0};
 }
 
+/* US EZ00 0x8004a938 and 0x800481c0. Returning to stance from
+ * a planted paw shifts the root on the entry tick. Only the remainder
+ * after dividing the step moves the origin on subsequent ticks. */
+void ehr_blend_paw(const ehr_targets *from, const ehr_targets *to, ehr_vec delta,
+                   ehr_actor *actor, ehr_transition *out) {
+    if (!from || !to || !actor || !out || !out->duration || out->duration > 16) return;
+    int n = (int)out->duration;
+    int x = ehr_s16(delta.x), z = ehr_s16(delta.z);
+    int sx = step(x,n), sz = step(z,n);
+    ehr_vec v = from->point[0];
+    out->initial[0] = (ehr_vec){v.x+sx, v.y+step(v.y-to->point[0].y,n), v.z+sz};
+    actor->origin.x += x-sx*n;
+    actor->origin.z += z-sz*n;
+}
+
 void ehr_transition_apply(const ehr_transition *change, unsigned tick, ehr_targets *targets) {
     if (!change || !targets || change->duration > 16 || change->duration <= 1 ||
         tick >= change->duration - 1) return;

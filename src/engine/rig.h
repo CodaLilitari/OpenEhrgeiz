@@ -16,6 +16,7 @@ typedef struct ehr_joint {
 
 typedef struct ehr_rig {
     ehr_vec bind[EHR_BIND_POINTS], standard[20];
+    ehr_vec paw[4]; /* unscaled quadruped plant offsets */
     unsigned height;
     int quadruped;
     uint8_t used[EHR_BONES];

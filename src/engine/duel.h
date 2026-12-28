@@ -23,7 +23,7 @@ typedef enum ehr_state {
     EHR_DEFLECTING, EHR_REELING, EHR_RECOVERING, EHR_JUMPING,
     EHR_FALLING, EHR_TURNING, EHR_RECOILING, EHR_GRAPPLING, EHR_PRONE, EHR_GETTING_UP,
     EHR_CHARGING, EHR_CASTING, EHR_ARMED, EHR_STUMBLING, EHR_BEAST, EHR_REVERTING,
-    EHR_RETRACTING, EHR_TETHERED, EHR_BEAST_MOVE, EHR_BEAST_STOP, EHR_DESCENDING, EHR_STUNNED
+    EHR_RETRACTING, EHR_TETHERED, EHR_BEAST_MOVE, EHR_BEAST_STOP, EHR_DESCENDING, EHR_STUNNED, EHR_WALKING, EHR_DODGING
 } ehr_state;
 
 typedef enum ehr_event {
@@ -48,7 +48,7 @@ typedef struct ehr_combatant {
     unsigned drain, form, pause_delay, pause_length, frozen;
     unsigned power_ticks, cast_pending, loops, volley, rain; /* independent of the looping charge clip */
     unsigned air_attack, landing_move, ready_delay, in_front, guard_cancel;
-    unsigned tick, input, pressed, buffered, buffer_time, restart;
+    unsigned tick, entry_tick, input, pressed, buffered, buffer_time, restart;
     unsigned chain, chain_time, high_history, low_history, power_history;
     unsigned next, recover, contact, hit_joint, impact, stun, align_hit, charge, wall_ticks;
     int ground, last_ground, landing;   /* current and previous footing, surface below */
@@ -56,6 +56,8 @@ typedef struct ehr_combatant {
     int lift, fraction, wall, bounced, grounded, jump_ticks, jump_yaw, skip_recovery, floor_delay, low_bounce;
     ehr_vec flight, remainder, knockback, aim_point;
     unsigned elevation, landing_damage, juggled, was_airborne, skimming, side_hit, windup, downward;
+    unsigned walk_way, from_walk, step_index;
+    int16_t step_history[16];
     int direction, cast_yaw, impulse_yaw, heading, run_yaw, turn_yaw;
     ehr_state state, response;
 } ehr_combatant;

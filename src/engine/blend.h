@@ -17,6 +17,8 @@ typedef struct ehr_transition {
 int ehr_blend_begin(const ehr_targets *from, const ehr_targets *to, unsigned duration,
                     int anchor, ehr_transition *out);
 void ehr_blend_hinges(const ehr_targets *from, const ehr_targets *to, ehr_transition *out);
+void ehr_blend_paw(const ehr_targets *from, const ehr_targets *to, ehr_vec delta,
+                   ehr_actor *actor, ehr_transition *out);
 void ehr_recover_quadruped(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,
                             unsigned duration, ehr_sample *sample);
 void ehr_blend_recover(const ehr_sample *end, const ehr_sample *idle, unsigned ticks_left,

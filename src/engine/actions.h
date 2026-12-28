@@ -8,11 +8,11 @@
 enum {
     EHR_BASE_STANCE = 0, EHR_RISE = 2, EHR_STAND_UP = 5, EHR_CROUCH = 14,
     EHR_GUARD_HOLD = 17, EHR_HURT_HOLD = 19,
-    EHR_JUMP = 45, EHR_LONG_JUMP = 46, EHR_READY = 49,
-    EHR_BLOCK = 51, EHR_FAR_CROUCH = 52, EHR_FAR_BLOCK = 53,
+    EHR_SIDESTEP = 29, EHR_JUMP = 45, EHR_LONG_JUMP = 46, EHR_READY = 49,
+    EHR_BLOCK = 51, EHR_FAR_CROUCH = 52, EHR_FAR_BLOCK = 53, EHR_DASH = 54,
     EHR_FLOOR = 58, EHR_WAKE = 97, EHR_WAKE_BACK = 120,
     EHR_ABOUT_FACE = 60, EHR_TURN = 63, EHR_DROP = 84,
-    EHR_START_RUN = 147, EHR_RUN = 155,
+    EHR_START_RUN = 147, EHR_RUN = 155, EHR_START_WALK = 161, EHR_WALK = 169,
     EHR_AIR_PUNCH = 189, EHR_AIR_POWER = 197,
     EHR_AIR_FLIP = 212, EHR_AIR_REVERSE = 213,
     EHR_AIR_BODY = 222, EHR_AIR_LEGS = 223, EHR_AIR_FRONT = 224,
@@ -43,7 +43,7 @@ typedef struct ehr_action {
     unsigned start, finish, recovery, level, damage, group, impulse, profile;
     unsigned recoil, release, response, counter, kind;
     unsigned stop, early_stop, stop_tick;
-    unsigned prepare, loop_end, cycles, fire, emitter, lock;
+    unsigned prepare, loop_end, cycles, fire, emitter, lock, free_aim;
     unsigned force, force_counter, height[3], on_hit, on_contact;
     int distance[3];
     unsigned ground_response, ground_height;
@@ -53,7 +53,7 @@ typedef struct ehr_action {
     int exit_turn, track, pierce, tumble;
     const uint8_t *range_link;
     const uint32_t *ignore_masks;
-    unsigned drop_tick;
+    unsigned drop_tick, mirror;
     unsigned reaction[4];
     int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, jump, air_mode;
 } ehr_action;
@@ -82,6 +82,7 @@ unsigned ehr_action_branch(const ehr_action *action, unsigned time, unsigned but
 unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned button,
                           unsigned single, unsigned *delay);
 /* Action-specific mask for physical separation. Attack volumes are independent. */
+int ehr_action_rearm(const ehr_action *action, unsigned time);
 unsigned ehr_action_ignore(const ehr_action *action, unsigned time);
 void ehr_action_weapon(const ehr_action *action, unsigned time, unsigned *visible, unsigned *mode);
 int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *character,
