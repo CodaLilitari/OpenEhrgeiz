@@ -380,11 +380,34 @@ def exchange_trials() -> dict:
     return cases
 
 
+def timing_trials() -> dict:
+    cases = {}
+    for one, two, side, who in ROSTER:
+        forward, back = ("left", "right") if side else ("right", "left")
+        pad = list(close_range("circle", side, 6))
+        pad[side] += "\n" + chord("triangle", 1616)
+        cases[f"bladehigh-{who}"] = (one, two, 2100, *pad)
+        pad = list(close_range(back + " l2", side, 17))
+        pad[side] += "\n" + chord("triangle", 1583, 7)
+        cases[f"backleap-{who}"] = (one, two, 1980, *pad)
+        pad = ["", ""]
+        pad[side] = f"1500 {forward} 35\n1517 l2 12\n1532 cross 6"
+        cases[f"runjumpkick-{who}"] = (one, two, 1930, *pad)
+        pad = list(close_range("circle", side, 6))
+        pad[1-side] += "\n" + chord("r2", 1590, 69)
+        cases[f"guardcast-{who}"] = (one, two, 2010, *pad)
+        pad = [chord("circle", hold=8)] * 2
+        pad[side] = chord("circle", hold=165)
+        cases[f"volleymax-{who}"] = (one, two, 2050, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
 add_suite("pressure", pressure_trials())
 add_suite("exchanges", exchange_trials())
+add_suite("timing", timing_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:

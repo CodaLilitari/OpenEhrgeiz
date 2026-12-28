@@ -228,12 +228,15 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `links` | 136 | Eight strings of three presses, including High, High, Power |
 | `pressure` | 221 | Heavy attack, early and late low guard, Power against guard, a return punch, takeoff and airborne interceptions, a run into Low, turns, interruptions, simultaneous strikes and a second grab |
 | `exchanges` | 153 | Opposing Power, running guard + Low and High + Low, four inputs from guard, heavy strikes against guard and a delayed Low after a heavy strike |
+| `timing` | 85 | High after Power, a backward jump with High, a running jump with Low, a late guard against Power and a long Power hold against a short one |
 
 Try `shortair-2` for Godhand's bomb rebounding into its owner, `shortair-8` for Yoko's three airborne charges, `turnhit-4` for a hit during a running turn and `runjump-10` for Cloud crossing behind his opponent.
 
 Compare `intercept-15` with `intercept-14`. Clair catches Jo as he leaves the floor. He recoils and drops back down. Koji catches Inoba later in the jump, so Inoba takes reduced damage and a second launch. In `powerguard-8`, Yoko pulls a crouching opponent.
 
 Run `--suite exchanges` to compare simultaneous Power and three-tick offsets. In `volley-16`, Yuffie and Sasuke cancel each other’s projectiles. In `volley-6`, Sasuke fires first and interrupts Yuffie. `volley-12` covers Koji’s special catch against Django. `volley-15` follows Jo through transformation, impact and recovery. `guardheavy-16` checks the inward pull of Yuffie’s heavy strike.
+
+In `runjumpkick-1`, Han crosses behind Tifa. He turns before kicking and she adjusts her gaze for one tick while his new pose loads. Compare `guardcast-7` with `guardcast-11`. Both defenders press Guard at the same time, but Doza hits before the crouch takes effect and Tifa hits after it. In `volleymax-3`, Yoko's extra reach is worth one more point of damage than in `volley-3`.
 
 Use `python3 -B tools/check_versus.py --case hhh-4 --mcp-at 1617` to print replay calls for Inoba's three High inputs. See the parameters for `--mcp-at` above. No disc data is stored with the test cases.
 
@@ -243,6 +246,8 @@ The [92 values per fighter](../tools/versus_trial.h) include motion, facing, pos
 
 The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by the [disc manifest](../data/disc-us.json). All file offsets and runtime addresses below refer to that executable.
 
+- The early turn at `0x80037218` clears the old horizontal root at `0x8002e95c` before the opponent tracks it. The guard transition at `0x80032d44` compares the one-based pose counter with half the animation length. The grounded weight flag at `0x8004e22c` clears on the eighth get-up tick.
+- Yoko's cord at `0x8007f778` clamps the horizontal distance to 2,048–6,144 units. The catch deals four points plus one per 256 units beyond 2,048. This is separate from the damage on the guided attack.
 - A glancing Power catch waits for an opposing active strike to resolve (`0x8004ebb4`). Both fighters start the paired motion from the victim’s orientation (`0x8002ea18`, `0x8002a2c0`). Koji’s running guard + Low follows a hit into a paired throw. A Power catch against Django uses slot 414 (`0x80052598`).
 - Opposing shots check their previous positions before moving. The owner’s charge determines whether each disappears (`0x8007ec3c`, `0x8007ece4`, `0x8007eda4`). Reaction rows change when Jo transforms (`0x80052d3c`). Launch distance is signed (`0x800513f8`).
 - The running attack slots include 284 and 289. Lee’s running High + Low uses range checks (`0x8002f85c`, `0x80038e28`). The crouching attacks use 247 and 248. Collision options 89 and A0 set the same mask and time window (`0x80030368`, `0x80030624`), so the later one replaces the earlier one.
