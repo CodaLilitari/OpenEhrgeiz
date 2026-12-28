@@ -229,6 +229,11 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `pressure` | 221 | Heavy attack, early and late low guard, Power against guard, a return punch, takeoff and airborne interceptions, a run into Low, turns, interruptions, simultaneous strikes and a second grab |
 | `exchanges` | 153 | Opposing Power, running guard + Low and High + Low, four inputs from guard, heavy strikes against guard and a delayed Low after a heavy strike |
 | `timing` | 153 | Two Power taps at different intervals and distances, High, Low or a step after Power, a backward jump with High, a running jump with Low, a late guard against Power and a long Power hold against a short one |
+| `defense` | 85 | Late grab and guard attempts, guarded Low against guard, Heavy against High and a return punch into two High inputs |
+
+Compare `heavytrade-15` and `trade-10`. Clair’s Heavy and Jo’s High touch on the same tick. Clair wins because her base damage exceeds Jo’s by more than five points. Within five, the move with the earlier first active frame wins. Cloud and Sephiroth tie on both tests, so both punches land (US `EZ00.EXE` at `0x8004db7c`). In `highpressure-4`, Inoba reserves his second punch just as the first bounces off Koji’s guard.
+
+The second grab in `grabescape` is too late to break any of the 16 human standing throws tested. Django strikes instead. In `throwguard-12`, Koji can start ducking on the first tick after block stun, before his standing block animation finishes.
 
 Try `shortair-2` for Godhand's bomb rebounding into its owner, `shortair-8` for Yoko's three airborne charges, `turnhit-4` for a hit during a running turn and `runjump-10` for Cloud crossing behind his opponent.
 

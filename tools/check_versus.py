@@ -420,12 +420,30 @@ def timing_trials() -> dict:
     return cases
 
 
+def defense_trials() -> dict:
+    cases = {}
+    for one, two, side, who in ROSTER:
+        for tag, attack, hold, response, end in (
+                ("grabescape", GRAB, 5, chord(GRAB, 1585, 8), 2120),
+                ("throwguard", GRAB, 5, chord("r2", 1577, 50), 2120),
+                ("weakguard", "r2 cross", 6, chord("r2", 1545, 85), 1980),
+                ("heavytrade", "triangle cross", 6, chord("triangle", 1561, 6), 1990),
+                ("highpressure", "triangle", 5, chord("triangle", 1582, 5), 1910)):
+            pad = list(close_range(attack, side, hold))
+            if tag == "highpressure":
+                pad[side] += "\n" + chord("triangle", 1573, 5)
+            pad[1-side] += "\n" + response
+            cases[f"{tag}-{who}"] = (one, two, end, *pad)
+    return cases
+
+
 add_suite("charge", charge_trials())
 combat_suites()
 add_suite("links", string_trials(("hhh", "hhl", "hhp", "hlh", "llh", "lll", "lhl", "lhh")))
 add_suite("pressure", pressure_trials())
 add_suite("exchanges", exchange_trials())
 add_suite("timing", timing_trials())
+add_suite("defense", defense_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:

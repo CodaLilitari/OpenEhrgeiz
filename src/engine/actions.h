@@ -67,6 +67,8 @@ int ehr_action_pair(const ehr_action *action, int lead, ehr_pairing *out);
 unsigned ehr_action_tumble(const ehr_action *action, unsigned time, int landing);
 unsigned ehr_action_debit(const ehr_action *action, unsigned tick);
 unsigned ehr_action_damage(const ehr_action *action, unsigned tick);
+/* Two simultaneous strikes. Positive favors a, negative b, zero hits both. */
+int ehr_action_priority(const ehr_action *a, const ehr_action *b);
 
 /* The table views borrow the catalog. The per-fighter bank and the shared
  * bank use the same command format. The latter has no character slots. */

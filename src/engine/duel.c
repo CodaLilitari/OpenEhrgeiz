@@ -800,12 +800,13 @@ static int decide(ehr_duel *d, unsigned i) {
         p->loops = 1;
         done = 0;
     }
-    /* A reserved link keeps counting down during the block recoil.
-     * Resolve a link due this tick before the recoil can replace it. */
-    if (p->next && p->response == EHR_RECOILING && p->chain) {
-        if (!--p->chain_time) {
+    /* Accept a link on the contact tick before the block recoil replaces
+     * the attack. A reserved link keeps counting down through recoil. */
+    if (p->next && p->response == EHR_RECOILING) {
+        unsigned link = chain_input(p);
+        if (link) {
             p->next = 0;
-            return start_link(d,i,p->chain);
+            return start_link(d,i,link);
         }
     }
     if (p->next) {
@@ -1021,6 +1022,11 @@ static int decide(ehr_duel *d, unsigned i) {
         p->stun -= p->tick;
         return load(d,p,slot(p,EHR_GUARD_HOLD),EHR_DEFLECTING);
     }
+    /* A held low guard can start ducking on the first actionable tick
+     * of a standing deflection, before the recoil clip finishes. */
+    if (p->state == EHR_DEFLECTING && p->tick > p->stun && (p->input&EHR_GUARD) &&
+        !p->buffered && !(p->action.commands.data[0]&8))
+        return load(d,p,slot(p,EHR_FAR_BLOCK),EHR_BLOCKING);
     if (p->state == EHR_DEFLECTING && p->stun < 8 && p->tick > p->stun)
         return load(d,p,p->stance,EHR_STANDING);
     if (p->state == EHR_BLOCKING) {
@@ -3263,6 +3269,11 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
                 hit[i] = touch(d,&before,i);
                 d->player[1-i].hit_joint = hit[i] ? (unsigned)(hit[i]-1) : 0;
             }
+        }
+        if (hit[0] && hit[1]) {
+            int priority = ehr_action_priority(&d->player[0].action,&d->player[1].action);
+            if (priority > 0) hit[1] = 0;
+            if (priority < 0) hit[0] = 0;
         }
         for (unsigned i = 0; i < 2 && !d->grapple.next; ++i) {
             if (hit[i]) impact(d,i);

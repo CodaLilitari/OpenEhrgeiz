@@ -200,6 +200,15 @@ int ehr_action_pair(const ehr_action *a, int lead, ehr_pairing *out) {
     return 1;
 }
 
+/* US EZ00 0x8004db7c. A difference of at most five damage points
+ * leaves priority to the earlier opening key, even if the two players
+ * started their moves on different ticks. */
+int ehr_action_priority(const ehr_action *a, const ehr_action *b) {
+    int difference = (int)a->damage - (int)b->damage;
+    if (difference > 5 || difference < -5) return difference;
+    return (int)b->start - (int)a->start;
+}
+
 unsigned ehr_action_damage(const ehr_action *action, unsigned tick) {
     if (!action || !action->commands.data || action->commands.length < 4) return 0;
     unsigned damage = 0;

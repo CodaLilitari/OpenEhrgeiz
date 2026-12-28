@@ -345,6 +345,12 @@ static void options(void) {
         [9]=2,[0x20]=5,[0x89]=2,[0xa0]=3,[0xb4]=3,[0xc1]=1,[0xc3]=1,[0xd0]=1
     };
     ehr_action a = {.commands = {data,sizeof data},.damage=1,.option_words=words};
+    ehr_action quick = {.damage=10,.start=13}, heavy = {.damage=16,.start=14};
+    assert(ehr_action_priority(&quick,&heavy)<0 && ehr_action_priority(&heavy,&quick)>0);
+    --heavy.damage;
+    assert(ehr_action_priority(&quick,&heavy)>0 && ehr_action_priority(&heavy,&quick)<0);
+    --heavy.start;
+    assert(!ehr_action_priority(&quick,&heavy) && !ehr_action_priority(&heavy,&quick));
     assert(!ehr_action_ignore(&a,1) && ehr_action_ignore(&a,6) == 0x10100);
     assert(!ehr_action_ignore(&a,7));
     assert(!ehr_action_follow(&a,3,2) && !ehr_action_follow(&a,7,1));
