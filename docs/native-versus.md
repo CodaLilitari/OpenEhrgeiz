@@ -36,6 +36,8 @@ Enhanced can use matching [HD tiles](../src/versus/hd.c) from your one-time setu
 
 The US game runs the fight at 60 ticks per second and counts 64 ticks per number on the clock. You can still land a hit while **00** is showing. The verdict uses the fighters’ remaining life at the next check. A knockout on the last tick counts as a knockout.
 
+At the start of the next round, hold a direction to move immediately. For a punch or kick, press the button as play resumes. Keeping an attack held through the countdown won't create a fresh press. You can still move briefly after the verdict. A throw can finish and change the health bars after the point has been decided.
+
 A tied round gives **both** players a point. If the score is 1–0 in a first-to-two match, a tie brings it to 2–1 for the leader. Two tied rounds finish 2–2 and show **Draw**. During the next round’s countdown both fighters settle back into stance.
 
 ### More inputs in the development build
@@ -300,9 +302,9 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,388 recordings. The two players match across 1,989,593 paired ticks and 102,475,312 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,404 recordings. The two players match across 2,040,089 paired ticks and 105,050,608 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
-Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
+Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
 | Suite | Extra cases | Inputs |
 | --- | ---: | --- |
@@ -324,6 +326,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `taps` | 34 | Double-tap Forward for a held jump and Up for the shortest qualifying second press |
 | `takeoff` | 68 | Press Leap with High or Low, High four ticks later or Low eight ticks later, for all 17 fighters |
 | `combos` | 85 | Three to six timed presses per fighter against a neutral opponent, low guard, a fixed reply and two replies a tick apart |
+| `rounds` | 16 | Koji and Inoba through the end of a round, including the last scoring kick, a late throw, a landing catch and the same buttons a tick apart |
 | `matches` | 2 | Play both sides of a 984-tick Vincent mirror match on Elevator and Yuffie's 584-tick juggle trial against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
@@ -338,7 +341,19 @@ P2 starts the jump at US tick 1902 and switches to the jumping kick at 1910. At 
 
 In `lifthigh-19`, Vincent guards Zack's jumping punch at US tick 1522. The [contact solver](../src/engine/contact.c) projects the sweep from the current sphere back to the previous one. Rounding each projection separately decides whether the punch connects. See US `EZ00.EXE` at `0x80054554` and `0x8005499c` and the adjacent hit and miss in [the contact test](../tests/native_fighter.c).
 
-The [round checks](../tests/test_native_fighter.py) are separate from these single-round counts. In `knockout`, Inoba reaches zero HP at US tick 3247. The verdict arrives at 3248 and the point at 3249. The next countdown starts at 3379. Koji's first look still uses Inoba's previous hip and neck positions. The first playable pose at 3508 has a full clock. With both pads released throughout the match, the first timeout is at 5263, the second at 9364 and the 2–2 result at 9558. See US `EZ00.EXE` at `0x80019688` and `0x8001b048` for time and health, `0x800199d8` and `0x80019d54` for points and the two countdowns, and `0x800980ac` for the clock display.
+The [match tests](../tests/test_native_fighter.py) also check scores and control timing. In `knockout`, Inoba reaches zero HP at US tick 3247. The verdict arrives at 3248 and the point at 3249. The next countdown starts at 3379. Koji's first look still uses Inoba's previous hip and neck positions. The first playable pose at 3508 has a full clock. With both pads released throughout the match, the first timeout is at 5263, the second at 9364 and the 2–2 result at 9558. See US `EZ00.EXE` at `0x80019688` and `0x8001b048` for time and health, `0x800199d8` and `0x80019d54` for points and the two countdowns, and `0x800980ac` for the clock display.
+
+The [round replays](../tools/check_versus.py) use the same local controls as a match. Send the printed calls to the [offline adapter](#offline-test-controls) to reproduce any of these comparisons.
+
+| Replay and US tick | What to check |
+| --- | --- |
+| `ko-last` and `ko-stop` at 3314 | High on 3312 starts an attack. Against the downed opponent Koji switches to `0x6c15`. A press at 3313 is too late. |
+| `ko-early` and `ko-fresh` at 3508 | Move both attacks from 3506 to 3507. On the first playable pose Koji punches and Inoba kicks. Earlier presses leave both in stance. |
+| `ko-held` and `ko-jump` | Held directions work at 3508. In the jump trial Inoba catches Koji on landing and the paired poses start at 3561. |
+| `bell-last` and `bell-late` at 5264 | Inoba has 172 HP in both. Koji gets the only point for the kick that lands at 5262. Landing at 5263 leaves the score at 1–1. |
+| `bell-throw` at 5318 | The players already have one point each. Koji's throw drops Inoba to 144 HP. |
+
+In US `EZ00.EXE`, `0x8001a09c` disables input when the result countdown drops below 64. See `0x80039150` for the downed follow-up and `0x8004eb80` for the air check on the catch. Compare the verdict at `0x800f6ca0` and the points at `0x800f6c20` and `0x800f6c6c` with the health bars.
 
 In `backroll-14`, Koji restarts the same roll at US tick 1849. His pelvis continues to X = −3255. The wake timer keeps running, so he starts a run at tick 1934. In `sideroll-11`, Tifa resumes her side roll at frame 16 at tick 1783. The re-entry frame comes from command `0x33`. See `0x8002eac8` and `0x8003a4f4` in US `EZ00.EXE`. For the Colosseum regression, use `--versus --disc US.bin --quick --demo --stage 6 --p1 222 --p2 204 --seed 71 --frames 3345 --report roll.json`. Vincent and Koji should have finished the first round by then.
 

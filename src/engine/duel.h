@@ -132,4 +132,7 @@ int ehr_duel_start(ehr_duel *duel, const ehr_catalog *assets, ehr_bytes data,
                    const ehr_motion_tables *tables, const ehr_costume *one, const ehr_costume *two,
                    unsigned stage);
 int ehr_duel_step(ehr_duel *duel, unsigned pad1, unsigned pad2);
+/* Also track match points. Keep points across calls to prepare. */
+int ehr_duel_match_step(ehr_duel *duel, unsigned pad1, unsigned pad2,
+                        unsigned points[2], unsigned target);
 #endif

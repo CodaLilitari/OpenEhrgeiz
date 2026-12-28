@@ -85,9 +85,15 @@ static unsigned stick(SDL_Gamepad *p) {
            (y>14000 ? EHR_DOWN : y< -14000 ? EHR_UP : 0);
 }
 
+/* Let the duel apply the US input cutoff. Sampling only while the
+ * HUD clock runs would turn a held attack into a new press. */
+static int in_fight(const match *g) {
+    return g->screen==READY || g->screen==PLAYING || g->screen==FINISHED;
+}
+
 void control_sample(controls *c, const match *g, unsigned buttons[2]) {
     buttons[0]=buttons[1]=0;
-    if (!c->focused || g->screen!=PLAYING) {
+    if (!c->focused || !in_fight(g)) {
         c->tap[0]=c->tap[1]=0;
         return;
     }
@@ -144,17 +150,17 @@ static int keyboard(controls *c, video *v, match *g, SDL_Scancode k) {
     unsigned player;
     unsigned m=key_mask(k,g->options.wasd,&player);
     if (g->screen==SETUP && !player) return navigate(g,m);
-    if (g->screen==PLAYING) c->tap[player]|=m;
+    if (in_fight(g)) c->tap[player]|=m;
     return 1;
 }
 
 static int button(controls *c, match *g, unsigned slot, SDL_GamepadButton b) {
     if (b==SDL_GAMEPAD_BUTTON_START)
-        return match_key(g,g->screen==PLAYING || g->screen==READY || g->screen==FINISHED ? BACK : ACCEPT);
+        return match_key(g,in_fight(g) ? BACK : ACCEPT);
     if (b==SDL_GAMEPAD_BUTTON_BACK) return match_key(g,CONTROLS);
     if (g->screen==PAUSE && b==SDL_GAMEPAD_BUTTON_EAST) return match_key(g,HOME_SCREEN);
     if (g->screen==PAUSE && b==SDL_GAMEPAD_BUTTON_NORTH) return match_key(g,RESTART);
-    if (g->screen==PLAYING) c->tap[port(g,slot)]|=pad_mask(b);
+    if (in_fight(g)) c->tap[port(g,slot)]|=pad_mask(b);
     else if (b==SDL_GAMEPAD_BUTTON_SOUTH) return match_key(g,ACCEPT);
     else if (b==SDL_GAMEPAD_BUTTON_EAST) return match_key(g,BACK);
     else if (g->screen==SETUP) return navigate(g,pad_mask(b));
@@ -164,7 +170,7 @@ static int button(controls *c, match *g, unsigned slot, SDL_GamepadButton b) {
 static int pause_play(controls *c, match *g) {
     memset(c->keys,0,sizeof c->keys);
     c->tap[0]=c->tap[1]=0;
-    if (g->screen==READY || g->screen==PLAYING || g->screen==FINISHED) return match_key(g,BACK);
+    if (in_fight(g)) return match_key(g,BACK);
     return 1;
 }
 

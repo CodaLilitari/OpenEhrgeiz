@@ -18,7 +18,7 @@ The `interrupt`, `repeat` and `pace` suites test changing form under pressure, r
 
 The [round checks](native-versus.md#round-timing-in-the-development-build) use the two unmodified Dome outfits (204 and 144). The clock counts down from 3,840. Check the hit, verdict and point on separate ticks. For a single-round draw use `start` with `{"wins":1}` and step 4,036 ticks with both pads released. A 2–1 win after a tied round has different `winner` and `match_winner` values.
 
-Use `--suite combos` for the roster’s longer strings and counter timing. Next compare late hits and held inputs through a round transition. Keep the US reference build separate from the native executable.
+Use `--suite combos` for the roster’s longer strings and counter timing. Use `--suite rounds` for late hits, controls during the verdict and both pads held through Ready. Compare `bell-last` with `bell-late` at 5264 for identical health and different points. Next check sidesteps and attacks against downed opponents. Keep the US reference build separate from the native executable.
 
 ### Latest release
 

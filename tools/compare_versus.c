@@ -96,9 +96,16 @@ int viewer_command(int argc, char **argv) {
     if (!in || !out || (getenv("EHR_TRIAL_SHOTS") &&
         !(shots = fopen("native-shots.bin","wbx")))) return 5;
     uint16_t input[2];
-    while (fread(input,sizeof input,1,in) == 1)
-        if (!ehr_duel_step(&fight,input[0],input[1]) ||
-            !record(out,0) || !record(out,1) || (shots && !record_shots(shots))) return 6;
+    unsigned points[2] = {0};
+    while (fread(input,sizeof input,1,in) == 1) {
+        /* Default two-point match. Restart on the first pose of Ready
+         * and keep the previous tracking target, as the player does. */
+        if (fight.finish+1 == EHR_ROUND_HOLD && !fight.final_round) {
+            if (!ehr_duel_prepare(&fight,&d->assets,data,&d->tables,fighter,fighter+1,
+                                  fight.stage.index,&fight.player[1].pose)) return 6;
+        } else if (!ehr_duel_match_step(&fight,input[0],input[1],points,2)) return 6;
+        if (!record(out,0) || !record(out,1) || (shots && !record_shots(shots))) return 6;
+    }
     free(d);
     return !feof(in) || ferror(in) || fclose(in) || fclose(out) || (shots && fclose(shots)) ? 7 : 0;
 }

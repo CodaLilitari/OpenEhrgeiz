@@ -215,7 +215,7 @@ static int advance_grapple(ehr_duel *d) {
     if (q->tick+1 == q->action.stun_tick) q->floor_lock = q->action.stun_time+4;
     if (g->victim.toss) thrown(d,q,g->victim.toss);
     unsigned damage = q->tick+1 == g->victim.hit ? g->attack.damage : 0;
-    if (damage && d->winner < 0) {
+    if (damage && q->life) {
         q->life = q->life > damage ? q->life - damage : 0;
         d->event[g->lead] = q->life ? EHR_HIT : EHR_KO;
     }
@@ -1330,10 +1330,19 @@ static int start_run(const ehr_duel *d, ehr_combatant *p, int dir) {
     return load(d,p,slot(p,EHR_START_RUN + way),EHR_RUNNING);
 }
 
+/* US EZ00 0x80019d54 and 0x8001a09c. The result is settled
+ * before control ends. Both pads are disabled when the post-round
+ * countdown drops below 64. The counter starts on the scoring tick. */
+static int live_pad(const ehr_duel *d, const ehr_combatant *p) {
+    unsigned length = d->final_round ? EHR_MATCH_COUNT : EHR_ROUND_COUNT;
+    return d->winner < 0 || (p->life && d->finish < length-64+2);
+}
+
 /* A contact affects health immediately and changes motion on the next tick. */
 static int decide(ehr_duel *d, unsigned i) {
     ehr_combatant *p = &d->player[i];
     unsigned id = p->action.id;
+    int active = live_pad(d,p);
     int dir = direction(p->input), done = ++p->tick >= p->action.clip.ticks;
     if (dir >= 0) dir = (dir + d->stage.angle)&4095;
     int animal = p->costume->rig.quadruped;
@@ -1563,7 +1572,7 @@ static int decide(ehr_duel *d, unsigned i) {
             if (result >= 0) return result;
         }
         int guard = p->tick >= p->action.release && (p->input&EHR_GUARD);
-        int run = dir >= 0 && d->winner < 0 && (done ||
+        int run = dir >= 0 && active && (done ||
                   ((p->action.turn_after || (!p->action.damage && (p->action.commands.data[3]&0x10))) &&
                    p->tick >= p->action.release));
         if (!done && !guard && !run) return 1;
@@ -1667,7 +1676,7 @@ static int decide(ehr_duel *d, unsigned i) {
         return load(d,p,slot(p,EHR_FAR_BLOCK),EHR_BLOCKING);
     if (p->state == EHR_DEFLECTING && p->stun < 8 && p->tick > p->stun && !p->buffered)
         return load(d,p,p->stance,EHR_STANDING);
-    if ((p->input&EHR_GUARD) && dir >= 0 && !p->buffered && d->winner < 0 &&
+    if ((p->input&EHR_GUARD) && dir >= 0 && !p->buffered && active &&
         (p->state == EHR_STANDING || p->state == EHR_RUNNING ||
          p->state == EHR_BLOCKING || p->state == EHR_WALKING))
         return walk(d,p,dir,done);
@@ -1684,8 +1693,8 @@ static int decide(ehr_duel *d, unsigned i) {
         }
     }
     if (p->state == EHR_BLOCKING) {
-        if ((p->buffered & EHR_LEAP) && d->winner < 0) return start_jump(d,p,dir);
-        if ((p->buffered & (EHR_HIGH|EHR_LOW)) && d->winner < 0) {
+        if ((p->buffered & EHR_LEAP) && active) return start_jump(d,p,dir);
+        if ((p->buffered & (EHR_HIGH|EHR_LOW)) && active) {
             unsigned move = slot(p,p->buffered & EHR_LOW ? EHR_CROUCH_KICK : EHR_CROUCH_PUNCH);
             if (move) {
                 p->buffer_time = p->buffered = 0;
@@ -1772,7 +1781,7 @@ static int decide(ehr_duel *d, unsigned i) {
         return start_move(d,p,p->recover);
     }
     if (p->state == EHR_RUNNING) {
-        if (dir >= 0 && d->winner < 0 && double_tap(p)) return tap_jump(d,p,dir);
+        if (dir >= 0 && active && double_tap(p)) return tap_jump(d,p,dir);
         int cycling = id == slot(p,EHR_RUN) || id == slot(p,EHR_RUN+1);
         if (!(p->buffered || (p->input&EHR_GUARD))) {
             if (animal && dir < 0) return load(d,p,p->stance,EHR_STANDING);
@@ -1805,6 +1814,12 @@ static int decide(ehr_duel *d, unsigned i) {
         }
         if (p->state == EHR_STRIKING) {
             unsigned link = ehr_action_follow(&p->action,p->tick,0x1a);
+            /* US EZ00 0x80039150. A grounded opponent can turn an
+             * ordinary attack into the fighter's downed follow-up. */
+            const ehr_combatant *q = d->player+1-i;
+            if (!link && (q->state == EHR_PRONE ||
+                (q->state == EHR_FALLING && (q->grounded || q->action.id == DOWN))))
+                link = ehr_action_follow(&p->action,p->tick,0x5f);
             if (!link && p->action.range_link && p->tick >= p->action.range_link[4] &&
                 p->tick <= p->action.range_link[6]) {
                 /* 0x80038e28 compares against the current horizontal gap. */
@@ -1856,8 +1871,8 @@ static int decide(ehr_duel *d, unsigned i) {
         if (done && !p->buffered && dir < 0 && !(p->input&EHR_GUARD))
             return load(d,p,p->stance,EHR_STANDING);
     }
-    if (dir >= 0 && d->winner < 0 && double_tap(p)) return tap_jump(d,p,dir);
-    if (p->buffered && d->winner < 0) {
+    if (dir >= 0 && active && double_tap(p)) return tap_jump(d,p,dir);
+    if (p->buffered && active) {
         /* US EZ00 0x800377f0. The rise command keeps the low attack bank
          * available until the fighter returns to their standing pose. */
         int low = (p->state == EHR_RECOVERING && !p->guard_cancel) ||
@@ -1866,7 +1881,7 @@ static int decide(ehr_duel *d, unsigned i) {
         int running = p->state == EHR_RUNNING && dir >= 0;
         return ground_attack(d,i,p->buffered,dir,running,low,2);
     }
-    if ((p->input&EHR_GUARD) && d->winner < 0) {
+    if ((p->input&EHR_GUARD) && active) {
         if (animal && abs(wrap(p->heading-p->actor.yaw)) >= 1536)
             return load(d,p,slot(p,EHR_ABOUT_FACE),EHR_TURNING);
         /* US EZ00 0x80033bb0 and 0x8002d038. A neutral guard
@@ -1883,7 +1898,7 @@ static int decide(ehr_duel *d, unsigned i) {
         }
         return load(d,p,slot(p,in_reach(d,i) ? EHR_BLOCK : EHR_FAR_BLOCK),EHR_BLOCKING);
     }
-    if (dir >= 0 && d->winner < 0) return start_run(d,p,dir);
+    if (dir >= 0 && active) return start_run(d,p,dir);
     if (p->state == EHR_WALKING) {
         p->origin = minus(p->origin,turn(0,71,p->direction));
         return load(d,p,in_reach(d,i) ? p->ready : p->stance,EHR_STANDING);
@@ -2794,7 +2809,10 @@ static void impact(ehr_duel *d, unsigned i) {
     if (tackle || special || (reaching(p) && slot(p,EHR_CLINCH))) {
         if ((other->costume->rig.quadruped && !(special && slot(p,EHR_BEAST_CATCH))) ||
             other->state == EHR_FALLING ||
-            other->state == EHR_JUMPING || other->state == EHR_DESCENDING ||
+            /* 0x8004eb80. A Power catch can latch on the tick
+             * after landing, before the jump clip has finished. */
+            ((other->state == EHR_JUMPING || other->state == EHR_DESCENDING) &&
+             (!special || other->was_airborne || other->actor.absolute_y)) ||
             (other->state == EHR_PRONE && !special) ||
             other->state == EHR_GETTING_UP || p->next || other->next) return;
         p->contact = 1;
@@ -4317,10 +4335,28 @@ int ehr_duel_start(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
     return 1;
 }
 
+int ehr_duel_match_step(ehr_duel *d, unsigned pad1, unsigned pad2, unsigned points[2], unsigned target) {
+    if (!ehr_duel_step(d,pad1,pad2)) return 0;
+    /* US EZ00 0x800199d8, 0x80019d54. Score the verdict on the
+     * following tick. A late hit cannot change the point. */
+    if (d->finish == 2) {
+        if (d->winner != 1) ++points[0];
+        if (d->winner != 0) ++points[1];
+        d->final_round = points[0] >= target || points[1] >= target;
+    }
+    return 1;
+}
+
 int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
     if (!d || !d->tables) return 0;
     d->event[0] = d->event[1] = EHR_NO_EVENT;
-    if (d->lead < EHR_LEAD_IN) return idle_step(d);
+    if (d->lead < EHR_LEAD_IN) {
+        /* A held button on the first live tick is not a new press.
+         * Directions and Guard can still be held through Ready. */
+        d->player[0].input = pad1;
+        d->player[1].input = pad2;
+        return idle_step(d);
+    }
     if (d->finish >= EHR_MATCH_HOLD) return 1;
     /* US EZ00 0x80019688 and 0x8001b048. Inspect the last contact
      * before decrementing the clock. A KO on zero still wins by KO.
@@ -4374,7 +4410,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
          * before blending the ankles. Save it before loading a pair. */
         was_low[i] = (p->state == EHR_STRIKING && (ehr_u16(p->action.commands.data)&0x4000)) ||
                      (p->state == EHR_GETTING_UP && p->action.kind == 38);
-        unsigned pad = d->winner >= 0 ? 0 : i ? pad2 : pad1;
+        unsigned pad = live_pad(d,p) ? (i ? pad2 : pad1) : 0;
         /* The four-button arcade layout has no dedicated jump key. */
         if (!blade(p) && (!(p->input&EHR_POWER) || (p->opening_time && p->opening_key == EHR_POWER)) &&
             (pad & (EHR_GUARD|EHR_POWER)) == (EHR_GUARD|EHR_POWER))
@@ -4490,7 +4526,14 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
     d->stance_distance = fighter_distance(d);
     ehr_collision before = d->collision;
     if (!separate(d)) return 0;
-    if (d->winner < 0) {
+    /* US EZ00 0x80019688. A verdict uses the previous poses.
+     * Attacks and throws can still connect during the countdown,
+     * without changing which player won the point. */
+    if (d->winner >= 0) {
+        ++d->finish;
+        if (d->finish == 1 && d->timed_out) d->event[0] = EHR_TIME;
+    }
+    if (d->winner < 0 || d->timed_out) {
         ehr_combatant *q = &d->player[1-d->grapple.lead];
         if (q->state == EHR_GRAPPLING) {
             unsigned damage = ehr_action_damage(&q->action,q->tick+1);
@@ -4532,8 +4575,7 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         }
         /* US EZ00 0x80033160. Clear after resolving contact. A hit on
          * the last stun tick still receives the discount. An unfinished
-         * knockdown and a
-         * crouching reaction with a delayed rise keep the combo alive. */
+         * knockdown or a delayed rise keeps the combo alive. */
         for (unsigned i = 0; i < 2; ++i) {
             ehr_combatant *p = d->player+i;
             const ehr_combatant *v = d->player+1-i;
@@ -4545,9 +4587,8 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
             p->combo_hits = p->air_hits = 0;
         }
     } else {
-        if (++d->finish == 1 && d->timed_out) d->event[0] = EHR_TIME;
-        /* No new contacts after the bell. Finish the impact flash and
-         * release any cord instead of freezing it through the result. */
+        /* A knockout ends contact. Let the flash finish and release
+         * any cord instead of freezing it through the result. */
         for (unsigned i = 0; i < 2; ++i) for (unsigned j = 0; j < EHR_SHOTS; ++j) {
             ehr_projectile *s = &d->shot[i][j];
             s->duration = 0;

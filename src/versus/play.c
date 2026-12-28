@@ -246,9 +246,19 @@ int match_tick(match *g, unsigned a, unsigned b) {
     ++g->time;
     ++g->age;
     ehr_duel *d = &g->duel;
+    /* Keep the digital pads sampled through Ready and the result
+     * countdown. Only the local seats belong to human players. */
+    if (g->screen == READY || g->screen == FINISHED) {
+        if (g->options.mode == DEMO) a = 0;
+        if (g->options.mode != LOCAL) b = 0;
+    }
     if (g->screen == READY) {
-        if (!ehr_duel_step(d,0,0) || !match_camera(&g->view,d,0)) return 0;
-        if (d->elapsed) enter(g,PLAYING);
+        unsigned old[2] = {d->player[0].life,d->player[1].life};
+        if (!ehr_duel_step(d,a,b) || !match_camera(&g->view,d,0)) return 0;
+        if (d->elapsed) {
+            count_events(g,old);
+            enter(g,PLAYING);
+        }
         return 1;
     }
     if (g->screen == SETUP) {
@@ -264,17 +274,10 @@ int match_tick(match *g, unsigned a, unsigned b) {
         return begin(g,READY);
     }
     unsigned old[2] = {d->player[0].life,d->player[1].life};
-    if (!ehr_duel_step(d,a,b)) return 0;
+    if (!ehr_duel_match_step(d,a,b,g->victories,g->options.wins)) return 0;
     count_events(g,old);
     if (!match_camera(&g->view,d,0)) return 0;
     if (d->finish == 1) enter(g,FINISHED);
-    /* US EZ00 0x800199d8 and 0x80019d54. Score on the tick after
-     * the verdict. The final round has a longer post-fight hold. */
-    if (d->finish == 2) {
-        if (d->winner != 1) ++g->victories[0];
-        if (d->winner != 0) ++g->victories[1];
-        d->final_round = g->victories[0] >= g->options.wins || g->victories[1] >= g->options.wins;
-    }
     if (d->finish >= EHR_MATCH_HOLD) enter(g,RESULT);
     return 1;
 }

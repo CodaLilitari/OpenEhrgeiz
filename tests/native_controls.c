@@ -127,13 +127,33 @@ static void selector(const char *path) {
     REQUIRE(g.selection==BEGIN);
     press(pad,SDL_GAMEPAD_BUTTON_SOUTH);
     REQUIRE(g.screen==READY);
-    for (unsigned i=0; i<EHR_LEAD_IN && g.screen==READY; ++i) REQUIRE(match_tick(&g,0,0));
-    REQUIRE(g.screen==PLAYING);
-    tap(SDL_SCANCODE_A);
-    press(pad,SDL_GAMEPAD_BUTTON_SOUTH);
+    /* Hold both buttons from the last Ready pose into the fight.
+     * A fresh pair of presses one tick later in a restart must attack. */
     unsigned held[2];
-    control_sample(&c,&g,held);
-    REQUIRE(match_tick(&g,held[0],held[1]));
+    for (unsigned pass=0; pass<2; ++pass) {
+        REQUIRE(g.screen==READY && g.duel.lead==1);
+        for (unsigned i=1; i<EHR_LEAD_IN-1; ++i) REQUIRE(match_tick(&g,0,0));
+        REQUIRE(g.screen==READY);
+        if (pass) REQUIRE(match_tick(&g,0,0));
+        key(SDL_SCANCODE_A,true);
+        REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_SOUTH,true));
+        pump();
+        for (unsigned j=pass; j<2; ++j) {
+            control_sample(&c,&g,held);
+            REQUIRE(held[0]==EHR_HIGH && held[1]==EHR_LOW);
+            REQUIRE(match_tick(&g,held[0],held[1]));
+        }
+        REQUIRE(g.screen==PLAYING);
+        key(SDL_SCANCODE_A,false);
+        REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_SOUTH,false));
+        pump();
+        check(0,0);
+        if (!pass) {
+            REQUIRE(!g.duel.player[0].pressed && !g.duel.player[1].pressed);
+            REQUIRE(!g.stats[0].swings && !g.stats[1].swings);
+            REQUIRE(match_key(&g,RESTART));
+        }
+    }
     REQUIRE(g.duel.player[0].pressed==EHR_HIGH && g.duel.player[1].pressed==EHR_LOW);
     REQUIRE(g.stats[0].swings==1 && g.stats[1].swings==1);
     press(pad,SDL_GAMEPAD_BUTTON_START);

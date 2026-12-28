@@ -57,6 +57,12 @@ class Replay(unittest.TestCase):
             trials.update(names)
             if suite == "baseline":
                 continue
+            if suite == "rounds":
+                self.assertEqual({name.split("-")[0] for name in names}, {"ko", "bell"})
+                for name in names:
+                    self.assertEqual(check_versus.selection(name), (1421, (0, 0), [204, 144]))
+                    self.assertGreater(check_versus.CASES[name][2], 5523 if name.startswith("bell-") else 3508)
+                continue
             if suite == "matches":
                 self.assertEqual(set(names), {"elevator-vincent", "yuffie-juggle"})
                 self.assertEqual(check_versus.selection("elevator-vincent"), (1356, (1, 0), [225, 222]))
@@ -473,6 +479,40 @@ class NativeFighter(unittest.TestCase):
                           for t in (3379, 3507, 3508, 3509)],
                          [("ready", 1, 60, 3840), ("ready", 129, 60, 3840),
                           ("playing", 129, 60, 3840), ("playing", 129, 59, 3839)])
+
+        def round_sample(case, tick):
+            replay = check_versus.mcp_replay(case, tick)
+            calls = [(c["name"], c["arguments"]) for c in replay[:-1]]
+            replies = client(root, cli, image, calls + [("stop", {})])
+            self.assertFalse(any(r["isError"] for r in replies))
+            state = json.loads(replies[-2]["content"][0]["text"])
+            self.assertEqual(state["frame"], tick-1421)
+            return state
+
+        # US EZ00.EXE 0x800f6ca0 and the two point counters. The kick
+        # in bell-late still hits, but the decision is already a draw.
+        for case, tick, hp, winner in (("bell-last", 5264, 172, 1),
+                                        ("bell-late", 5264, 172, 3),
+                                        ("bell-throw", 5318, 144, 3)):
+            with self.subTest(case=case):
+                state = round_sample(case, tick)
+                self.assertEqual(score(state), (winner, 0, 1, int(winner == 3)))
+                self.assertTrue(state["timed_out"])
+                self.assertEqual(state["players"][1]["hp"], hp)
+
+        # During the result, High is accepted at 3312 and ignored at
+        # 3313. Holding High into Ready differs from a fresh press.
+        for case, tick, actions in (("ko-last", 3314, [0x6c15, 0x4f01]),
+                                     ("ko-stop", 3314, [0x6b81, 0x4f01]),
+                                     ("ko-held", 3508, [0x50ae, 0x50e7]),
+                                     ("ko-early", 3508, [0x6b81, 0x595f]),
+                                     ("ko-fresh", 3508, [0x6b82, 0x5928]),
+                                     ("ko-jump", 3561, [0x595a, 0x595b])):
+            with self.subTest(case=case):
+                state = round_sample(case, tick)
+                self.assertEqual([p["action"] for p in state["players"]], actions)
+                self.assertEqual([p["wins"] for p in state["players"]], [1, 0])
+                self.assertEqual(state["round"], 1 if tick == 3314 else 2)
 
         # The second round is tied in both recordings. A lead from
         # round one still wins the match. A 2–2 draw must render safely.

@@ -750,6 +750,41 @@ add_suite("matches", {
 })
 
 
+def round_trials() -> dict:
+    """Play through the point and the opening of the next round."""
+    # The knockout lands at 3247. Try the last available input at 3312,
+    # then press on either side of the next round's first tick (3508).
+    rematch = {
+        "ko-held": ("3290 right 240\n3375 triangle 177", "3470 left 72\n3488 r2 70"),
+        "ko-run": ("3507 right 10\n3567 triangle 6", "3507 left 8"),
+        "ko-fresh": ("3507 triangle 6", "3507 cross 6"),
+        "ko-early": ("3506 triangle 10", "3506 cross 10"),
+        "ko-jump": ("3507 l2 16", "3507 circle 6"),
+        "ko-charge": ("3290 l2 8\n3503 l2 31", "3504 circle 64"),
+        "ko-high": ("3290 triangle 5\n3344 cross 5", ""),
+        "ko-last": ("3312 triangle 1", ""),
+        "ko-stop": ("3313 triangle 1", ""),
+    }
+    cases = {key: (14, 4, 3730, KICKS+"\n"+one, BOTH+("\n"+two if two else ""))
+             for key, (one, two) in rematch.items()}
+    # The clock reaches zero at 5262. A kick landing one tick later
+    # still changes health after the game has decided the winner.
+    closing = {
+        "bell-held": ("5421 right 120", "5511 triangle 25"),
+        "bell-active": ("5265 triangle 5", "5270 right 100"),
+        "bell-last": ("5140 right 10\n5246 cross 5", "5140 left 8"),
+        "bell-late": ("5140 right 10\n5247 cross 5", "5140 left 8"),
+        "bell-throw": ("5140 right 10\n"+chord(GRAB, 5222), "5140 left 8"),
+        "bell-jump": ("5244 l2 12", "5244 l2 12"),
+        "bell-closing": ("5140 right 10\n5312 cross 5", "5140 left 8"),
+    }
+    cases.update({key: (14, 4, 5666, one, two) for key, (one, two) in closing.items()})
+    return cases
+
+
+add_suite("rounds", round_trials())
+
+
 def pads(text: str, start: int, last: int) -> list[int]:
     values = [0]*(last - start)
     for line in text.splitlines():
@@ -950,7 +985,7 @@ def compare(name: str, folder: Path, start: int, last: int, trace: bytes) -> tup
             poses += 1
         if not a[13] and not ko:
             ko = tick
-    if ko != (3247 if name in ("knockout", "mirror-ko") else 0):
+    if ko != (3247 if name in ("knockout", "mirror-ko") or name.startswith("ko-") else 0):
         raise SystemExit(f"{name} unexpected knockout time {ko}")
     print(f"{name}  {ticks} matching ticks for both players  KO {ko or '-'}  "
           f"{STATE.size // 4} fields and {poses} joint transforms  SHA-256 {digest.hexdigest()}", flush=True)
