@@ -44,6 +44,10 @@ def tools():
     tool["start"].update(description="Start an isolated native two-player fight at tick zero. "
                          "Default Koji (204) vs Inoba (144). Stop before restarting.",
                          inputSchema=psxmcp.object_schema({"p1": record, "p2": record, "stage": stage, "wins": wins}))
+    tool["rematch"] = dict(name="rematch", description="Accept a rematch at the result screen. "
+                           "Keep the fighters, stage and win target. Reset the score and enter Ready "
+                           "without advancing the session clock.",
+                           inputSchema=psxmcp.object_schema({}))
     tool["state"]["description"] = ("Read the paused match, round clock, scores, round and match winners, "
                                     "actions, inputs, health, head/torso angles, "
                                     "arena, floor heights, power meter, equipment and the first occupied projectile slot.")
@@ -157,6 +161,19 @@ class Session(psxmcp.Session):
                 raise ValueError("Supply p1 and p2 costume records from roster.")
             self.pair, self.stage, self.wins = pair, stage, wins
             args = {"preset": "native"}
+        elif name == "rematch":
+            if args:
+                raise ValueError("Rematch takes no arguments.")
+            if not self.child or self.state.get("screen") != "result":
+                raise ValueError("Finish the match before requesting a rematch.")
+            try:
+                self.read_state(self.command("REMATCH", time.monotonic() + 10), self.state["frame"])
+                if self.state["screen"] != "ready":
+                    raise RuntimeError("The rematch did not reach Ready.")
+                return result(self.state)
+            except Exception:
+                self.stop()
+                raise
         elif name == "step":
             # Reject a bad sequence before advancing even its first hold.
             if "until" in args and args["until"] not in TRIGGERS:

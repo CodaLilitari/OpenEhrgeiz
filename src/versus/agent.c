@@ -183,6 +183,9 @@ int match_agent(match *g) {
             pose(g);
         } else if (!strcmp(line,"COMBAT")) {
             combat(g);
+        } else if (!strcmp(line,"REMATCH")) {
+            if (g->screen!=RESULT) { puts("ERROR"); continue; }
+            if (!match_key(g,ACCEPT) || !match_write_state(g,stdout,"cpu")) return 0;
         } else if (!strcmp(line,"STATE")) {
             if (!match_write_state(g,stdout,"cpu")) return 0;
         } else if (!strncmp(line,"STEP ",5) || !strncmp(line,"UNTIL ",6)) {

@@ -285,7 +285,7 @@ class NativeFighter(unittest.TestCase):
                 ("start", {}), ("state", {})])
             self.assertEqual(init["protocolVersion"], "2025-06-18")
             self.assertEqual({t["name"] for t in tools["tools"]},
-                             {"start", "step", "state", "pose", "combat", "roster", "stages", "screenshot", "stop"})
+                             {"start", "step", "state", "pose", "combat", "roster", "stages", "screenshot", "rematch", "stop"})
             schemas = {t["name"]: t["inputSchema"]["properties"] for t in tools["tools"]}
             self.assertEqual(schemas["start"]["wins"]["maximum"], 3)
             self.assertEqual(schemas["step"]["until"]["enum"], ["damage", "block", "action", "verdict", "live"])
@@ -577,6 +577,30 @@ class NativeFighter(unittest.TestCase):
         tied = json.loads(replies[-2]["content"][0]["text"])
         self.assertEqual((tied["screen"], tied["frame"], score(tied)), ("result", 4036, (3, 3, 1, 1)))
 
+        # Accept on Result uses the same match and both pads. Replaying
+        # from the last Ready pose must give the same KO at the same offset.
+        first, replay = check_versus.mcp_replay("knockout", 3247)[:2]
+        start = ("start", dict(first["arguments"], wins=1))
+        attack = ("step", replay["arguments"])
+        finish = ("step", {"frames": 500})
+        again = ("rematch", {})
+        calls = [again, start, again, attack, ("pose", {}), finish,
+                 ("rematch", {"stage": 2}), again, ("step", {"frames": 128}),
+                 attack, ("pose", {}), finish, ("stop", {})]
+        replies = client(root, cli, image, calls)
+        self.assertEqual([i for i, r in enumerate(replies) if r["isError"]], [0, 2, 6])
+        states = {i: json.loads(r["content"][0]["text"]) for i, r in enumerate(replies) if not r["isError"]}
+        ready = states[7]
+        self.assertEqual((ready["frame"], ready["round"], ready["screen"], ready["lead_ticks"]),
+                         (2021, 1, "ready", 1))
+        self.assertEqual(score(ready), (0, 0, 0, 0))
+        self.assertEqual(states[8]["players"], states[1]["players"])
+        for a, b in ((3, 9), (4, 10), (5, 11)):
+            self.assertEqual(states[b]["ticks"] - states[a]["ticks"], 2021 + 128)
+            self.assertEqual(states[a]["players"], states[b]["players"])
+        self.assertEqual(states[9]["players"][1]["hp"], 0)
+        self.assertEqual((states[11]["screen"], score(states[11])), ("result", (1, 1, 1, 0)))
+
     def agent_checks(self, root, cli, image, run):
         # The same two pad holds must reach the same state and pixels in a
         # finite match, direct standard I/O and a separate stdio MCP client.
@@ -599,9 +623,9 @@ class NativeFighter(unittest.TestCase):
         self.assertEqual((root/"agent.ppm").read_bytes(), b"keep")
         self.assertEqual(json.loads(lines[9]), expected)
         bad = (b"UNTIL 1 0 0\nUNTIL damagex 1 0 0\nUNTIL block 7201 0 0\n"
-               b"UNTIL action 2 1 0 extra\nUNTIL live 1 512 0\nSTATE\nSTOP\n")
+               b"UNTIL action 2 1 0 extra\nUNTIL live 1 512 0\nREMATCH\nREMATCH extra\nSTATE\nSTOP\n")
         check = subprocess.check_output([cli, *args, "--agent"], input=bad, cwd=root, timeout=30).splitlines()
-        self.assertEqual(check, [lines[0]] + [b"ERROR"]*5 + [lines[0]])
+        self.assertEqual(check, [lines[0]] + [b"ERROR"]*7 + [lines[0]])
         raw_pose = json.loads(lines[10])
         self.assertEqual(len(raw_pose["players"][1]["bones"]), 34)
         replies = client(root, cli, image, [
