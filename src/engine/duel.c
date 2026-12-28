@@ -689,7 +689,9 @@ static unsigned floor_damage(const ehr_duel *d, const ehr_combatant *p) {
 
 static int fall(const ehr_duel *d, ehr_combatant *p, int done) {
     unsigned down = p->costume->rig.quadruped ? DJANGO_DOWN : DOWN;
-    if (p->life && (p->action.kind == 38 || p->action.kind == 40) && p->grounded)
+    /* Front and back landings keep their own resting clips
+     * through the verdict, including subsequent breathing loops. */
+    if ((p->action.kind == 38 || p->action.kind == 40) && p->grounded)
         down = slot(p,EHR_FLOOR);
     if (p->action.tumble && !p->grounded && !p->wall) {
         unsigned next = ehr_action_tumble(&p->action,p->tick+1,0);
@@ -698,7 +700,7 @@ static int fall(const ehr_duel *d, ehr_combatant *p, int done) {
             done = 0;
         }
     }
-    if (p->action.id == down) {
+    if (p->action.id == down || p->action.id == slot(p,EHR_FLOOR)) {
         /* The downed fighter keeps breathing through the verdict.
          * Loop the pose without replaying the landing transition. */
         if (done) {
@@ -719,7 +721,9 @@ static int fall(const ehr_duel *d, ehr_combatant *p, int done) {
     }
     if (p->grounded) return 1;
     if (p->wall && !p->bounced) {
-        if (!p->life && !p->side_hit) p->actor.yaw = p->wall & 4095;
+        /* A rebound interrupts the fall. Finish the outgoing turn
+         * before switching clips, even on a diagonal wall. */
+        if (!p->life) p->actor.yaw = (p->actor.yaw+floor_turn(p))&4095;
         if (!load(d,p,p->costume->rig.quadruped ? DJANGO_FALL : BOUNCE,EHR_FALLING)) return 0;
         p->wall = 0;
         /* Django reuses the fall clip for the rebound. The action ID
@@ -812,7 +816,7 @@ static int airborne(const ehr_duel *d, ehr_combatant *p) {
         }
         p->origin.y += dy;
     }
-    if (!p->grounded || (slides(&p->action) && p->life)) drift(p);
+    if (!p->grounded || slides(&p->action)) drift(p);
     return p->tick < p->action.clip.ticks;
 }
 
@@ -2286,7 +2290,9 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         steer(p,p->heading,64);
         p->origin = p->actor.origin;
     }
-    if (p->life && p->grounded && (p->flight.x || p->flight.z) &&
+    /* A KO disables the breakfall. The floor still slows the same
+     * horizontal velocity over the remaining landing poses. */
+    if (p->grounded && (p->flight.x || p->flight.z) &&
         (slides(a) || floor_slide(a) ||
          (p->state == EHR_PRONE && (a->id == DOWN || a->id == slot(p,EHR_FLOOR))))) {
         resistance(d,p,p->flight,0,(GRAVITY*12517) >> 16);
@@ -2689,7 +2695,7 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
               last != slot(p,EHR_BLOCK) && last != slot(p,EHR_FAR_BLOCK)))))) align_origin(p);
         if (a->id == BREAK_HOLD) duration = a->clip.ticks/2;
         else if (rig->quadruped) duration = p->state == EHR_FALLING ? 16 : 4;
-        else if (a->id == DOWN) duration = 16;
+        else if (a->id == DOWN || a->id == slot(p,EHR_FLOOR)) duration = 16;
         if (p->state == EHR_REELING && a->commands.data[0] != 0x29)
             recovery = a->clip.ticks < 32 ? (a->clip.ticks+1)/2 : 16;
         if (a->clip.flags&128) {
@@ -2857,8 +2863,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         memset(p->transition.rotation+9,0,3*sizeof(int16_t));
         memset(p->transition.rotation+15,0,3*sizeof(int16_t));
     }
-    if (entering && (collapse || a->id == DOWN || (p->state == EHR_PRONE &&
-        (last == DJANGO_FALL || a->id == slot(p,EHR_FLOOR)))))
+    if (entering && (collapse || a->id == DOWN || (p->state == EHR_PRONE && last == DJANGO_FALL) ||
+        ((p->state == EHR_PRONE || p->state == EHR_FALLING) && a->id == slot(p,EHR_FLOOR))))
         settle(p,&q);
     unsigned blend_tick = p->tick - p->entry_tick;
     if (a->change && p->tick >= a->change) {
@@ -3209,7 +3215,10 @@ static void impact(ehr_duel *d, unsigned i) {
     int down = other->state == EHR_FALLING && other->grounded;
     int ground_hit = (other->state == EHR_PRONE || down) &&
                      !other->costume->rig.quadruped && a->ground_response;
-    int launcher = !row && force && !other->costume->rig.quadruped;
+    /* US EZ00 0x80050d80..0x80050e14. Lethal damage selects the
+     * force row of option 20, even on a normally grounded strike. */
+    int lethal = !guard && damage >= other->life;
+    int launcher = (!row || lethal) && force && !other->costume->rig.quadruped;
     if (launcher) row = force;
     int pounce = p->actor.transformed && a->id == beast_slot(d,EHR_PUNCH);
     if (pounce) guard = 0;
@@ -3323,7 +3332,7 @@ static void impact(ehr_duel *d, unsigned i) {
             other->knockback.x = (int)ehr_down(other->knockback.x,1);
             other->knockback.z = (int)ehr_down(other->knockback.z,1);
         }
-    } else if (launcher && !power_hit && other->life) {
+    } else if (launcher && (!power_hit || lethal)) {
         unsigned id = other->next;
         launch_hit(other,other->impulse_yaw,damage,a->height[counter],a->distance[counter]);
         other->next = id;
@@ -4545,10 +4554,20 @@ static int idle_step(ehr_duel *d) {
     for (unsigned i = 0; i < 2; ++i) {
         ehr_combatant *p = &d->player[i];
         p->tick = d->lead % p->action.clip.ticks;
+        if (!d->lead) p->origin.y = d->stage.spawn_y[i];
         if (!pose(d,p,&d->player[1-i],p->stance,0,0,p->actor.yaw,0)) return 0;
         p->pelvis = p->pose.bone[2].origin;
+        if (!d->lead) {
+            p->pelvis.y += p->ground-p->origin.y;
+            p->origin.y = p->ground;
+        }
     }
-    if (!d->lead) ehr_focus_start(&d->framing,&d->stage,d->player[0].pelvis,d->player[1].pelvis);
+    if (!d->lead) {
+        /* The stance and the angle to the other fighter can differ
+         * even before either player moves, as on Train and Hong Kong. */
+        focus(d);
+        ehr_focus_start(&d->framing,&d->stage,d->player[0].pelvis,d->player[1].pelvis);
+    }
     if (++d->lead == EHR_LEAD_IN) focus(d);
     return 1;
 }
@@ -4568,6 +4587,11 @@ int ehr_duel_prepare(ehr_duel *d, const ehr_catalog *assets, ehr_bytes data,
     d->data = data;
     d->clock = EHR_ROUND_TICKS;
     d->winner = -1;
+    /* On these stages a subsequent round shows the initial stance
+     * twice. Both samples have phase 2 and countdown 128 in the US
+     * player (0x800f6c88, 0x800f6c9c). Never repeat a fresh start. */
+    d->ready_hold = previous && (stage == EHR_AIRSHIP || stage == EHR_HONG_KONG ||
+                                 stage == EHR_TRAIN || stage == EHR_ELEVATOR);
     d->framing.eye.z = 4096;
     if (!ehr_contact_read(data,&one->rig,&two->rig,&d->volumes) ||
         !ehr_actions_open(assets,293,&d->common)) return 0;
@@ -4643,6 +4667,10 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
          * Directions and Guard can still be held through Ready. */
         d->player[0].input = pad1;
         d->player[1].input = pad2;
+        if (d->ready_hold) {
+            d->ready_hold = 0;
+            return 1;
+        }
         return idle_step(d);
     }
     if (d->finish >= EHR_MATCH_HOLD) return 1;

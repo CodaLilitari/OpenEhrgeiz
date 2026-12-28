@@ -50,6 +50,19 @@ Triangle counts include both halves of each quad, before clipping or hiding the 
 - **Contact and landing.** The [duel](../src/engine/duel.c) checks the lower and upper ends of the body against the walls and resolves support under the hips. See `0x80053ea4`, `0x80091aa8`, `0x80095400` and `0x800dafe4`. Running off a ledge uses action slots 84–86. For running takeoff, steering, landing and the fractional displacement carried into the next fall, see `0x80026d88`, `0x80027c74`, `0x800281e8`, `0x800284c8`, `0x80028688`, `0x80031018`, `0x80031370` and `0x80036cfc`.
 - **Cameras.** The [simulation camera](../src/engine/focus.c) uses the stage angle when choosing turns, head tracking and torso twist. See `0x8005af70`, `0x8005b694`, `0x8005bab0` and the pitch/yaw pair at `0x800fc71e`. The [presentation camera](../src/versus/picture.c) independently frames both fighters for widescreen. It fades foreground rails near the lens. At extreme angles the edge of the authored scenery can be visible.
 
+## Starting the next round
+
+The development build includes 28 round transitions for Koji and Inoba. Use `--suite restarts` with the [comparison driver](native-versus.md#compare-against-the-us-player). The `turnover` cases let the clock run out. The `pressure` cases follow the fighters around the walls until Inoba loses the round. The `edge` cases send a Low just in time for the point.
+
+| Replay | Where to look |
+| --- | --- |
+| `edge-train` | At US ticks 5384 and 5385 the countdown reads 128 both times. Play resumes at 5514. Koji faces 3471 but his opponent is at bearing 3453. |
+| `edge-dig-site` | At 5388 the first stance uses the spawn height of 13. Koji’s visible hip is at 1115 while the simulated hip is at 1103. The next pose uses the floor height of 1. |
+| `pressure-elevator` | At 3049 Inoba turns from 1536 to 2560 as he hits the wall. The exit turn comes from his fall animation. |
+| `pressure-computer` | Inoba lands at 2978 and continues sliding. At 2991 he enters action `4f02` with his hip at (3580, 139, 102). |
+
+Separate memory watches on the US player recorded the round phase at `0x800f6c88` and countdown at `0x800f6c9c`. In the second round on Airship, Hong Kong, Train and Elevator the first stance lasts two ticks. The other seven stages use one. This check covers the recorded US player and the named pair. For a rematch after the final score, use the [native test controls](native-versus.md#offline-test-controls).
+
 ## Reproduce a checkpoint
 
 The [v0.7.0 results](releases/v0.7.0-arenas.json) include two different checks.

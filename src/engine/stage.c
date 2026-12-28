@@ -123,6 +123,9 @@ int ehr_stage_read(const ehr_catalog *assets, ehr_bytes data, unsigned index, eh
         ehr_vec start = point(v);
         int floor = ehr_stage_floor(out,start.x,start.z,start.y,INT32_MIN);
         if (floor == INT32_MIN || abs(floor-start.y)>16) return 0;
+        /* At the Dig Site, the first pose uses the authored elevation.
+         * Ground support is already at the collision floor. */
+        out->spawn_y[i] = start.y;
         start.y = floor;
         out->spawn[i] = start;
         /* Train's first yaw is signed. Normalizing before the first turn

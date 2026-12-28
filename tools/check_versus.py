@@ -884,7 +884,37 @@ def round_trials() -> dict:
     return cases
 
 
+def stage_rounds() -> dict:
+    """Replay into round two after a draw, a late point or a knockout."""
+    cases = {}
+    for case, arena in list(ARENAS.items()):
+        if not case.startswith("arena-"):
+            continue
+        stage, start = case[6:], arena[3]
+        trial = "turnover-" + stage
+        ARENAS[trial] = arena
+        cases[trial] = (14, 4, start + 4250, f"{start+4101} right 10\n{start+4135} cross 6",
+                        f"{start+4101} left 8")
+        if stage in ("train", "hong-kong", "airship", "elevator", "dig-site", "roof"):
+            trial = "edge-" + stage
+            ARENAS[trial] = arena
+            cases[trial] = (14, 4, start + 4250, f"{start+3719} right 10\n{start+3825} cross 5",
+                            f"{start+3719} left 8")
+        # Chase Inoba around the outside wall. Some cameras leave
+        # him below Koji by the time the twelfth kick comes out.
+        trial = "pressure-" + stage
+        ARENAS[trial] = arena
+        strikes = []
+        for i in range(20):
+            at = start + 79 + 94*i
+            key = "right" if i < 11 or stage in ("roof", "airship", "train", "shelter") else "down"
+            strikes.append(f"{at} {key} 10\n{at+34} cross 6")
+        cases[trial] = (14, 4, start + 2400, "\n".join(strikes), f"{start+79} left 8")
+    return cases
+
+
 add_suite("rounds", round_trials())
+add_suite("restarts", stage_rounds())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:
@@ -1029,6 +1059,8 @@ def fingerprints(traces: dict[str, str]) -> dict[str, str]:
             if name not in traces:
                 continue
             key = suite if suite == "baseline" else suite + "/" + name.rsplit("-", 1)[0]
+            if suite == "restarts":
+                key = suite + "/" + name.partition("-")[0]
             groups.setdefault(key, []).append((name, selection(name), ARENAS.get(name), CASES[name], traces[name]))
     return {key: hashlib.sha256(json.dumps(sorted(group), separators=(",", ":")).encode("ascii")).hexdigest()
             for key, group in groups.items()}

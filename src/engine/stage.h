@@ -26,7 +26,7 @@ typedef struct ehr_stage {
     unsigned index, record, backdrop, count;
     int angle, pitch;
     ehr_vec spawn[2];
-    int yaw[2];
+    int yaw[2], spawn_y[2];
     ehr_plane plane[EHR_PLANES];
 } ehr_stage;
 

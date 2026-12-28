@@ -63,6 +63,17 @@ class Replay(unittest.TestCase):
                     self.assertEqual(check_versus.selection(name), (1421, (0, 0), [204, 144]))
                     self.assertGreater(check_versus.CASES[name][2], 5523 if name.startswith("bell-") else 3508)
                 continue
+            if suite == "restarts":
+                by_kind = {}
+                for name in names:
+                    kind, _, stage = name.partition("-")
+                    arena = check_versus.ARENAS["arena-" + stage]
+                    self.assertEqual(check_versus.ARENAS[name], arena)
+                    self.assertEqual(check_versus.selection(name), (arena[3], (0, 0), [204, 144]))
+                    by_kind.setdefault(kind, set()).add(arena[0])
+                self.assertEqual(by_kind, {"turnover": set(range(1, 12)), "pressure": set(range(1, 12)),
+                                           "edge": {2, 3, 4, 5, 7, 9}})
+                continue
             if suite == "holds":
                 self.assertEqual(len(names), 14)
                 _, _, _, p1, p2 = check_versus.CASES["lowcast-14"]
@@ -519,7 +530,7 @@ class NativeFighter(unittest.TestCase):
             replies = client(root, cli, image, calls + [("stop", {})])
             self.assertFalse(any(r["isError"] for r in replies))
             state = json.loads(replies[-2]["content"][0]["text"])
-            self.assertEqual(state["frame"], tick-1421)
+            self.assertEqual(state["frame"], tick-check_versus.selection(case)[0])
             return state
 
         # US EZ00.EXE 0x800f6ca0 and the two point counters. The kick
@@ -532,6 +543,33 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(score(state), (winner, 0, 1, int(winner == 3)))
                 self.assertTrue(state["timed_out"])
                 self.assertEqual(state["players"][1]["hp"], hp)
+
+        # Read both sides of the next live tick on the stage's own
+        # clock. The same Low earns the point on both stages.
+        for course, live in (("train", 4103), ("dig-site", 4102)):
+            case = "edge-" + course
+            start = check_versus.selection(case)[0]
+            for tick in (3973, 3974, live-1, live):
+                state = round_sample(case, start+tick)
+                self.assertEqual((state["round"], state["clock"], score(state)), (2, 3840, (0, 0, 1, 0)))
+                self.assertEqual(state["screen"], "playing" if tick == live else "ready")
+                if tick <= 3974:
+                    lead = 1 + int(tick == 3974 and live == 4102)
+                    self.assertEqual((state["lead_ticks"], state["players"][0]["tick"]), (lead, lead-1))
+
+        # Inoba's front and side falls start with different impulses.
+        # The turn out of 4f12 also changes the reaction on the wall.
+        for case, tick, action, yaw, position in (
+                ("pressure-train", 2951, 0x4f14, 1479, [4374, 1195, -1507]),
+                ("pressure-train", 2952, 0x4fa3, 1479, [4354, 1268, -1500]),
+                ("pressure-elevator", 3049, 0x4fa3, 2560, [3367, 1276, 2784]),
+                ("pressure-computer", 2978, 0x4f12, 1536, [3580, 139, 63]),
+                ("pressure-computer", 2991, 0x4f02, 2560, [3580, 139, 102]),
+                ("pressure-underground", 3361, 0x4f02, 0, [-368, 128, 2159])):
+            with self.subTest(case=case, tick=tick):
+                loser = round_sample(case, tick)["players"][1]
+                self.assertEqual((loser["hp"], loser["action"], loser["yaw"], loser["position"]),
+                                 (0, action, yaw, position))
 
         # During the result, High is accepted at 3312 and ignored at
         # 3313. Holding High into Ready differs from a fresh press.
@@ -685,6 +723,12 @@ class NativeFighter(unittest.TestCase):
             result = client(root, cli, image, calls + [("combat", {}), ("stop", {})])
             self.assertFalse(any(r["isError"] for r in result))
             return tuple(json.loads(r["content"][0]["text"])["players"] for r in result[-3:-1])
+
+        # The visible pelvis on Dig Site starts 12 units above its
+        # floor-adjusted position and settles on the second pose.
+        for tick, height in ((5388, 1115), (5389, 1102)):
+            poses, _ = sample("edge-dig-site", tick, [2])
+            self.assertEqual(poses[0]["bones"][0]["origin"][1], height)
 
         # US EZ00.EXE 0x800297dc, 0x80038588, 0x80038748. Check the
         # direction of the body and the head and torso correction on

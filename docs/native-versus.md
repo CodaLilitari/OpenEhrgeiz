@@ -38,7 +38,7 @@ The US game runs the fight at 60 ticks per second and counts 64 ticks per number
 
 At the start of the next round, hold a direction to move immediately. For a punch or kick, press the button as play resumes. Keeping an attack held through the countdown won't create a fresh press. You can still move briefly after the verdict. A throw can finish and change the health bars after the point has been decided.
 
-A tied round gives **both** players a point. If the score is 1–0 in a first-to-two match, a tie brings it to 2–1 for the leader. Two tied rounds finish 2–2 and show **Draw**. During the next round’s countdown both fighters settle back into stance.
+A tied round gives **both** players a point. If the score is 1–0 in a first-to-two match, a tie brings it to 2–1 for the leader. Two tied rounds finish 2–2 and show **Draw**. During the next round’s countdown both fighters settle back into stance. In the [US recordings](arenas.md#starting-the-next-round), Airship, Hong Kong, Train and Elevator show the first pose for one extra tick.
 
 ### More inputs in the development build
 
@@ -319,9 +319,9 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,777 recordings. The two players match across 2,221,603 paired ticks and 114,387,542 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,805 recordings. The two players match across 2,320,253 paired ticks and 119,418,692 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
-Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
+Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
 | Suite | Extra cases | Inputs |
 | --- | ---: | --- |
@@ -348,6 +348,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `ground` | 85 | Try High, Low, Power, Guard + Low or Leap + Low after knocking down the opponent, for all 17 fighters |
 | `holds` | 14 | Change the timing of High and Guard during Koji’s hold on Inoba, including the last accepted tick and the first missed tick |
 | `rounds` | 16 | Koji and Inoba through the end of a round, including the last scoring kick, a late throw, a landing catch and the same buttons a tick apart |
+| `restarts` | 28 | Play into round two after a knockout or a draw on every stage and after a kick at the bell on six stages |
 | `matches` | 4 | Two mirror matches, Zack and Cloud drawing their swords on Elevator and Yuffie's juggle against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |

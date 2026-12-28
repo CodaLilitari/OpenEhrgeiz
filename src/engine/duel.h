@@ -118,7 +118,7 @@ typedef struct ehr_duel {
     int emitter[3]; /* shared flight angles carried between power volleys */
     ehr_focus framing;
     ehr_stage stage;
-    unsigned clock, lead, elapsed, finish, phase, timed_out, final_round;
+    unsigned clock, lead, ready_hold, elapsed, finish, phase, timed_out, final_round;
     int stance_distance;
     int winner; /* -1 while playing, 0 or 1 for winner, 2 for a draw */
     ehr_event event[2];
