@@ -637,6 +637,18 @@ def tap_trials() -> dict:
     return cases
 
 
+def takeoff_trials() -> dict:
+    """Separate initial Leap chords from strikes before the launch frame."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        for tag, key, delay in (("jumphigh", "triangle", 0), ("jumplow", "cross", 0),
+                                ("lifthigh", "triangle", 4), ("liftlow", "cross", 8)):
+            pads = ["", ""]
+            pads[side] = chord("l2", 1500, 1) + "\n" + chord(key, 1500 + delay, 1)
+            cases[f"{tag}-{who}"] = (one, two, 1810, *pads)
+    return cases
+
+
 def interrupt_trials() -> dict:
     """Try to catch the start, release and recovery of a standing Power."""
     cases = {}
@@ -670,6 +682,17 @@ add_suite("repeat", repeat_cast_trials())
 add_suite("interrupt", interrupt_trials())
 add_suite("pace", pace_trials())
 add_suite("taps", tap_trials())
+add_suite("takeoff", takeoff_trials())
+
+# Fixed digital inputs from a native demo. Freeze both pads so a later
+# change in the demo AI cannot silently invalidate the reference fight.
+ARENAS["elevator-vincent"] = (9, 15, 15, 1356)
+add_suite("matches", {
+    "elevator-vincent": (17, 17, 2340, *(
+        (trial.ROOT / "tests" / f"elevator-vincent-p{pad}.txt").read_text(encoding="ascii").strip()
+        for pad in (1, 2)
+    )),
+})
 
 
 def pads(text: str, start: int, last: int) -> list[int]:
@@ -688,6 +711,8 @@ def selection(name: str):
     if name in ARENAS:
         start = ARENAS[name][3]
     outfits = (0, int(one == two or name == "django-guard"))
+    if name == "elevator-vincent":
+        outfits = (1, 0)
     if name in ALTERNATES:
         _, _, costume, start = ALTERNATES[name]
         outfits = (costume, costume)
@@ -713,9 +738,12 @@ def mcp_replay(name: str, tick: int) -> list[dict]:
     arguments = dict(zip(("p1", "p2"), records))
     if name in ARENAS:
         arguments["stage"] = ARENAS[name][0]
-    return [{"name": "start", "arguments": arguments},
-            {"name": "step", "arguments": {"sequence": sequence}},
-            {"name": "pose", "arguments": {}}]
+    # The MCP server accepts up to 128 holds in one call. Splitting
+    # between holds preserves input edges, including a held diagonal.
+    calls = [{"name": "start", "arguments": arguments}]
+    for offset in range(0, len(sequence), 128):
+        calls.append({"name": "step", "arguments": {"sequence": sequence[offset:offset+128]}})
+    return [*calls, {"name": "pose", "arguments": {}}]
 
 
 # One caster per trial. Shots with distinct trajectories can share a

@@ -15,7 +15,7 @@ import check_versus as cv
 # Controller presses from Godhand on the default US selection screen.
 # Limit the check to routes verified with an empty memory card.
 ROUTES = {(7, 2): (4, 0), (3, 8): (1, 5)}
-CASES = ('taprun-7', 'volleymax-3')
+CASES = ('taprun-7', 'volleymax-3', 'jumplow-2', 'liftlow-3')
 
 
 def schedule(name: str) -> str:
@@ -71,7 +71,7 @@ def main():
     parser.add_argument("--redux", type=Path, required=True, help="PCSX-Redux executable with Lua support")
     parser.add_argument("--bios", type=Path, required=True, help="Normal openbios.bin supplied with PCSX-Redux")
     parser.add_argument("--cc", default=cv.trial.base.find_cc())
-    parser.add_argument("--case", choices=CASES, action="append", help="Default is both matches")
+    parser.add_argument("--case", choices=CASES, action="append", help="Default is all verified cases")
     args = parser.parse_args()
     if not args.cc:
         parser.error("A C11 compiler is required")

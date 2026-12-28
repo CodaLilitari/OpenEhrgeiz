@@ -45,6 +45,8 @@ int ehr_contact_equip(ehr_bytes data, unsigned side, unsigned fighter, unsigned 
 int ehr_heading(const ehr_contact_table *table, int x, int z);
 int ehr_sine(unsigned angle);
 int ehr_distance(ehr_vec a, ehr_vec b);
+/* Quantized direction, with 4096 representing one. Zero stays zero. */
+ehr_vec ehr_unit(ehr_vec v);
 int ehr_sqrt_q6(unsigned value);
 /* Update look and torso from the opponent's posed neck and pelvis. */
 int ehr_rig_face(const ehr_contact_table *table, const ehr_rig *rig, const ehr_targets *targets,

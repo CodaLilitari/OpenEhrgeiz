@@ -355,7 +355,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->aim_lock = 0;
     out->roll_start = out->turn_after = out->lighten = out->face_from = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
-    out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
+    out->track = out->pierce = out->rebound = out->jump_start = out->air_mode = 0;
     out->wall_start = out->wall_end = 0;
     out->protect = out->expose = out->stun_tick = out->stun_time = 0;
     out->entry_turn = out->exit_turn = 0;
@@ -422,7 +422,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0x0b && c[1] < c[2] && c[2] < c[3] && c[3] <= out->clip.ticks)
             out->air = c;
         if (c[0] == 0x0c) {
-            out->jump = 1;
+            out->jump_start = c[1] ? c[1] : 1;
             out->air_mode = c[3];
         }
         if (c[0] == 0x27 && c[1] == 25) out->rebound = 1;

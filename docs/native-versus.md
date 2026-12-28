@@ -56,7 +56,8 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Hold a direction on the floor | Roll that way. Holding through the roll can extend it. Django stands up instead. |
 | Low guard + Power | Jump without a dedicated Leap button. |
 | Tap a direction, release it briefly, then hold it again | Jump in that direction. Try a gap of 1–12 ticks and hold the second press for at least six ticks. Release when the jump starts for a shorter arc. |
-| Hold Leap, then tap High, Low or Power | An airborne strike, a landing attack or a cast depending on the fighter and time left in the jump. |
+| Leap + High or Leap + Low | Start a jumping punch or kick. You can also tap the attack during takeoff. For Django, try waiting eight ticks after pressing Leap. |
+| Press High, Low or Power once airborne | An airborne strike, a landing attack or a cast depending on the fighter and time left in the jump. |
 
 Low guard can speed up a duck under a high attack. A hit during startup can deal counter damage. These interactions also work between local players.
 
@@ -265,14 +266,16 @@ For a second reference, the [disc replay](../tools/check_redux.py) uses an exist
 python3 -B tools/check_redux.py --disc US.bin --redux /path/to/pcsx-redux --bios /path/to/openbios.bin
 ~~~
 
-To check one fight, add `--case taprun-7` or `--case volleymax-3`. The [Lua observer](../tools/observe_redux.lua) reads the two fighters at vertical blank and aligns the start of live gameplay. It does not write to game RAM. The tests use the default Dome and arcade controls. The menu timing was verified on Windows x64 with the software GPU, the dynamic recompiler and standard OpenBIOS. A fast-boot BIOS or different menu timing can prevent the script from reaching the fight.
+To check one fight, add `--case` with a name from the table, for example `--case liftlow-3`. The [Lua observer](../tools/observe_redux.lua) reads the two fighters at vertical blank and aligns the start of live gameplay. It does not write to game RAM. The tests use the default Dome and arcade controls. The menu timing was verified on Windows x64 with the software GPU, the dynamic recompiler and standard OpenBIOS. A fast-boot BIOS or different menu timing can prevent the script from reaching the fight.
 
 | Test | Controller input and result | Paired ticks | Visible joints checked |
 | --- | --- | ---: | ---: |
 | `taprun-7` | Doza presses Right for five ticks, releases for four, then holds Right. He jumps at US tick 1515 and switches to the long jump at 1522. | 460 | 23,920 |
 | `volleymax-3` | Lee holds Power as Yoko throws her yo-yo. At tick 1592 the catch resets Lee's next action origin while his visible hip stays in place. | 636 | 32,436 |
+| `jumplow-2` | P2 Godhand presses Leap and Low together. The planted foot anchors the first four poses of his jumping kick. | 400 | 20,800 |
+| `liftlow-3` | Lee taps Low eight ticks after Leap. His meter drops from 208 to 168 at tick 1509 and stays there when the attack fires. | 396 | 20,196 |
 
-Both runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These two runs are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All four runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 1,892 paired ticks and 97,352 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -291,9 +294,9 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,233 recordings. The two players match across 1,906,821 paired ticks and 98,217,944 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,302 recordings. The two players match across 1,934,829 paired ticks and 99,656,184 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
-Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. Each additional group repeats the same input patterns for all 17 combatants, including Django and Zack. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
+Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
 | Suite | Extra cases | Inputs |
 | --- | ---: | --- |
@@ -313,12 +316,20 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `release` | 119 | Let go of the direction just after running High, Low, Heavy, Grab, guarded High, guarded Low or Power |
 | `chords` | 272 | Press a second button one to three ticks after the first, with or without overlap. Change the run direction input on the same tick or keep running. |
 | `taps` | 34 | Double-tap Forward for a held jump and Up for the shortest qualifying second press |
+| `takeoff` | 68 | Press Leap with High or Low, High four ticks later or Low eight ticks later, for all 17 fighters |
+| `matches` | 1 | Play both sides of a 984-tick Vincent mirror match on Elevator, including a guard turn, a jumping kick and a ledge drop |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
 | `interrupt` | 119 | Opposing grab at five offsets, or a simultaneous High or Low against Power |
 | `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
 | `rolls` | 51 | Hold Back, Forward or Up through a knockdown, repeated rolls, a run and a stop |
+
+In `elevator-vincent`, [P1](../tests/elevator-vincent-p1.txt) and [P2](../tests/elevator-vincent-p2.txt) replay fixed digital inputs from a native demo. Use `--case elevator-vincent --mcp-at 2340` and send the four calls in order. Both `step` calls are necessary because the replay has 149 input intervals including the initial neutral hold. The first step ends at native frame 839. The second reaches frame 984 with P1 at 103 HP and P2 at 184 HP. The [MCP test](../tests/test_native_fighter.py) checks all 48 visible joints at this point.
+
+P2 starts the jump at US tick 1902 and switches to the jumping kick at 1910. At 2123 P1 interrupts a turn with Low. The attack starts at yaw 81. US `EZ00.EXE` reads the heading curve before blending at `0x800483e0` and uses it for facing at `0x80032c70`. See `0x80037634` for simultaneous jump attacks, `0x8003b4a8` for strikes before takeoff and `0x800311cc` for surface friction. `0x800277c8` reads option `0x0c` of the requested move. Django can switch on the eighth startup pose. His High press in `lifthigh-12` is too early and his Low in `liftlow-12` succeeds.
+
+In `lifthigh-19`, Vincent guards Zack's jumping punch at US tick 1522. The [contact solver](../src/engine/contact.c) projects the sweep from the current sphere back to the previous one. Rounding each projection separately decides whether the punch connects. See US `EZ00.EXE` at `0x80054554` and `0x8005499c` and the adjacent hit and miss in [the contact test](../tests/native_fighter.c).
 
 The [round checks](../tests/test_native_fighter.py) are separate from these single-round counts. In `knockout`, Inoba reaches zero HP at US tick 3247. The verdict arrives at 3248 and the point at 3249. The next countdown starts at 3379. Koji's first look still uses Inoba's previous hip and neck positions. The first playable pose at 3508 has a full clock. With both pads released throughout the match, the first timeout is at 5263, the second at 9364 and the 2–2 result at 9558. See US `EZ00.EXE` at `0x80019688` and `0x8001b048` for time and health, `0x800199d8` and `0x80019d54` for points and the two countdowns, and `0x800980ac` for the clock display.
 

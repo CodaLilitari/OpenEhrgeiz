@@ -179,23 +179,25 @@ int ehr_contact_depth(const ehr_collision *c, unsigned mask_a, unsigned mask_b) 
     return depth;
 }
 
-/* Point-to-segment distance, using each tick's ring-relative space.
- * This also catches an arm or paw that has crossed a target between ticks.
- * Keep the products in double to avoid overflowing squared dot products. */
-static int crosses(ehr_ball from, ehr_ball to, ehr_ball target) {
-    double ax = (double)target.center.x - from.center.x;
-    double ay = (double)target.center.y - from.center.y;
-    double az = (double)target.center.z - from.center.z;
-    double x = (double)to.center.x - from.center.x;
-    double y = (double)to.center.y - from.center.y;
-    double z = (double)to.center.z - from.center.z;
-    double radius = (double)to.radius + target.radius;
-    double length = x*x + y*y + z*z;
-    double t = ax*x + ay*y + az*z;
-    if (t <= 0) return ax*ax + ay*ay + az*az <= radius*radius;
-    if (t < length) return (ax*ax + ay*ay + az*az - radius*radius)*length <= t*t;
-    ax -= x; ay -= y; az -= z;
-    return ax*ax + ay*ay + az*az <= radius*radius;
+/* US EZ00.EXE 0x80054554..0x80054620 and 0x8005499c. Project from
+ * the current centre back to the previous one. The two projections
+ * are rounded independently, which matters on a glancing strike. */
+static int projection(ehr_vec axis, ehr_vec point) {
+    return (int)ehr_down((int64_t)axis.x*point.x + (int64_t)axis.y*point.y +
+                         (int64_t)axis.z*point.z,12);
+}
+
+static int crosses(ehr_ball from, ehr_ball to, ehr_ball target, ehr_vec axis, int base, int length) {
+    int radius = to.radius + target.radius;
+    int t = projection(axis,target.center) - base;
+    if (t <= 0) return t > -radius && penetration(to,target) >= 0;
+    if (t > length) {
+        from.radius = to.radius;
+        return t <= length+radius && penetration(from,target) >= 0;
+    }
+    ehr_vec delta = relative(target.center,to.center);
+    int64_t squared = (int64_t)delta.x*delta.x + (int64_t)delta.y*delta.y + (int64_t)delta.z*delta.z;
+    return squared <= (int64_t)radius*radius + (int64_t)t*t;
 }
 
 uint32_t ehr_strike_mask(const ehr_contact_table *table, const ehr_collision *before,
@@ -208,11 +210,14 @@ uint32_t ehr_strike_mask(const ehr_contact_table *table, const ehr_collision *be
         if (!(mask & (1u<<i))) continue;
         ehr_ball a = before->body[side][i], b = now->body[side][i];
         if (!a.radius) a = b;
+        ehr_vec axis = ehr_unit(relative(a.center,b.center));
+        int base = projection(axis,b.center);
+        int length = projection(axis,a.center) - base;
         for (unsigned j = 0; j < table->count[1-side]; ++j) {
             unsigned joint = table->joint[1-side][j];
             if (joint > 31 || (ignore & (1u << joint))) continue;
             uint32_t bit = 1u << joint;
-            if (!(hit & bit) && crosses(a,b,now->body[1-side][j])) hit |= bit;
+            if (!(hit & bit) && crosses(a,b,now->body[1-side][j],axis,base,length)) hit |= bit;
         }
     }
     return hit;

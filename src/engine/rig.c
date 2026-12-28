@@ -198,6 +198,11 @@ static int normalize(vec *v) {
     return magnitude(square(v->x) + square(v->y) + square(v->z), v);
 }
 
+ehr_vec ehr_unit(ehr_vec v) {
+    normalize(&v);
+    return v;
+}
+
 static axes aim(axes m, vec target, int *radius) {
     vec v = rotate(transpose(m), target);
     vec xy = {v.x, v.y, 0};

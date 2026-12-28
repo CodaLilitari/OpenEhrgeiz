@@ -328,6 +328,16 @@ static void contact(void) {
     after.body[0][0] = target;
     before.body[1][last].radius = 0;
     assert(!ehr_strike_mask(&table,&before,&after,1,2,0));
+
+    /* US lifthigh-19 at tick 1522. A floating-point capsule misses
+     * this guard by less than two units. Moving the target one unit
+     * farther away must still miss in the quantized projection. */
+    before.body[1][last] = (ehr_ball){{-228,89,51},133};
+    after.body[1][last] = (ehr_ball){{-175,998,-75},133};
+    after.body[0][0] = (ehr_ball){{-441,163,109},92};
+    assert(ehr_strike_mask(&table,&before,&after,1,2,0) == (1u<<17));
+    --after.body[0][0].center.x;
+    assert(!ehr_strike_mask(&table,&before,&after,1,2,0));
 }
 
 static void options(void) {

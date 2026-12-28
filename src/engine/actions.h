@@ -11,7 +11,7 @@ enum {
     EHR_SIDESTEP = 29, EHR_JUMP = 45, EHR_LONG_JUMP = 46, EHR_READY = 49,
     EHR_BLOCK = 51, EHR_FAR_CROUCH = 52, EHR_FAR_BLOCK = 53, EHR_DASH = 54,
     EHR_FLOOR = 58, EHR_WAKE = 97, EHR_WAKE_BACK = 120,
-    EHR_ABOUT_FACE = 60, EHR_TURN = 63, EHR_DROP = 84,
+    EHR_ABOUT_FACE = 60, EHR_TURN = 63, EHR_GUARD_TURN = 64, EHR_DROP = 84,
     EHR_START_RUN = 147, EHR_RUN = 155, EHR_START_WALK = 161, EHR_WALK = 169,
     EHR_AIR_PUNCH = 189, EHR_AIR_POWER = 197,
     EHR_AIR_FLIP = 212, EHR_AIR_REVERSE = 213,
@@ -23,7 +23,8 @@ enum {
     EHR_RUN_DUCK_HIGH = 288, EHR_RUN_DUCK_LOW = 289,
     EHR_CAST_HIGH = 323, EHR_CAST_LOW = 324, EHR_POWER_STEP = 325,
     EHR_CANCEL_POWER = 349, EHR_MOVE_POWER = 350, EHR_RUN_GRAB = 364,
-    EHR_BACK_GRAB = 312, EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
+    EHR_BACK_GRAB = 312, EHR_JUMP_PUNCH = 314, EHR_JUMP_KICK = 315,
+    EHR_CHARGE = 320, EHR_CAST = 321, EHR_MAX_CAST = 322, EHR_GRAB = 352,
     EHR_LOW_GRAB = 357, EHR_CLINCH = 365, EHR_TACKLE = 369, EHR_LOW_CLINCH = 373,
     EHR_BEAST_CATCH = 414, EHR_CATCH = 415, EHR_MAX_CATCH = 427,
     EHR_PUSH = 439, EHR_THROW = 454, EHR_CLINCH_HIGH = 467, EHR_CLINCH_LOW = 468,
@@ -58,7 +59,8 @@ typedef struct ehr_action {
     unsigned drop_tick, mirror, fixed_stun, wall_start, wall_end;
     unsigned protect, expose, stun_tick, stun_time;
     unsigned reaction[4];
-    int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, jump, air_mode;
+    int guard_delay, hit_delay, counter_delay, immediate, slow, rebound, air_mode;
+    unsigned jump_start;  /* One-based startup pose from option 0c, or zero when absent. */
 } ehr_action;
 
 /* A coupled action names the other actor's clip in the same bank. */

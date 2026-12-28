@@ -65,7 +65,7 @@ typedef struct ehr_combatant {
     unsigned walk_way, from_walk, step_index, guard_stride;
     int16_t step_history[16];
     uint8_t pad_history[22], tap_jump;
-    int direction, cast_yaw, impulse_yaw, heading, run_yaw, turn_yaw;
+    int direction, cast_yaw, impulse_yaw, heading, run_yaw, turn_yaw, turn_sample;
     ehr_state state, response;
 } ehr_combatant;
 

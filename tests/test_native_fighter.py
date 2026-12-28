@@ -57,6 +57,10 @@ class Replay(unittest.TestCase):
             trials.update(names)
             if suite == "baseline":
                 continue
+            if suite == "matches":
+                self.assertEqual(names, ("elevator-vincent",))
+                self.assertEqual(check_versus.selection(names[0]), (1356, (1, 0), [225, 222]))
+                continue
             groups = {}
             for name in names:
                 prefix, suffix = name.rsplit("-", 1)
@@ -94,6 +98,10 @@ class Replay(unittest.TestCase):
         self.assertIn('[146] = {{1, "CIRCLE", true}, {2, "CIRCLE", true}}', cord)
         self.assertIn('[154] = {{2, "CIRCLE", false}}', cord)
         self.assertIn('[311] = {{1, "CIRCLE", false}}', cord)
+        self.assertIn('[90] = {{2, "CROSS", true}, {2, "L2", true}}', check_redux.schedule("jumplow-2"))
+        kick = check_redux.schedule("liftlow-3")
+        self.assertIn('[86] = {{1, "L2", true}}', kick)
+        self.assertIn('[94] = {{1, "CROSS", true}}', kick)
 
     def test_projectile_positions_keep_count_and_order_in_time(self):
         saved = json.loads((ROOT / "data/versus-shots-us.json").read_text(encoding="ascii"))
@@ -132,9 +140,15 @@ class Replay(unittest.TestCase):
                     expected["stage"] = check_versus.ARENAS[name][0]
                     self.assertIn(expected["stage"], range(1, 12))
                 self.assertEqual(calls[0]["arguments"], expected)
-                sequence = calls[1]["arguments"]["sequence"]
-                self.assertLessEqual(len(sequence), 128)
-                self.assertLessEqual(last-start, 7200)
+                self.assertEqual(calls[-1], {"name": "pose", "arguments": {}})
+                sequence = []
+                for batch in calls[1:-1]:
+                    self.assertEqual(batch["name"], "step")
+                    chunk = batch["arguments"]["sequence"]
+                    self.assertTrue(1 <= len(chunk) <= 128)
+                    self.assertLessEqual(sum(hold["frames"] for hold in chunk), 7200)
+                    sequence.extend(chunk)
+                self.assertEqual(len(calls), 2 + (len(sequence)+127)//128)
                 for pad, script in (("p1", p1), ("p2", p2)):
                     actual = []
                     for hold in sequence:
@@ -362,8 +376,25 @@ class NativeFighter(unittest.TestCase):
             return [json.loads(r["content"][0]["text"]) for r in replies[-4:-1]]
 
         def replay(case, tick):
-            start, step, _ = check_versus.mcp_replay(case, tick)
-            return [("start", start["arguments"]), ("step", step["arguments"])]
+            return [(call["name"], call["arguments"])
+                    for call in check_versus.mcp_replay(case, tick)[:-1]]
+
+        # Both players keep input history across the 128-hold boundary.
+        # Compare the final bound joints of the US EZ00.EXE Elevator run
+        # in player, bone, axes, origin order, with the two record IDs.
+        elevator = replay("elevator-vincent", 2340)
+        self.assertEqual([len(args["sequence"]) for _, args in elevator[1:]], [128, 21])
+        results = client(root, cli, image, elevator + [("pose", {"bones": list(range(70))}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in results))
+        first, last, view = [json.loads(r["content"][0]["text"]) for r in results[1:4]]
+        self.assertEqual((first["frame"], last["frame"], view["ticks"]), (839, 984, 984))
+        self.assertEqual([(p["record"], p["action"], p["tick"], p["hp"]) for p in last["players"]],
+                         [(225, 0x7192, 32, 103), (222, 0x50b3, 15, 184)])
+        joints = [[player["record"], b["id"], *sum(b["axes"], []), *b["origin"]]
+                  for player in view["players"] for b in player["bones"]]
+        self.assertEqual(len(joints), 48)
+        digest = hashlib.sha256(json.dumps(joints, separators=(",", ":")).encode("ascii")).hexdigest()
+        self.assertEqual(digest, "1d062c46c8cc4f65fcf87b6ec60361a4947435b7fef0bda9ae2b1488dc4f0511")
 
         for case, event, tick, end in (("knockout", "damage", 1550, 3286), ("guard", "block", 1572, 2150),
                                         ("grab-4", "action", 1423, 1740), ("grab-4", "damage", 1681, 1740)):
