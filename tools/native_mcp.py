@@ -43,10 +43,10 @@ def tools():
                          inputSchema=psxmcp.object_schema({"p1": record, "p2": record, "stage": stage}))
     tool["state"]["description"] = ("Read the paused match, actions, inputs, health, head/torso angles, "
                                     "arena, floor heights, power meter, equipment and the first occupied projectile slot.")
-    tool["combat"] = dict(name="combat", description="Read both players' buffered inputs, queued actions, "
-                          "opening button window, attack damage, charge timing, weapon mode, hit protection and pause counters "
-                          "and all active projectile slots with aim. "
-                          "Includes attached emitters. Does not advance the match.",
+    tool["combat"] = dict(name="combat", description="Read the paused tracking camera, both players' head and torso angles, "
+                          "buffered inputs, queued actions, opening button window, attack damage, charge timing, "
+                          "weapon mode, hit protection and pause counters. Includes projectile aim and attached emitters. "
+                          "Does not advance the match.",
                           inputSchema=psxmcp.object_schema({}))
     step = tool["step"]
     step["description"] = ("Hold buttons for 60 Hz ticks or submit a sequence. Omitted buttons release. "

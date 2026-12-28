@@ -59,12 +59,18 @@ static const char *shot_aim(ehr_shot_aim aim) {
 }
 
 static void combat(const match *g) {
-    printf("{\"ticks\":%u,\"round\":%u,\"power_limit\":%u,\"players\":[",
-           g->time,g->round,(unsigned)EHR_MAX_POWER_TICKS);
+    /* Both fighters use this eye on the next tracking pass. The
+     * presentation camera can be elsewhere, including in a headless run. */
+    const ehr_focus *f=&g->duel.framing;
+    printf("{\"ticks\":%u,\"round\":%u,\"power_limit\":%u,"
+           "\"focus\":{\"eye\":[%d,%d,%d],\"pitch\":%d,\"yaw\":%d},\"players\":[",
+           g->time,g->round,(unsigned)EHR_MAX_POWER_TICKS,
+           f->eye.x,f->eye.y,f->eye.z,f->pitch,f->yaw);
     for (unsigned i=0; i<2; ++i) {
         const ehr_combatant *p=g->duel.player+i;
         const ehr_action *a=&p->action;
         printf("%s{\"record\":%u,\"action\":%u,\"tick\":%u,\"hp\":%u,\"meter\":%u,"
+               "\"heading\":%d,\"yaw\":%d,\"look_z\":%d,\"look_y\":%d,\"twist\":%d,"
                "\"input\":%u,\"pressed\":%u,\"buffered\":%u,\"buffer_time\":%u,"
                "\"opening_key\":%u,\"opening_time\":%u,\"opening_run\":%s,\"damage\":%u,"
                "\"chain\":%u,\"chain_time\":%u,\"cast_pending\":%u,\"next\":%u,\"hit_protected\":%s,"
@@ -73,6 +79,7 @@ static void combat(const match *g) {
                "\"start\":%u,\"finish\":%u,\"fire\":%u,\"contact\":%u,"
                "\"frozen\":%s,\"pause_delay\":%u,\"pause_length\":%u,\"projectiles\":[",
                i ? "," : "",g->options.record[i],a->id,p->tick,p->life,p->meter,
+               p->heading,p->actor.yaw,p->actor.look_z,p->actor.look_y,p->actor.twist,
                p->input,p->pressed,p->buffered,p->buffered ? p->buffer_time : 0,
                p->opening_time ? p->opening_key : 0,p->opening_time,
                boolean_text(p->opening_time && p->opening_run),a->damage,

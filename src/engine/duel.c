@@ -794,11 +794,21 @@ static int sword(unsigned source) {
     return source == CLOUD || source == ZACK || source == SEPHIROTH;
 }
 
+/* US EZ00 0x80036cfc. Expand the four cardinal sectors near
+ * a diagonal facing. The stick is relative to the current stage. */
+static unsigned sector(const ehr_duel *d, const ehr_combatant *p, int dir) {
+    int yaw = facing_yaw(p);
+    unsigned off = (d->stage.angle-yaw)&2047;
+    if (off >= 0x4fb && off < 0x5f4) yaw += 250;
+    if (off >= 0x20c && off < 0x305) yaw -= 250;
+    return ((unsigned)(dir-yaw+256) >> 9)&7;
+}
+
 /* US EZ00.EXE 0x80038a58. Test all matching conditions together.
  * Cloud's draw checks a guarded slash before Guard itself, while
  * Sephiroth's draw checks Guard first. A held stance and a draw
  * also have different input windows. */
-static unsigned stance_link(const ehr_combatant *p, int dir, int floor) {
+static unsigned stance_link(const ehr_duel *d, const ehr_combatant *p, int dir, int floor) {
     unsigned keys[12], n = 0;
     unsigned press = p->pressed;
     if (!floor && !p->meter) keys[n++] = 0xb5;
@@ -813,8 +823,11 @@ static unsigned stance_link(const ehr_combatant *p, int dir, int floor) {
     if (press&EHR_LOW) keys[n++] = 2;
     if (!floor && (p->input&EHR_POWER)) keys[n++] = 0x47;
     if (dir >= 0) {
-        int yaw = floor ? facing_yaw(p) : p->actor.yaw;
-        keys[n++] = 0x50 + (((unsigned)(yaw-dir+512)>>10)&3);
+        /* US EZ00 0x80036dd4 and 0x80038fd4. A diagonal sets
+         * both bits. The clip's link order decides which one wins. */
+        unsigned way = 8 - sector(d,p,dir);
+        keys[n++] = 0x50 + ((way >> 1)&3);
+        if (way&1) keys[n++] = 0x50 + (((way+1) >> 1)&3);
     }
     /* The edge queue uses the upcoming command tick. A held
      * direction is polled against the current stance instead. */
@@ -934,7 +947,7 @@ static int blade(const ehr_combatant *p) {
  * sheathe at zero power and a timed return from each slash or step. */
 static int armed(ehr_duel *d, unsigned i, int dir, int done) {
     ehr_combatant *p = d->player+i;
-    unsigned link = stance_link(p,dir,0);
+    unsigned link = stance_link(d,p,dir,0);
     if (!link) link = ehr_action_follow(&p->action,p->tick,0x1a);
     if (!link || link == p->action.id) {
         if (done || link) p->tick = 0;
@@ -1036,16 +1049,6 @@ static int start_jump(ehr_duel *d, ehr_combatant *p, int dir) {
     if (p->running_jump) p->actor.yaw = dir;
     p->direction = dir;
     return load(d,p,form_slot(d,p,EHR_JUMP),EHR_JUMPING);
-}
-
-/* US EZ00 0x80036cfc. Expand the four cardinal sectors near
- * a diagonal facing. The stick is relative to the current stage. */
-static unsigned sector(const ehr_duel *d, const ehr_combatant *p, int dir) {
-    int yaw = facing_yaw(p);
-    unsigned off = (d->stage.angle-yaw)&2047;
-    if (off >= 0x4fb && off < 0x5f4) yaw += 250;
-    if (off >= 0x20c && off < 0x305) yaw -= 250;
-    return ((unsigned)(dir-yaw+256) >> 9)&7;
 }
 
 /* US EZ00 0x800296a4. The stick supplies a world-space velocity,
@@ -1175,7 +1178,7 @@ static int floor_link(ehr_duel *d, unsigned i, int dir) {
     ehr_combatant *p = d->player+i;
     const ehr_action *a = &p->action;
     unsigned next = ehr_action_follow(a,p->tick,0x1a);
-    if (!next && a->slow) next = stance_link(p,dir,1);
+    if (!next && a->slow) next = stance_link(d,p,dir,1);
     if (!next) return -1;
     p->buffered = p->buffer_time = 0;
     if (!load(d,p,next,EHR_GETTING_UP)) return 0;
@@ -1232,10 +1235,11 @@ static int ground_attack(ehr_duel *d, unsigned i, unsigned key, int dir, int run
     if (key&EHR_LEAP) return start_jump(d,p,dir);
     p->buffered = p->buffer_time = 0;
     d->event[i] = EHR_SWING;
-    /* The US EZ00 standing clinch paths at 0x80037bd0 and 0x800382fc
-     * skip the separate pivot and steer during the reach itself. */
+    /* US EZ00 0x80037bd0, 0x80037f74 and 0x800382fc. Standing
+     * clinches and a fresh directional Power bypass the pivot. Neutral
+     * Power still goes through 0x800383cc even if both slots share a clip. */
     unsigned id = slot(p,act);
-    int direct = !window || ((p->pressed&EHR_POWER) && (act == EHR_CHARGE || act == EHR_MOVE_POWER)) ||
+    int direct = !window || ((p->pressed&EHR_POWER) && act == EHR_MOVE_POWER) ||
                  (!animal && (act == EHR_GRAB || act == EHR_LOW_GRAB));
     if (!(direct ? start_move(d,p,id) : face_move(d,p,id))) return 0;
     if (p->state != EHR_TURNING && window) {
@@ -1367,7 +1371,7 @@ static int decide(ehr_duel *d, unsigned i) {
         if (sword(p->costume->mesh.character)) {
             /* A fresh strike can be reserved while the blade is still
              * hidden. Held directions wait for their own window. */
-            unsigned link = p->chain ? 0 : stance_link(p,dir,0);
+            unsigned link = p->chain ? 0 : stance_link(d,p,dir,0);
             if (!link && (p->chain || (p->pressed&(EHR_HIGH|EHR_LOW))))
                 link = chain_input(p);
             if (link) return weapon_move(d,i,link);
@@ -2016,7 +2020,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             (!a->lock || p->tick + (p->state == EHR_CHARGING ?
              p->loops * (a->loop_end-a->prepare) : 0) < a->lock))
             steer(p,p->heading+(p->tick ? a->exit_turn : 0),
-                  a->slow && (p->state != EHR_CHARGING || a->track) ? 32 : 64);
+                  p->state == EHR_ARMED ||
+                  (a->slow && (p->state != EHR_CHARGING || a->track)) ? 32 : 64);
         if (p->tick < a->release && !(p->air_attack && p->loops)) p->actor.aim = EHR_FREE;
         if (a->clip.flags&128) anchor = 2;
         if (p->air_attack) {

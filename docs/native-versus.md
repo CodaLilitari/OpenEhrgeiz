@@ -167,7 +167,7 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 | `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
 | `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and the first occupied projectile slot. One revolution is 4,096 units. |
-| `combat` | `{}` | Development build only. Reads both players’ queues, charge counters, timing, hit protection, hit pause and all occupied projectile slots. |
+| `combat` | `{}` | Development build only. Reads both players’ queues, charge counters, timing, hit protection, hit pause, tracking camera, head and torso angles and all occupied projectile slots. |
 | `pose` | `{}` | Reads pelvis, torso and head on that tick. Pass `{"bones":[47,51]}` to inspect the skull and Django's jaw. Only bound joints are returned. Axes are row-major with 4,096 representing 1. Positions are in world space before the separate `post` displacement. |
 | `screenshot` | `{}` | Returns a PNG and the SHA-256 of its source PPM without advancing. |
 | `stop` | `{}` | Closes the test process and removes the temporary session directory. |
@@ -188,6 +188,7 @@ The development build adds `combat`. Use the adapter and player from the same ch
 - Use `--case holdpower-12 --mcp-at 1581` to see P1 Django's `chain` of 26568 (0x67c8) and `chain_time` of 1. Step one tick. The queued ID becomes the current action and the queue clears. `buffered` is the pending button mask, `cast_pending` a deferred cast and `next` the pending reaction. Zero means empty.
 - In `--case moveagain-8 --mcp-at 1677`, P2 Yoko has 146 units of Power. Step twice, one tick at a time. The `drain_phase` goes from 2 to 3 to 0, and the gauge drops to 145 on the second step. A repeated cast keeps the partial drain (US `EZ00.EXE`, `0x8002e3b4`).
 - Use `--case stackguard-4 --mcp-at 1937` to see Inoba let go of Koji on the next tick. Koji lands at 1967 and loses 20 HP. At 1983, `combat` reports `floor_lock` of 48. This counts ticks before the normal prone action can restart. At 2030 the counter is 1 and the pose is 47. At 2031 both are zero. Koji starts to get up at 2226.
+- With `--case pacediag-15 --mcp-at 1758`, call `combat`. The `focus` object reports the eye, pitch and yaw for the next tracking pass. It is independent of the view you see on screen. In the Dome the eye is `[3600,3952,2780]` and pitch is −439. P1 Clair's torso holds at −512 for one more tick before turning to −484. `heading` points to the opponent, `yaw` is body orientation, `twist` is torso rotation, and `look_y` and `look_z` track her head. A full turn is 4096 units.
 - `hit_protected` reads the action's protection against strikes and grabs. At `--case power-9 --mcp-at 1570`, Jo is protected before he changes form. The flag clears on wolf idle at tick 1604. See US `EZ00.EXE` at `0x8002f6b8` and `0x80030718` for setting bit 29, `0x8004ec10` for grabs and `0x80050070` for hit resolution.
 - `charging` tells whether the charge clock is running. `power_ticks` can retain the previous charge during the released move. Compare it to `power_limit` (75). `drain_phase` tracks equipment or transformation costs separately. `start`, `finish` and `fire` are action timing fields. `tick` counts from zero within the clip, while `ticks` is the match time.
 
@@ -248,6 +249,8 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
+The development set includes 3,148 recordings. The two players match across 1,856,073 paired ticks and 95,605,023 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. Each additional group repeats the same input patterns for all 17 combatants, including Django and Zack. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
 | Suite | Extra cases | Inputs |
@@ -267,10 +270,15 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
 | `release` | 119 | Let go of the direction just after running High, Low, Heavy, Grab, guarded High, guarded Low or Power |
 | `chords` | 272 | Press a second button one to three ticks after the first, with or without overlap. Change the run direction input on the same tick or keep running. |
+| `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
 | `repeat` | 68 | Forward + Power once or three times, followed by Guard or another forward + Power |
 | `interrupt` | 119 | Opposing grab at five offsets, or a simultaneous High or Low against Power |
 | `drive` | 119 | High, Low, High + Low, Guard, Up, Guard + High or Guard + Low while holding Power |
 | `wake` | 272 | Direction, High, Low, High + Low, Power, Leap, Guard, Grab and directional strikes on the floor, plus early High and two inputs during the fall |
+
+The standalone software renderer test also runs Zack (234) against Cloud (183) on Elevator. Replay US ticks 1360–1519, with P1 Left and P2 Right for 11 ticks from 1389, then Power on both pads for five ticks from 1437. They turn at 1438 and draw at 1453. Each has 199 units left by 1519. Neutral Power follows the turn path at `0x800383cc`. Directional Power can skip it at `0x80037f74`, even when the two actions use the same sword draw.
+
+Compare `pacediag-13` with `pacetop-13`. A diagonal can qualify for two directions at once. Sephiroth steps forward because the first matching link in his stance wins. Up alone switches him to the second stance. When he steps sideways he turns at most 32 angle units per tick. See US `EZ00.EXE` at `0x80036dd4`, `0x80038a58` and `0x80038fd4`. The camera pitch change near the ropes in `pacediag-15` comes from `0x8005b138`.
 
 In `stackguard-2`, Godhand has three live mines at US tick 1785. Guard sets off the oldest at 1786. Both fighters have 174 HP at 1787. Check again at 1795 to see the other two disappear in the chain reaction. Compare with `stackpower-2` to see what a fourth Power does instead.
 

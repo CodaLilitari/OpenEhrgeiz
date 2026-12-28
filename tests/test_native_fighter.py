@@ -265,6 +265,13 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(lift.returncode, 0, lift.stderr)
                 state = json.loads((root / "lift.json").read_bytes())
                 self.assertTrue(all(p["equipped"] for p in state["players"]))
+                # US Elevator, records 234 and 183, ticks 1360–1519. Both
+                # turn at 1438 before drawing at 1453. Check game state
+                # before attributing a changed software frame to rendering.
+                self.assertEqual([(p["action"], p["tick"], p["yaw"], p["position"], p["meter"])
+                                  for p in state["players"]],
+                                 [(0x6382, 25, 3489, [-1477, 882, 1104], 199),
+                                  (0x6382, 25, 1441, [1461, 882, -1086], 199)])
                 if platform.machine().lower() in ("x86_64", "amd64") and sys.platform in ("win32", "linux"):
                     self.assertEqual(hashlib.sha256((root / "lift.ppm").read_bytes()).hexdigest(),
                                      "9264513f9ca2834c0cc4ed5149363cba8f1a2e4603fa3ec44e131cfba3f237bc")
@@ -674,6 +681,18 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual([(p["action"], p["transformed"], p["meter"]) for p in players],
                                  [(0x6196, True, 142), (0x6196, False, 142), (0x6196, False, 142)])
                 self.assertEqual([p["position"] for p in players[1:]], [change, landing])
+
+        # The Dome camera tilts as Clair reaches the side. With Jo behind
+        # her, the eye governs exactly when the torso starts to turn.
+        calls = check_versus.mcp_replay("pacediag-15", 1758)
+        replies = client(root, cli, image, [(r["name"], r["arguments"]) for r in calls] +
+                         [("combat", {}), ("step", {"frames": 1}), ("combat", {}),
+                          ("step", {"frames": 1}), ("combat", {}), ("stop", {})])
+        self.assertFalse(any(r["isError"] for r in replies))
+        self.assertEqual(data(3)["focus"], {"eye": [3600, 3952, 2780], "pitch": -439, "yaw": 0})
+        self.assertEqual([(p["heading"], p["yaw"], p["look_y"], p["twist"]) for p in
+                          (data(i)["players"][0] for i in (3, 5, 7))],
+                         [(2065, 3584, 268, -512), (2066, 3584, 273, -512), (2067, 3584, 283, -484)])
 
         # A second hit at zero lift sends Sasuke straight down.
         # US EZ00 ticks 1659, 1666, 1679 and 1709 include the floor turn.

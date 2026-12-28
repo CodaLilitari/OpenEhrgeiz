@@ -12,7 +12,9 @@ For development builds, start with the [combat comparisons](native-versus.md#dev
 
 Call `combat` after a replay to inspect the input window, pending attacks and every occupied projectile slot. Start with `slipm1-3` at tick 1513 for a running attack or `drivestep-8` at tick 1628 for the cord hitting a wall. Airborne casts, smoke, Yoko’s cord and planted mines are part of the projectile checks. In `forwardpower-2`, press P2 Guard at tick 1650 to detonate a mine early.
 
-Next compare longer strings, interruptions while changing form and the transition into the next round. Keep the US reference build separate from the native executable.
+The `interrupt`, `repeat` and `pace` suites test changing form under pressure, repeated casts and movement while armed. Check `stackguard-4` for the throw, landing damage and `floor_lock` countdown and `pacediag-15` for Clair's head and torso turn. Use the `focus` field of `combat` to reproduce the tracking eye at the side of the Dome.
+
+Next compare longer strings and the transition into the next round. Keep the US reference build separate from the native executable.
 
 ### Latest release
 

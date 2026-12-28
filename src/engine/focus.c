@@ -97,6 +97,10 @@ static void frame(ehr_focus *f, vec a, vec b, int first_height, int opening) {
      * Pivot around their mean depth after the dolly step. */
     int xgap = abs(points[0].x-points[1].x), zgap = abs(points[0].z-points[1].z);
     int goal = f->rest;
+    /* US EZ00 0x8005b138. The Dome steepens at either side of
+     * the ring. The camera position here precedes this tick's dolly. */
+    if (f->stage == EHR_DOME && abs(f->eye.x) > 3072)
+        goal -= smaller(125,(abs(f->eye.x)-3072)*170/1024);
     /* US EZ00 0x8005af70. Underground steepens over the center;
      * Shelter flattens the viewing angle as the eye backs away. */
     if (f->stage == EHR_UNDERGROUND &&

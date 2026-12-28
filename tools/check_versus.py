@@ -603,6 +603,19 @@ def repeat_cast_trials() -> dict:
     return cases
 
 
+def pace_trials() -> dict:
+    """Move after Power, including both bits of a diagonal stance input."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        forward, back = ("left", "right") if side else ("right", "left")
+        for tag, key in (("pacein", forward), ("paceout", back), ("pacetop", "up"),
+                         ("pacediag", "up " + forward)):
+            pad = list(close_range("circle", side, 5))
+            pad[side] += "\n" + chord(key, 1620, 70)
+            cases[f"{tag}-{who}"] = (one, two, 1970, *pad)
+    return cases
+
+
 def interrupt_trials() -> dict:
     """Try to catch the start, release and recovery of a standing Power."""
     cases = {}
@@ -633,6 +646,7 @@ add_suite("release", release_trials())
 add_suite("chords", chord_trials())
 add_suite("repeat", repeat_cast_trials())
 add_suite("interrupt", interrupt_trials())
+add_suite("pace", pace_trials())
 
 
 def pads(text: str, start: int, last: int) -> list[int]:
