@@ -27,7 +27,8 @@ typedef enum ehr_state {
     EHR_DEFLECTING, EHR_REELING, EHR_RECOVERING, EHR_JUMPING,
     EHR_FALLING, EHR_TURNING, EHR_RECOILING, EHR_GRAPPLING, EHR_PRONE, EHR_GETTING_UP,
     EHR_CHARGING, EHR_CASTING, EHR_ARMED, EHR_STUMBLING, EHR_BEAST, EHR_REVERTING,
-    EHR_RETRACTING, EHR_TETHERED, EHR_BEAST_MOVE, EHR_BEAST_STOP, EHR_DESCENDING, EHR_STUNNED, EHR_WALKING, EHR_DODGING
+    EHR_RETRACTING, EHR_TETHERED, EHR_BEAST_MOVE, EHR_BEAST_STOP, EHR_DESCENDING, EHR_STUNNED, EHR_WALKING,
+    EHR_DODGING, EHR_SIDESTEPPING, EHR_EVADING
 } ehr_state;
 
 typedef enum ehr_event {
@@ -65,6 +66,7 @@ typedef struct ehr_combatant {
     unsigned elevation, landing_damage, breakfall, juggled, was_airborne, was_crouched, skimming, side_hit, windup, downward;
     unsigned walk_way, from_walk, step_index, guard_stride;
     int16_t step_history[16];
+    unsigned step_moving, run_window;
     uint8_t pad_history[22], tap_jump;
     int direction, cast_yaw, impulse_yaw, heading, run_yaw, turn_yaw, turn_sample;
     ehr_state state, response;

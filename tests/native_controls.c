@@ -156,6 +156,34 @@ static void selector(const char *path) {
     }
     REQUIRE(g.duel.player[0].pressed==EHR_HIGH && g.duel.player[1].pressed==EHR_LOW);
     REQUIRE(g.stats[0].swings==1 && g.stats[1].swings==1);
+    /* Both players hold Guard, tap Up for four ticks, relax for
+     * two and press Up again. Exercise the actual SDL edge latches. */
+    REQUIRE(match_key(&g,RESTART));
+    for (unsigned i=0; i<EHR_LEAD_IN; ++i) REQUIRE(match_tick(&g,0,0));
+    REQUIRE(g.screen==PLAYING);
+    key(SDL_SCANCODE_R,true);
+    REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,true));
+    for (unsigned i=0; i<9; ++i) {
+        if (i==1 || i==5 || i==7) {
+            key(SDL_SCANCODE_UP,i!=5);
+            REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_DPAD_UP,i!=5));
+        }
+        pump();
+        control_sample(&c,&g,held);
+        unsigned expected=EHR_GUARD | ((i>=1 && i<5) || i>=7 ? EHR_UP : 0);
+        REQUIRE(held[0]==expected && held[1]==expected);
+        REQUIRE(match_tick(&g,held[0],held[1]));
+        if (i==6 || i==8) {
+            ehr_state state=i==6 ? EHR_SIDESTEPPING : EHR_EVADING;
+            REQUIRE(g.duel.player[0].state==state && g.duel.player[1].state==state);
+        }
+    }
+    key(SDL_SCANCODE_UP,false);
+    key(SDL_SCANCODE_R,false);
+    REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_DPAD_UP,false));
+    REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,false));
+    pump();
+    check(0,0);
     press(pad,SDL_GAMEPAD_BUTTON_START);
     REQUIRE(g.screen==PAUSE);
     press(pad,SDL_GAMEPAD_BUTTON_EAST);
@@ -171,7 +199,7 @@ static void selector(const char *path) {
     crossing(disc,EHR_COMPUTER,0);
     free(disc);
     puts("Six CPU pursuits across ledges passed.");
-    puts("44 outfits per player, 11 arenas, mixed keyboard and pad attacks, pause and return to setup passed.");
+    puts("44 outfits per player, 11 arenas, mixed keyboard and pad attacks, guard rolls, pause and return to setup passed.");
 }
 
 int main(void) {

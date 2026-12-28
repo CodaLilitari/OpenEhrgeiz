@@ -117,6 +117,16 @@ class Replay(unittest.TestCase):
                   '\n    [167] = {{1, "TRIANGLE", false}}')
         self.assertIn(first, early)
         self.assertEqual(early.replace(first, second), late)
+        # Press Guard during Doza's turn, then try a P2 double tap
+        # with Guard already down on the Lee vs Yoko route.
+        turn = check_redux.schedule("turnguard-7")
+        self.assertIn('[96] = {{1, "UP", true}}', turn)
+        self.assertIn('[100] = {{1, "R2", true}}', turn)
+        roll = check_redux.schedule("guardroll-8")
+        self.assertIn('[85] = {{2, "R2", true}}', roll)
+        self.assertIn('[86] = {{2, "UP", true}}', roll)
+        self.assertIn('[90] = {{2, "UP", false}}', roll)
+        self.assertIn('[92] = {{2, "UP", true}}', roll)
 
     def test_projectile_positions_keep_count_and_order_in_time(self):
         saved = json.loads((ROOT / "data/versus-shots-us.json").read_text(encoding="ascii"))
@@ -626,6 +636,24 @@ class NativeFighter(unittest.TestCase):
             result = client(root, cli, image, calls + [("combat", {}), ("stop", {})])
             self.assertFalse(any(r["isError"] for r in result))
             return tuple(json.loads(r["content"][0]["text"])["players"] for r in result[-3:-1])
+
+        # US EZ00.EXE 0x800297dc, 0x80038588, 0x80038748. Check the
+        # direction of the body and the head and torso correction on
+        # the first pose after a change of input, from both sides.
+        for case, tick, side, action, yaw, angles in (
+                ("tapdodge-14", 1508, 0, 0x50b7, 2992, (49, -158, 57)),
+                ("latereverse-14", 1509, 0, 0x50b2, 2992, (55, -149, 29)),
+                ("tapdodge-7", 1508, 0, 0x50b2, 2992, (60, -210, 28)),
+                ("stepguard-14", 1508, 0, 0x51ea, 2944, (45, -38, -3)),
+                ("walkguard-14", 1509, 0, 0x5289, 2944, (10, -27, -13)),
+                ("turnguard-7", 1514, 0, 0x5e17, 4032, (-161, -245, -512)),
+                ("guardroll-8", 1507, 1, 0x50bf, 1086, (60, -72, 7)),
+                ("guardroll-12", 1531, 0, 0x6791, 2523, (87, -374, 0))):
+            with self.subTest(case=case):
+                _, players = sample(case, tick)
+                body = players[side]
+                self.assertEqual((body["action"], body["tick"], body["yaw"]), (action, 0, yaw))
+                self.assertEqual((body["look_z"], body["look_y"], body["twist"]), angles)
 
         # A one-tick shift lets Doza start a jab that Godhand interrupts.
         # The US disc boot and the separate observer agree on both paths.

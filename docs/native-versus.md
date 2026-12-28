@@ -53,6 +53,8 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Tap High three times, or High, Low, High | An early press can reserve a follow-up through block recoil. Whether it links depends on the fighter, the hit and the timing. |
 | After a standing catch, hold forward or tap High | Try a shove or an early strike while you have a grip. Lee goes straight into his throw. Django strikes on the grab input. |
 | Hold Low guard and a direction | Walk facing your opponent. Doza opens with a dash. Django can dodge to the side. |
+| Hold Low guard and tap Up, then tap Up again | Most fighters sidestep and roll. Try a short first tap, two ticks of neutral and a second press. Django has a separate dodge. |
+| Run forward and reverse quickly | The length of the run and the pause before reversing can both change the turn. Try Koji, then Doza. |
 | Tap Low guard briefly | The rise starts partway through, based on how far you ducked. |
 | Press High, Low, Leap or Low guard after a knockdown | Choose a recovery from the floor. Try a fresh press after landing. |
 | Hold a direction on the floor | Roll that way. Holding through the roll can extend it. Django stands up instead. |
@@ -141,7 +143,7 @@ Use `--versus --stages` to list the choices without loading any media. Both exam
 
 Run `ehrgeiz-fighter --versus --disc US.bin --stage 1 --check` for all 1,936 ordered outfit pairs, including mirrors. Repeat for numbers 2 through 11 to cover 21,296 matches. The [test](../src/versus/main.c) cycles through the real selector and runs seeded CPU matches with pause, score and rematch. For each outfit it also checks both previews through tick 360, runs to opposite sides of the arena and charges a jump on each side. It checks the projected fighter vertices against the screen edges and HUD during those exercises and every 96 ticks in the CPU matches. Rebuild with `--test-controls` to run [keyboard, virtual controller and sound tests](../tests/native_controls.c). They exercise disconnect and reconnect without a physical controller.
 
-For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then pauses and returns to setup. It also puts the CPU above and below its opponent and checks that it can close the gap and hit. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
+For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then restarts for a guarded sidestep and roll on both devices before pausing and returning to setup. It also puts the CPU above and below its opponent and checks that it can close the gap and hit. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
 
 For an offline run, add `--headless` to the build command. The resulting `ehrgeiz-fighter-cli` needs no SDL. For example, put these held inputs into `input.txt` outside the checkout.
 
@@ -282,8 +284,10 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `liftlow-3` | Lee taps Low eight ticks after Leap. His meter drops from 208 to 168 at tick 1509 and stays there when the attack fires. | 396 | 20,196 |
 | `earlyreply-2` | Doza taps High at US tick 1575. The input expires and he blocks Godhand’s next attack at 1588 with 184 HP. | 640 | 33,280 |
 | `reply-2` | Shift that tap to 1576. Doza starts his punch at 1588. Godhand catches him on the first tick and leaves him at 172 HP. | 640 | 33,280 |
+| `turnguard-7` | Doza taps Up twice and presses Guard during the turn. At 1514 he is still turning at yaw 4032, with torso twist −512. | 460 | 23,920 |
+| `guardroll-8` | P2 Yoko holds Guard before tapping Up twice. She begins the roll at 1507 with yaw 1086. | 456 | 23,256 |
 
-All six runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 3,172 paired ticks and 163,912 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All eight runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 4,088 paired ticks and 211,088 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -302,7 +306,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,404 recordings. The two players match across 2,040,089 paired ticks and 105,050,608 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,540 recordings. The two players match across 2,102,297 paired ticks and 108,252,624 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round. These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -324,6 +328,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `release` | 119 | Let go of the direction just after running High, Low, Heavy, Grab, guarded High, guarded Low or Power |
 | `chords` | 272 | Press a second button one to three ticks after the first, with or without overlap. Change the run direction input on the same tick or keep running. |
 | `taps` | 34 | Double-tap Forward for a held jump and Up for the shortest qualifying second press |
+| `turns` | 136 | Reverse after seven or eight ticks, reverse after three or four neutral ticks, tap Up for seven or eight ticks in guard, or repeat Up with early or late guard |
 | `takeoff` | 68 | Press Leap with High or Low, High four ticks later or Low eight ticks later, for all 17 fighters |
 | `combos` | 85 | Three to six timed presses per fighter against a neutral opponent, low guard, a fixed reply and two replies a tick apart |
 | `rounds` | 16 | Koji and Inoba through the end of a round, including the last scoring kick, a late throw, a landing catch and the same buttons a tick apart |
@@ -425,6 +430,8 @@ See US `EZ00.EXE` at `0x80070ef0` (steering), `0x80072df8` and `0x800730f0` (lau
 
 The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by the [disc manifest](../data/disc-us.json). All file offsets and runtime addresses below refer to that executable.
 
+- Compare `tapdodge-14` and `latereverse-14`. Koji runs for four ticks before reversing. With three ticks in neutral he selects action `0x50b7` at 1508. Four neutral ticks give `0x50b2` at 1509. Doza uses `0x50b2` in both. See `0x800297dc` for the previous stride, the direction history and the Doza exception. `0x80029a50` sets movement from the preceding heading.
+- In `stepguard-14`, seven ticks of Up with Guard held give Koji a sidestep. In `walkguard-14`, eight ticks bring him back to guard. See `0x8003d2e4` and `0x80026e1c`. Repeating a tap during guard can select a roll (`0x8003cab4`, `0x80038588`). `0x80038748` checks when the player can interrupt the step. Compare `guardroll-12` with `guardroll-8` for Django's and Yoko's responses.
 - A second Power press can reserve an action through the ordinary command links. Compare `ptap-16` with `max-16` to see Yuffie's second projectile and the automatic sequence at full charge. In `ptap-3`, Lee catches Yoko on the ground. The floor response, height and distance come from option 20 (`0x80050ce8`). The last contact joint stays relevant until the next active strike window.
 - Jo's transformed run can take a short stop scheduled by option C0 (`0x80030ac0`, `0x800275fc`). Compare `power-9-advance` with the longer movement in `stepblade-9`.
 - `0x8003b800` selects the aerial High by time to landing. Compare `backleap-14` with `airguard-14`. A hit on guard adds to the attacker's downward velocity (`0x8005078c`). An unguarded hit replaces it (`0x800514ec`). Both add horizontal recoil. A running air cast in `rushpower-11` uses the pre-turn heading for recoil.

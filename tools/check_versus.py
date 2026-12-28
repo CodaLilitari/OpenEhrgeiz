@@ -637,6 +637,27 @@ def tap_trials() -> dict:
     return cases
 
 
+def turn_trials() -> dict:
+    """Repeat the guard and running turn boundaries from both starting sides."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        toward, away = ("left", "right") if side else ("right", "left")
+        for tag, keys in (
+            ("quickturn", ((toward, 1500, 7), (away, 1507, 18))),
+            ("longturn", ((toward, 1500, 8), (away, 1508, 18))),
+            ("tapdodge", ((toward, 1500, 4), (away, 1507, 18))),
+            ("latereverse", ((toward, 1500, 4), (away, 1508, 18))),
+            ("stepguard", (("up", 1500, 7), ("r2", 1499, 36))),
+            ("walkguard", (("up", 1500, 8), ("r2", 1499, 36))),
+            ("turnguard", (("up", 1500, 4), ("up", 1506, 21), ("r2", 1510, 14))),
+            ("guardroll", (("up", 1500, 4), ("up", 1506, 21), ("r2", 1499, 35))),
+        ):
+            pads = ["", ""]
+            pads[side] = "\n".join(chord(*entry) for entry in keys)
+            cases[f"{tag}-{who}"] = (one, two, 1870, *pads)
+    return cases
+
+
 def takeoff_trials() -> dict:
     """Separate initial Leap chords from strikes before the launch frame."""
     cases = {}
@@ -731,6 +752,7 @@ add_suite("repeat", repeat_cast_trials())
 add_suite("interrupt", interrupt_trials())
 add_suite("pace", pace_trials())
 add_suite("taps", tap_trials())
+add_suite("turns", turn_trials())
 add_suite("takeoff", takeoff_trials())
 add_suite("combos", combo_trials())
 
