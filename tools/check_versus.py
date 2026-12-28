@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Replay the same buttons in native versus and the US reference.
 
-Requires an external top00 and ez00 headless build and the US BIN. Data
-and observations stay outside the checkout. See docs/native-versus.md.
+Use the US BIN alone with --native-only, or also supply external top00
+and ez00 headless builds for a fresh comparison. See docs/native-versus.md.
 """
 from __future__ import annotations
 
@@ -513,7 +513,55 @@ def mcp_replay(name: str, tick: int) -> list[dict]:
             {"name": "pose", "arguments": {}}]
 
 
-def compare(name: str, folder: Path, start: int, last: int) -> tuple[int, int]:
+def run_native(name: str, native: Path, disc: Path, folder: Path) -> None:
+    _, _, last, p1, p2 = CASES[name]
+    start, _, records = selection(name)
+    with (folder / "buttons.bin").open("xb") as out:
+        for x, y in zip(pads(p1, start, last), pads(p2, start, last)):
+            out.write(struct.pack("<HH", x, y))
+    run = [native, disc, *map(str, records)]
+    if name in ARENAS:
+        run.append(str(ARENAS[name][0] - 1))
+    subprocess.run(run, cwd=folder, check=True, timeout=60)
+    if (folder / "native.bin").stat().st_size != 2*(last-start)*RECORD:
+        raise SystemExit(f"{name} incomplete native trace")
+
+
+def fingerprints(traces: dict[str, str]) -> dict[str, str]:
+    """Bind each trace to its inputs and opening. Keep one digest per roster sweep."""
+    groups = {}
+    for suite, names in SUITES.items():
+        for name in names:
+            if name not in traces:
+                continue
+            key = suite if suite == "baseline" else suite + "/" + name.rsplit("-", 1)[0]
+            groups.setdefault(key, []).append((name, selection(name), ARENAS.get(name), CASES[name], traces[name]))
+    return {key: hashlib.sha256(json.dumps(sorted(group), separators=(",", ":")).encode("ascii")).hexdigest()
+            for key, group in groups.items()}
+
+
+def native_check(cc: str, disc: Path, root: Path, suite: str | None) -> None:
+    """Detect regressions against previous matches without running the US player."""
+    expected = json.loads((trial.ROOT / "data/versus-us.json").read_text(encoding="ascii"))
+    native = trial.native_driver(cc, root, "versus", trial.TOOLS)
+    groups = [suite] if suite else list(SUITES)
+    for group in groups:
+        traces = {}
+        for name in SUITES[group]:
+            with tempfile.TemporaryDirectory(dir=root) as work:
+                folder = Path(work)
+                run_native(name, native, disc, folder)
+                traces[name] = trial.arcade_cache.digest(folder / "native.bin")
+        actual = fingerprints(traces)
+        wanted = {k: v for k, v in expected.items() if k.split("/")[0] == group}
+        if actual != wanted:
+            changed = sorted(k for k in actual.keys() | wanted.keys() if actual.get(k) != wanted.get(k))
+            raise SystemExit(f"Changed inputs or poses in {', '.join(changed)}. "
+                             f"Run --suite {group} against the US player to locate the first difference.")
+        print(f"{group}  {len(traces)} native traces matched the saved checksums", flush=True)
+
+
+def compare(name: str, folder: Path, start: int, last: int) -> tuple[int, int, str]:
     actual = memoryview((folder / "native.bin").read_bytes())
     reference = memoryview((folder / "reference.bin").read_bytes())
     ticks = last - start
@@ -549,7 +597,7 @@ def compare(name: str, folder: Path, start: int, last: int) -> tuple[int, int]:
         raise SystemExit(f"{name} unexpected knockout time {ko}")
     print(f"{name}  {ticks} matching ticks for both players  KO {ko or '-'}  "
           f"{STATE.size // 4} fields and {poses} joint transforms  SHA-256 {digest.hexdigest()}", flush=True)
-    return ticks, poses
+    return ticks, poses, digest.hexdigest()
 
 
 def main():
@@ -558,13 +606,17 @@ def main():
     parser.add_argument("--exes", type=Path)
     parser.add_argument("--psx-work", type=Path)
     parser.add_argument("--cc", default=trial.base.find_cc())
+    parser.add_argument("--native-only", action="store_true",
+                        help="Compare native traces with saved hashes, without a reference build")
     subset = parser.add_mutually_exclusive_group()
-    subset.add_argument("--case", choices=list(CASES), action="append", help="Repeat for a subset")
+    subset.add_argument("--case", choices=list(CASES), metavar="NAME", action="append", help="Repeat for a subset")
     subset.add_argument("--suite", choices=list(SUITES), help="Compare one group of recordings")
     parser.add_argument("--mcp-at", type=int, metavar="TICK",
                         help="Only print native MCP calls to pause one case at this reference tick")
     args = parser.parse_args()
     if args.mcp_at is not None:
+        if args.native_only:
+            parser.error("--mcp-at does not run comparisons")
         if not args.case or len(args.case) != 1:
             parser.error("--mcp-at requires exactly one --case")
         try:
@@ -572,15 +624,23 @@ def main():
         except ValueError as error:
             parser.error(str(error))
         return
-    if not (args.disc and args.exes and args.psx_work):
-        parser.error("Comparison requires --disc, --exes and --psx-work")
+    if args.native_only and args.case:
+        parser.error("--native-only checks complete groups. Select one with --suite")
+    if not args.disc or (not args.native_only and not (args.exes and args.psx_work)):
+        parser.error("Supply --disc with --native-only, or --disc, --exes and --psx-work")
     if not args.cc:
         parser.error("A C11 compiler is required")
-    build = trial.arcade_cache.external(args.psx_work)
-    disc, exes = args.disc.resolve(), args.exes.resolve()
+    disc = args.disc.resolve()
     manifest = json.loads((trial.ROOT / "data/disc-us.json").read_text(encoding="utf-8"))
     if trial.arcade_cache.digest(disc) != manifest["image"]["sha256"]:
         parser.error("Expected the US raw BIN for this reference check")
+    if args.native_only:
+        scratch = trial.arcade_cache.external(Path(tempfile.gettempdir()))
+        with tempfile.TemporaryDirectory(dir=scratch, prefix="versus-native-") as temp:
+            native_check(args.cc, disc, Path(temp), args.suite)
+        return
+    build = trial.arcade_cache.external(args.psx_work)
+    exes = args.exes.resolve()
     for prog in ("top00", "ez00"):
         if trial.arcade_cache.digest(exes / f"{prog.upper()}.EXE") != manifest["executables"][prog]["sha256"]:
             parser.error(f"Expected the US executable for {prog}")
@@ -593,21 +653,18 @@ def main():
                                          exes, str(disc), root / "title.bin", disabled)
         cases = dict.fromkeys(SUITES[args.suite] if args.suite else args.case or CASES)
         total_ticks = total_poses = 0
+        traces = {}
         for name in cases:
             one, two, last, p1, p2 = CASES[name]
-            start, outfits, records = selection(name)
+            start, outfits, _ = selection(name)
             folder = root / name
             folder.mkdir()
-            with (folder / "buttons.bin").open("xb") as out:
-                for x, y in zip(pads(p1, start, last), pads(p2, start, last)):
-                    out.write(struct.pack("<HH", x, y))
-            # Run the independent program first, before reference.bin even exists.
-            run = [native, disc, *map(str, records)]
+            # Run independently, before reference.bin even exists.
+            run_native(name, native, disc, folder)
             select = []
             variant = 26
             if name in ARENAS:
-                number, selector, variant, _ = ARENAS[name]
-                run.append(str(number - 1))
+                _, selector, variant, _ = ARENAS[name]
                 select += ["--poke", f"870:0x800f6cac={selector}"]
             for j, (who, costume) in enumerate(zip((one, two), outfits)):
                 select += ["--poke", f"870:{0x800ea9c8+4*j:#x}={who}",
@@ -616,7 +673,6 @@ def main():
                 # Third outfits need the title's unlock flags. Change only
                 # this observation process, without a save or memory card.
                 select += ["--poke", "870:0x801f19f8=255", "--poke", "870:0x801f19fc=196608"]
-            subprocess.run(run, cwd=folder, check=True, timeout=60)
             cmd = [observe, exes / "EZ00.EXE", "--stack", "0x801ffff0", "--disc", disc,
                    "--frames", str(last+2), "--disable-device", disabled, "--vram-in", title,
                    "--input", trial.inputs(folder, 1, p1), "--input2", trial.inputs(folder, 2, p2),
@@ -626,13 +682,15 @@ def main():
                                              EHR_TRIAL_LAST=str(last), EHR_TRIAL_VARIANT=str(variant)))
             if result.returncode != trial.launch.PSX_STOP_BUDGET:
                 raise SystemExit(f"{name} observer stopped {result.returncode}, {result.stderr[-300:]!r}")
-            ticks, poses = compare(name, folder, start, last)
+            ticks, poses, traces[name] = compare(name, folder, start, last)
             # Reclaim each pair of temporary pose traces before recording
             # the next bout. A full run only needs one pair at a time.
             (folder/"native.bin").unlink()
             (folder/"reference.bin").unlink()
             total_ticks += ticks
             total_poses += poses
+        if not args.case:
+            print(json.dumps(fingerprints(traces), indent=2, sort_keys=True))
         print(f"{len(cases)} cases, {total_ticks} matching ticks for both players, "
               f"{total_poses} matching joint transforms")
 

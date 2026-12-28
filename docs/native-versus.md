@@ -193,7 +193,15 @@ For direct testing without Python, run `--versus --disc US.bin --agent` in a scr
 
 ## Compare against the US player
 
-Only this developer comparison needs psyq-recomp and an external [headless reference build](native-fighter.md) of TOP00 and EZ00. Provide the raw BIN and the directory containing both US executables. Keep observations and builds outside the checkout.
+For a fast regression check, use the original US BIN, Python and a C11 compiler. Run one group or omit `--suite` for all groups.
+
+~~~sh
+python3 -B tools/check_versus.py --disc US.bin --native-only --suite defense
+~~~
+
+This builds just the native driver and checks [saved SHA-256 values](../data/versus-us.json). Each checksum includes the exact inputs, fighters, stage, frame range and full native trace hashes. The baseline uses the [published v0.7.0 traces](releases/v0.7.0-arenas.json). The other groups have one checksum per input sequence across the roster. No poses, original executable or game files are stored in that list.
+
+For a fresh comparison with the US player, omit `--native-only`. A difference identifies the first tick, player and field or joint. A successful run over a complete suite prints its checksums so you can compare them with the saved list. This comparison needs psyq-recomp and an external [headless reference build](native-fighter.md) of TOP00 and EZ00. Provide the raw BIN and the directory containing both US executables. Keep observations and builds outside the checkout.
 
 ~~~sh
 python3 -B tools/check_versus.py --disc US.bin --exes /path/to/game --psx-work /path/to/reference

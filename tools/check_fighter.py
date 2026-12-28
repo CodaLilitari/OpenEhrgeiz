@@ -30,6 +30,22 @@ EXPECTED = ("bc6f4f860855f37f52f2069b3219d57e489bdb135c4cd4c2492f24072fb0f924",
             "344f93d3bc0f56fe449176b5cc8af64dfeaa348b763936779e8e6950844a41fe")
 
 
+def native_driver(cc: str, folder: Path, name: str, root: Path) -> Path:
+    """Build the comparison driver without the translator or an observer."""
+    source = ROOT / "src"
+    compare = folder / ("compare_" + name + SUFFIX)
+    units = ("catalog", "motion", "fighter", "rig", "blend", "texture", "combat", "contact")
+    if name == "versus":
+        units += ("actions", "duel", "focus", "stage")
+    subprocess.run([cc, "-std=c11", "-O2", "-D_CRT_SECURE_NO_WARNINGS", "-I", source,
+                    "-Wall", "-Wextra", "-Werror", *build_viewer.windows_console(cc),
+                    root / f"compare_{name}.c", source / "viewer/entry.c", source / "viewer/disc.c",
+                    *(source / "engine" / f"{unit}.c" for unit in units),
+                    *([] if os.name == "nt" else ["-lm"]), "-o", compare],
+                   cwd=folder, check=True, timeout=120)
+    return compare
+
+
 def binaries(cc: str, build: Path, folder: Path, *, versus=False) -> dict[str, tuple[Path, Path]]:
     objects = build / "build/obj-ez00"
     generated = build / "generated/ez00"
@@ -49,19 +65,12 @@ def binaries(cc: str, build: Path, folder: Path, *, versus=False) -> dict[str, t
     files += [objects / ("rt_" + Path(name).stem + ".o") for name in base.RUNTIME_SOURCES]
     files += [objects / f"src_{p.parent.name}_{p.stem}.o" for p in base.target_sources("ez00")
               if p.name != "ehrgeiz_game.c"]
-    units = ("catalog", "motion", "fighter", "rig", "blend", "texture", "combat", "contact")
-    if versus:
-        units += ("actions", "duel", "focus", "stage")
     tools = {}
     for name, root in ((("versus", TOOLS),) if versus else (("fighter", TOOLS), ("motion", ROOT / "probes"))):
         observe = folder / ("observe_" + name + SUFFIX)
-        compare = folder / ("compare_" + name + SUFFIX)
         compile_with(*reference, root / f"observe_{name}.c", "init.o", *files,
                      "-lws2_32" if os.name == "nt" else "-rdynamic", "-o", observe)
-        compile_with("-Wall", "-Wextra", "-Werror", *build_viewer.windows_console(cc),
-                     root / f"compare_{name}.c", source / "viewer/entry.c", source / "viewer/disc.c",
-                     *(source / "engine" / f"{unit}.c" for unit in units),
-                     *([] if os.name == "nt" else ["-lm"]), "-o", compare)
+        compare = native_driver(cc, folder, name, root)
         tools[name] = observe, compare
     return tools
 

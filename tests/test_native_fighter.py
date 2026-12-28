@@ -68,6 +68,19 @@ class Replay(unittest.TestCase):
                 self.assertEqual(actors, roster, prefix)
         self.assertEqual(trials, set(check_versus.CASES))
 
+    def test_native_checksums_cover_all_sweeps_and_release_traces(self):
+        expected = json.loads((ROOT / "data/versus-us.json").read_text(encoding="ascii"))
+        groups = check_versus.fingerprints(dict.fromkeys(check_versus.CASES, ""))
+        self.assertEqual(set(groups), set(expected))
+        for value in expected.values():
+            self.assertEqual(len(bytes.fromhex(value)), 32)
+        release = json.loads((ROOT / "docs/releases/v0.7.0-arenas.json").read_text(encoding="utf-8"))
+        traces = {name: data["sha256"] for name, data in release["matched"].items()}
+        self.assertEqual(set(traces), set(check_versus.SUITES["baseline"]))
+        self.assertEqual(check_versus.fingerprints(traces)["baseline"], expected["baseline"])
+        traces["knockout"] = "0"*64
+        self.assertNotEqual(check_versus.fingerprints(traces)["baseline"], expected["baseline"])
+
     def test_mcp_input_matches_both_reference_pads(self):
         for name, (_, _, last, p1, p2) in check_versus.CASES.items():
             with self.subTest(case=name):
