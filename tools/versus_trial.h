@@ -4,6 +4,14 @@
 #define EHR_VERSUS_TRIAL_H
 #include <stdint.h>
 
+/* Kept separate to preserve the release fighter recordings. */
+enum { TRIAL_SHOTS = 8 };
+typedef struct trial_shots {
+    uint32_t count;
+    int32_t position[TRIAL_SHOTS][3];
+} trial_shots;
+_Static_assert(sizeof(trial_shots) == 100, "unexpected shot layout");
+
 enum { TRIAL_BONES = 70 };
 typedef struct trial_joint {
     int16_t axes[9], present;

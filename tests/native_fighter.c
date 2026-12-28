@@ -540,6 +540,13 @@ static void terrain(void) {
     assert(ehr_stage_clip(&s,base,0,1700,&wall).x==-312 && wall==1024);
     assert(ehr_stage_clip(&s,base,1600,3300,&wall).x==0 && !wall);
     assert(ehr_stage_clip(&s,(ehr_vec){0,0,350},0,1700,&wall).x==0 && !wall);
+    int outside;
+    s.plane[0].flags = 0xc08;
+    assert(ehr_stage_shot(&s,base,204,&outside).x==0 && outside);
+    assert(ehr_stage_ball(&s,base,204).x==-4);
+    assert(ehr_stage_clip(&s,base,0,1700,&wall).x==-312 && wall==1024);
+    s.plane[0].flags = 0x5008;
+    assert(ehr_stage_shot(&s,base,204,&outside).x==-4 && !outside);
     s.plane[0].type = 6;
     s.plane[0].normal = (ehr_vec){2896,0,2896};
     s.plane[0].center.x = 0;

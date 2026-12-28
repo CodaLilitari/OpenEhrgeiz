@@ -47,6 +47,20 @@ static int record(FILE *file, unsigned side) {
     return fwrite(&f,sizeof f,1,file) == 1;
 }
 
+static int record_shots(FILE *out) {
+    _Static_assert(2*EHR_SHOTS <= TRIAL_SHOTS, "update projectile comparison capacity");
+    trial_shots f = {0};
+    for (unsigned i = 0; i < 2; ++i) for (unsigned j = 0; j < EHR_SHOTS; ++j) {
+        const ehr_projectile *s = &fight.shot[i][j];
+        if (!ehr_projectile_launched(s)) continue;
+        f.position[f.count][0] = s->origin.x;
+        f.position[f.count][1] = s->origin.y;
+        f.position[f.count][2] = s->origin.z;
+        ++f.count;
+    }
+    return fwrite(&f,sizeof f,1,out) == 1;
+}
+
 int viewer_command(int argc, char **argv) {
     if (argc != 4 && argc != 5) return 1;
     viewer_disc *d = viewer_open_image(argv[1]);
@@ -63,11 +77,13 @@ int viewer_command(int argc, char **argv) {
     if (!ehr_duel_start(&fight,&d->assets,data,&d->tables,fighter,fighter+1,
                         argc == 5 ? (unsigned)atoi(argv[4]) : EHR_DOME)) return 4;
     FILE *in = fopen("buttons.bin","rb"), *out = fopen("native.bin","wbx");
-    if (!in || !out) return 5;
+    FILE *shots = NULL;
+    if (!in || !out || (getenv("EHR_TRIAL_SHOTS") &&
+        !(shots = fopen("native-shots.bin","wbx")))) return 5;
     uint16_t input[2];
     while (fread(input,sizeof input,1,in) == 1)
         if (!ehr_duel_step(&fight,input[0],input[1]) ||
-            !record(out,0) || !record(out,1)) return 6;
+            !record(out,0) || !record(out,1) || (shots && !record_shots(shots))) return 6;
     free(d);
-    return !feof(in) || ferror(in) || fclose(in) || fclose(out) ? 7 : 0;
+    return !feof(in) || ferror(in) || fclose(in) || fclose(out) || (shots && fclose(shots)) ? 7 : 0;
 }

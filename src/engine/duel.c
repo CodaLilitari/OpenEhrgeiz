@@ -2646,7 +2646,12 @@ static void twin(const ehr_duel *d, unsigned i, ehr_projectile *s) {
 /* US EZ00 0x800730f0. The spinning blades stick on contact.
  * A missile can skim a surface, but expires after three hard hits. */
 static void clip_shot(const ehr_duel *d, ehr_projectile *s, ehr_vec advance, int radius, int stick) {
-    ehr_vec clipped = ehr_stage_ball(&d->stage,advance,radius);
+    /* US EZ00.EXE 0x80072df8. A guided launcher round still
+     * collides with the upper perimeter. */
+    int outside = 0;
+    int bounded = s->guided && (s->source == GODHAND || s->source == VINCENT);
+    ehr_vec clipped = ehr_stage_shot(&d->stage,advance,radius,bounded ? NULL : &outside);
+    if (outside && s->duration > s->age+20) s->duration = s->age+20;
     int x = advance.x != clipped.x, z = advance.z != clipped.z;
     int floor = advance.y != clipped.y;
     if (x || z || floor) {
@@ -2655,7 +2660,9 @@ static void clip_shot(const ehr_duel *d, ehr_projectile *s, ehr_vec advance, int
         if (z) bounce = 2048-bounce;
         if (abs(wrap(bounce-s->yaw)) >= 683) ++s->impacts;
         if (floor && s->pitch >= 341) ++s->impacts;
-        if (stick || s->impacts >= 3) s->duration = s->age+1;
+        if (stick && (s->source == YUFFIE || s->source == SASUKE))
+            s->impacts = 1;
+        else if (stick || s->impacts >= 3) s->duration = 0;
     }
 }
 
@@ -2714,7 +2721,7 @@ static void rain(const ehr_duel *d, unsigned i, ehr_projectile *s) {
         s->pitch = ehr_heading(&d->volumes,v.y,-range);
         s->step = s->velocity = trajectory(s->yaw,s->pitch,s->speed);
     } else {
-        s->origin = plus(s->origin,s->velocity);
+        s->origin = ehr_stage_ball(&d->stage,plus(s->origin,s->velocity),204);
         s->velocity = s->step;
         s->step = trajectory(s->yaw,s->pitch,s->speed);
     }
@@ -2723,9 +2730,11 @@ static void rain(const ehr_duel *d, unsigned i, ehr_projectile *s) {
         int yaw = ehr_heading(&d->volumes,q->pelvis.x-next.x,q->pelvis.z-next.z);
         s->yaw = (s->yaw + (wrap(yaw-s->yaw) < 0 ? -170 : 170))&4095;
     }
-    int floor = ehr_stage_floor(&d->stage,next.x,next.z,s->origin.y,INT32_MIN);
-    if (next.y < floor) s->duration = s->age+1;
-    if (s->origin.y < floor+204) s->origin.y = floor+204;
+    /* US EZ00.EXE 0x8007ac00, 0x8007ad28. A bolt can skim the
+     * floor or wall. Retire it after the fourth contact. */
+    ehr_vec at = ehr_stage_ball(&d->stage,next,204);
+    if (at.x != next.x || at.y != next.y || at.z != next.z) ++s->impacts;
+    if (s->impacts >= 4) s->duration = s->age+1;
 }
 
 static void advance_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
@@ -2739,9 +2748,12 @@ static void advance_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
             twin(d,i,s);
             return;
         }
-        if (s->age == 1) s->velocity = s->step;
-        s->origin = plus(s->origin,s->velocity);
-        s->velocity = turn(0,s->speed,s->yaw+2048);
+        /* US EZ00.EXE 0x80071aec. Preserve the hit direction while
+         * the leading edge travels along a wall. */
+        s->origin = ehr_stage_ball(&d->stage,plus(s->origin,s->step),307);
+        /* US EZ00.EXE 0x80070ef0 counts down the steering window. */
+        if (s->age > 26) return;
+        s->velocity = s->step = turn(0,s->speed,s->yaw+2048);
         ehr_vec next = plus(s->origin,s->velocity);
         int yaw = ehr_heading(&d->volumes,q->pelvis.x-next.x,q->pelvis.z-next.z);
         /* US EZ00 0x8007100c uses the energy of the shot for its turn rate. */
@@ -2764,6 +2776,12 @@ static void advance_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
         int range = ehr_sqrt_q6((unsigned)(squared/1024)*4) >> 2;
         s->pitch = ehr_heading(&d->volumes,q->ground+819-p->pelvis.y,-range);
     }
+    int star = s->source == YUFFIE || s->source == SASUKE;
+    if (star && s->impacts) {
+        s->origin = plus(s->origin,s->step);
+        s->step = s->velocity = (ehr_vec){0};
+        return;
+    }
     if (s->guided) {
         guide(d,i,s);
         return;
@@ -2777,10 +2795,11 @@ static void advance_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
     }
     if (s->source == GODHAND || s->source == DOZA)
         s->yaw = (s->yaw + (wrap(p->heading-s->yaw) < 0 ? -45 : 45))&4095;
-    /* The blade rises relative to its launch line, then drops three
-     * units faster each step. This does not change its impact vector. */
-    if (s->age > 1 && (s->source == YUFFIE || s->source == SASUKE))
-        s->origin.y += 20 - 3*((int)s->age-2);
+    /* US EZ00.EXE 0x8007610c, 0x80076814 and 0x80076db8. Gravity
+     * offsets the leading edge but leaves the hit vector alone.
+     * A star embeds at the corrected position until its timer expires. */
+    if (star) s->step.y += 20 - 3*((int)s->age-1);
+    clip_shot(d,s,plus(s->origin,s->step),star ? 204 : 307,star);
 }
 
 static void spend(ehr_combatant *p, unsigned cost) {
@@ -3134,8 +3153,15 @@ static void detonate(ehr_duel *d, ehr_projectile *s) {
     }
 }
 
+int ehr_projectile_launched(const ehr_projectile *s) {
+    /* Several casts reserve an emitter one tick before detachment.
+     * Its initial position still belongs to the release pose. */
+    return s->duration && (s->age || s->mode != EHR_NORMAL_SHOT ||
+           s->source == TIFA || s->source == DJANGO || s->source == YOKO || sword(s->source));
+}
+
 static int can_clash(const ehr_projectile *s) {
-    return s->duration && s->radius > 0 && s->source != YOKO &&
+    return ehr_projectile_launched(s) && s->radius > 0 && s->source != YOKO &&
            (s->mode == EHR_NORMAL_SHOT || s->mode == EHR_AIR_SHOT);
 }
 
@@ -3189,7 +3215,7 @@ static int power(ehr_duel *d, unsigned i) {
             else if (!tether(d,i,s)) return 0;
         }
         else if (q->state != EHR_GRAPPLING && !(q->state == EHR_FALLING && q->grounded) &&
-                 intersects(s,q)) {
+                 ehr_projectile_launched(s) && intersects(s,q)) {
             /* US EZ00 0x8004ff48 applies the attacker's percentages to
              * simultaneous hits separately, including Han's triple shot. */
             unsigned table = q->state == EHR_FALLING ? 0xd4088 : 0xd40b0;
@@ -3302,8 +3328,15 @@ static int power(ehr_duel *d, unsigned i) {
     int guided = p->power_ticks >= MAX_POWER_TICKS &&
                  (type == GODHAND || type == VINCENT || type == DOZA ||
                   type == SASUKE || type == YUFFIE);
+    /* US EZ00.EXE 0x80070320, 0x800721dc. The first Tifa/Django
+     * projectile update runs in the firing pose. Other ground shots
+     * begin on the next tick. */
+    unsigned duration = type == GODHAND || type == VINCENT ? 81 : 108;
+    if (guided || type == HAN) duration *= 2;
+    if (type == TIFA || type == DJANGO) duration = 53;
+    if (type == YOKO) duration = 50;
     *s = (ehr_projectile){.source=type,.guided=guided,.index=p->volley++,
-                          .duration=guided ? 120 : type == HAN ? 92 : type == YOKO ? 50 : 25,
+                          .duration=duration,
                           .damage=type == YOKO ? 4 : damage,.radius=307,.speed=speed,.origin=emission(p),
                           .yaw=p->actor.yaw,.previous={INT32_MAX,INT32_MAX,INT32_MAX}};
     for (unsigned k = 0; k < 5; ++k) s->track[k] = p->aim_point;
@@ -3319,7 +3352,7 @@ static int power(ehr_duel *d, unsigned i) {
     }
     if ((type == TIFA || type == DJANGO) && full) {
         s->speed = 300;
-        s->duration = 280;
+        s->duration = type == TIFA ? 191 : 89;
         s->guided = 1;
         s->step = turn(0,s->speed,s->yaw);
         s->next = turn(0,s->speed,s->yaw+2048);
@@ -3329,6 +3362,7 @@ static int power(ehr_duel *d, unsigned i) {
         if (k < EHR_SHOTS) {
             d->shot[i][k] = *s;
             d->shot[i][k].index = 1;
+            if (type == TIFA) d->shot[i][k].duration = 159;
             if (type == DJANGO) {
                 s->yaw += 5;
                 d->shot[i][k].yaw -= 5;

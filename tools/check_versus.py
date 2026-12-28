@@ -589,6 +589,58 @@ def mcp_replay(name: str, tick: int) -> list[dict]:
             {"name": "pose", "arguments": {}}]
 
 
+# One caster per trial. Shots with distinct trajectories can share a
+# position. Preserve their multiplicity without comparing allocator order.
+FLIGHTS = {
+    f"{move}-{who}"
+    for move in ("ptap", "doublepower", "max", "ultimate")
+    for who in (1, 2, 6, 7, 11, 12, 16, 17)
+} | {f"{move}-{who}" for move in ("max", "ultimate") for who in (10, 13, 19)}
+SHOT_FRAME = struct.Struct("<I24i")
+
+
+def trial_env(name: str, **options: str) -> dict[str, str]:
+    env = dict(os.environ, **options)
+    env.pop("EHR_TRIAL_SHOTS", None)
+    if name in FLIGHTS:
+        env["EHR_TRIAL_SHOTS"] = "1"
+    return env
+
+
+def shot_frames(path: Path, ticks: int) -> list[tuple]:
+    data = path.read_bytes()
+    if len(data) != ticks * SHOT_FRAME.size:
+        raise SystemExit(f"{path.name} incomplete projectile trace")
+    frames = []
+    for count, *coords in SHOT_FRAME.iter_unpack(data):
+        if count > len(coords)//3:
+            raise SystemExit(f"{path.name} invalid projectile count {count}")
+        frames.append(tuple(sorted(tuple(coords[k:k+3]) for k in range(0, count*3, 3))))
+    if not any(frames):
+        raise SystemExit(f"{path.name} no projectile was launched")
+    return frames
+
+
+def shot_digest(frames: list[tuple]) -> str:
+    return hashlib.sha256(json.dumps(frames, separators=(",", ":")).encode("ascii")).hexdigest()
+
+
+def check_shots(name: str, folder: Path, start: int, last: int, *, live: bool) -> None:
+    if name not in FLIGHTS:
+        return
+    shots = shot_frames(folder / "native-shots.bin", last-start)
+    if live:
+        observed = shot_frames(folder / "reference-shots.bin", last-start)
+        for tick, (a, b) in enumerate(zip(shots, observed), start+1):
+            if a != b:
+                raise SystemExit(f"{name} tick {tick} shots native {a} reference {b}")
+        print(f"{name}  {sum(map(len, shots))} matching projectile positions", flush=True)
+    else:
+        expected = json.loads((trial.ROOT / "data/versus-shots-us.json").read_text(encoding="ascii"))
+        if shot_digest(shots) != expected[name]:
+            raise SystemExit(f"{name} changed projectile path. Repeat --case {name} against the US player.")
+
+
 def run_native(name: str, native: Path, disc: Path, folder: Path) -> None:
     _, _, last, p1, p2 = CASES[name]
     start, _, records = selection(name)
@@ -598,7 +650,7 @@ def run_native(name: str, native: Path, disc: Path, folder: Path) -> None:
     run = [native, disc, *map(str, records)]
     if name in ARENAS:
         run.append(str(ARENAS[name][0] - 1))
-    subprocess.run(run, cwd=folder, check=True, timeout=60)
+    subprocess.run(run, cwd=folder, env=trial_env(name), check=True, timeout=60)
     if (folder / "native.bin").stat().st_size != 2*(last-start)*RECORD:
         raise SystemExit(f"{name} incomplete native trace")
 
@@ -627,6 +679,7 @@ def native_check(cc: str, disc: Path, root: Path, suite: str | None) -> None:
             with tempfile.TemporaryDirectory(dir=root) as work:
                 folder = Path(work)
                 run_native(name, native, disc, folder)
+                check_shots(name, folder, selection(name)[0], CASES[name][2], live=False)
                 traces[name] = trial.arcade_cache.digest(folder / "native.bin")
         actual = fingerprints(traces)
         wanted = {k: v for k, v in expected.items() if k.split("/")[0] == group}
@@ -754,15 +807,19 @@ def main():
                    "--input", trial.inputs(folder, 1, p1), "--input2", trial.inputs(folder, 2, p2),
                    *select, "--report", "report.txt"]
             result = subprocess.run(cmd, cwd=folder, capture_output=True, timeout=240,
-                                    env=dict(os.environ, EHR_TRIAL_FIRST=str(start),
-                                             EHR_TRIAL_LAST=str(last), EHR_TRIAL_VARIANT=str(variant)))
+                                    env=trial_env(name, EHR_TRIAL_FIRST=str(start),
+                                                  EHR_TRIAL_LAST=str(last), EHR_TRIAL_VARIANT=str(variant)))
             if result.returncode != trial.launch.PSX_STOP_BUDGET:
                 raise SystemExit(f"{name} observer stopped {result.returncode}, {result.stderr[-300:]!r}")
+            check_shots(name, folder, start, last, live=True)
             ticks, poses, traces[name] = compare(name, folder, start, last)
             # Reclaim each pair of temporary pose traces before recording
             # the next bout. A full run only needs one pair at a time.
             (folder/"native.bin").unlink()
             (folder/"reference.bin").unlink()
+            if name in FLIGHTS:
+                (folder/"native-shots.bin").unlink()
+                (folder/"reference-shots.bin").unlink()
             total_ticks += ticks
             total_poses += poses
         if not args.case:

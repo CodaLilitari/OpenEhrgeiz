@@ -81,6 +81,33 @@ class Replay(unittest.TestCase):
         traces["knockout"] = "0"*64
         self.assertNotEqual(check_versus.fingerprints(traces)["baseline"], expected["baseline"])
 
+    def test_projectile_positions_keep_count_and_order_in_time(self):
+        saved = json.loads((ROOT / "data/versus-shots-us.json").read_text(encoding="ascii"))
+        self.assertEqual(set(saved), check_versus.FLIGHTS)
+        self.assertTrue(set(saved).issubset(check_versus.CASES))
+        for value in saved.values():
+            self.assertEqual(len(bytes.fromhex(value)), 32)
+
+        def frame(*points):
+            xyz = [value for point in points for value in point]
+            return check_versus.SHOT_FRAME.pack(len(points), *xyz, *([0] * (24-len(xyz))))
+
+        a, b = (-100, 0, 22), (900, 21, 34)
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            ref, run = base / "reference-shots.bin", base / "native-shots.bin"
+            ref.write_bytes(frame() + frame(a, a, b))
+            run.write_bytes(frame() + frame(b, a, a))
+            check_versus.check_shots("ptap-2", base, 100, 102, live=True)
+            for data, error in ((frame() + frame(a, b), "tick 102"),
+                                (frame(a, a, b) + frame(), "tick 101"),
+                                (frame() + frame(a, a, (900, 21, 35)), "tick 102"),
+                                (frame(), "incomplete"), (frame()*2, "no projectile"),
+                                (bytes([9]) + frame()[1:] + frame(), "invalid projectile count")):
+                run.write_bytes(data)
+                with self.assertRaisesRegex(SystemExit, error):
+                    check_versus.check_shots("ptap-2", base, 100, 102, live=True)
+
     def test_mcp_input_matches_both_reference_pads(self):
         for name, (_, _, last, p1, p2) in check_versus.CASES.items():
             with self.subTest(case=name):

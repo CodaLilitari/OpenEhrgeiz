@@ -274,6 +274,22 @@ Use `python3 -B tools/check_versus.py --case hhh-4 --mcp-at 1617` to print repla
 
 The [92 values per fighter](../tools/versus_trial.h) include motion, facing, positions, health, separation, head angles, torso twist, power remaining, weapon visibility and transformation state. Humans use six target points and 51 rotation components. Django uses the spare target entries for additional rotations. On each tick the test compares nine matrix components and three position coordinates for every joint bound to the active mesh, including any weapon or alternate body. This checks specific combat sequences. The separate CPU round test checks playability, and the screenshots show the renderer.
 
+### Projectile paths
+
+The `charge` and `timing` suites also compare every active projectile position in [38 single-caster recordings](../data/versus-shots-us.json) across 11 fighters. The [US observer](../tools/observe_versus.c) reads the contact point at offset `0xb60` from the six emitter records used by these inputs (US `EZ00.EXE`, starting at `0x80163fa8`, stride `0xd74`). The [native driver](../tools/compare_versus.c) writes its own points independently. The comparison checks each tick, including ticks with no shots. It sorts positions within a tick so the order of the slots can differ and two shots in the same place still count twice.
+
+These 26,576 ticks contain 2,240 active positions. The checks cover launch, flight, wall or floor contact and disappearance. They exclude attached emitters, impact art, Yoko’s cord, mines and airborne explosives. The fighter and joint checks still run on all of these attacks.
+
+| Replay | What to check |
+| --- | --- |
+| `ptap-16` | Yuffie’s second star falls along its arc and embeds at the ropes at US tick 1635. It stays there through tick 1731. |
+| `max-6` | Sasuke’s second charged blade clears the ropes. The remaining timer drops to 20 and the blade can come back toward the ring. |
+| `ptap-2` | Godhand’s shot skims a wall and disappears on its third hard contact. |
+| `doublepower-11` | Tifa’s second shot stops steering and continues along the wall. |
+| `max-13` | Sephiroth’s second bolt keeps moving along the floor before its fourth contact. |
+
+See US `EZ00.EXE` at `0x80070ef0` (steering), `0x80072df8` and `0x800730f0` (launcher impacts), `0x8007610c`, `0x80076844` and `0x80076db8` (blade arc and contact), and `0x8007ac00` and `0x8007ad28` (falling bolts).
+
 ### US data and code references
 
 The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by the [disc manifest](../data/disc-us.json). All file offsets and runtime addresses below refer to that executable.

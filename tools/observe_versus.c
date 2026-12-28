@@ -9,7 +9,7 @@
 void original_init(psx_cpu *cpu);
 static int half(unsigned at) { return ehr_s16(ehr_u16(psx_ram+at)); }
 static int word(unsigned at) { return ehr_s32(ehr_u32(psx_ram+at)); }
-static FILE *file;
+static FILE *file, *shots;
 static unsigned start, end, variant;
 
 static void record(unsigned player) {
@@ -55,6 +55,23 @@ static void record(unsigned player) {
     if (fwrite(&f,sizeof f,1,file) != 1) exit(31);
 }
 
+/* In these single-caster recordings, the six occupied US EZ00.EXE
+ * emitter records start at 0x80163fa8. Take the contact point (+0xb60),
+ * not next tick's leading edge (+0xad8) or an attached emitter.
+ * A spent sword bolt can remain in memory after the fourth contact. */
+static void record_shots(void) {
+    trial_shots f = {0};
+    for (unsigned i = 0; i < 6; ++i) {
+        unsigned at = 0x163fa8 + i*0xd74;
+        unsigned flags = ehr_u32(psx_ram+at);
+        if (flags != 0x4860212 && flags != 0x5860212 && flags != 0x4860252 &&
+            !(flags == 0x4060202 && half(at+0xb90) <= 4)) continue;
+        for (unsigned k = 0; k < 3; ++k) f.position[f.count][k] = word(at+0xb60+4*k);
+        ++f.count;
+    }
+    if (fwrite(&f,sizeof f,1,shots) != 1) exit(37);
+}
+
 static void frame(psx_cpu *cpu, uint64_t n) {
     (void)cpu;
     if (n <= start || n > end) return;
@@ -62,7 +79,10 @@ static void frame(psx_cpu *cpu, uint64_t n) {
     if (variant && ehr_u32(psx_ram+0xf448c) != variant) exit(35);
     record(0);
     record(1);
-    if (n == end && fclose(file)) exit(32);
+    if (n == start+1 && getenv("EHR_TRIAL_SHOTS") &&
+        !(shots = fopen("reference-shots.bin","wbx"))) exit(36);
+    if (shots) record_shots();
+    if (n == end && (fclose(file) || (shots && fclose(shots)))) exit(32);
 }
 
 void psx_game_init(psx_cpu *cpu) {

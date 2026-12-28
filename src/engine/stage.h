@@ -33,6 +33,7 @@ typedef struct ehr_stage {
 const char *ehr_stage_name(unsigned index);
 int ehr_stage_read(const ehr_catalog *assets, ehr_bytes data, unsigned index, ehr_stage *out);
 int ehr_stage_floor(const ehr_stage *stage, int x, int z, int height, int fallback);
+ehr_vec ehr_stage_shot(const ehr_stage *stage, ehr_vec at, int radius, int *outside);
 ehr_vec ehr_stage_ball(const ehr_stage *stage, ehr_vec at, int radius);
 ehr_vec ehr_stage_clip(const ehr_stage *stage, ehr_vec pelvis, int bottom, int top, int *wall);
 #endif
