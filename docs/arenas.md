@@ -63,6 +63,20 @@ The development build includes 28 round transitions for Koji and Inoba. Use `--s
 
 Separate memory watches on the US player recorded the round phase at `0x800f6c88` and countdown at `0x800f6c9c`. In the second round on Airship, Hong Kong, Train and Elevator the first stance lasts two ticks. The other seven stages use one. The timing also depends on the fighters. With Tifa and Han on Dome (`finish-11`), vertical blanks 3098 and 3099 both show countdown 128. The first arrives inside the draw and the second at the regular wait. In the Koji and Inoba recording (`finish-14`), 2885 shows 128 and 2886 shows 127. The [knockout trials](native-versus.md#a-knockout-for-every-fighter) also show the repeat on Dome with Cloud and Sephiroth, Lee and Yoko, and Clair and Jo. In `point-15` the idle poses move the hips during Ready, changing Clair’s heading from 3072 to 3073 at 3165. The native player uses measured repeats for the tested Dome outfits and the stage rule above for other arenas. This is a timing approximation for unmeasured combinations. See the [running attacks](native-versus.md#running-attacks-at-the-wall) and the [independent disc replays](native-versus.md#cross-check-with-a-playstation-emulator). For a rematch after the final score, use the [native test controls](native-versus.md#offline-test-controls).
 
+### Repeating a knockout after a rematch
+
+In Native Versus, choose **first to one** and press Accept on the result screen. The fighters and arena stay the same. Both scores reset. Round one always starts with the opening countdown, even on Train where the second round can take an extra tick.
+
+The [MCP test](../tests/test_native_fighter.py) uses the two players’ inputs from each `pressure` recording up to the knockout. On the first attempt and the rematch, Inoba drops from 4 HP to zero at the same offset from the end of Ready. The test also checks both fighters’ visible joint positions and rotations at impact, the stage record and the result 195 ticks later.
+
+| Ticks after Ready | Arenas |
+| --- | --- |
+| 1,539 | Roof, Airship, Train, Colosseum, Dig Site, Shelter, Computer |
+| 1,633 | Dome, Hong Kong, Elevator |
+| 1,836 | Underground |
+
+The US recordings continue to round two. The rematch check uses the native result screen and repeats the opening inputs. It does not compare the original game’s menu flow.
+
 ## Reproduce a checkpoint
 
 The [v0.7.0 results](releases/v0.7.0-arenas.json) include two different checks.

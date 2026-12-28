@@ -603,6 +603,7 @@ class NativeFighter(unittest.TestCase):
                 self.agent_checks(root, cli, image, run)
                 self.round_checks(root, cli, image)
                 self.conditional_checks(root, cli, image)
+                self.arena_rematch_checks(root, cli, image)
                 result = run(image, "--check")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(b"3797 clips, 287031 ticks, 914580 keys, 757 external streams", result.stdout)
@@ -1003,6 +1004,45 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual((last["screen"], last["frame"], score(last)), ("result", 2*duration+128, score(end)))
                 for i in range(size):
                     self.assertEqual(states[i]["players"], states[size+1+i]["players"])
+
+    def arena_rematch_checks(self, root, cli, image):
+        # The US pressure recordings continue into round two. Use
+        # their opening KO in a one-win match to exercise Accept on
+        # every stage, including arenas with a longer second Ready.
+        cv = check_versus
+        cases = [c for c in cv.SUITES["restarts"] if c.startswith("pressure-")]
+        self.assertCountEqual([cv.ARENAS[c][0] for c in cases], range(1, 12))
+        for case in cases:
+            with self.subTest(case=case):
+                arena, _, _, start = cv.ARENAS[case]
+                ko, loser = cv.KNOCKOUTS[case]
+                replay = cv.mcp_replay(case, ko)
+                opening = ("start", dict(replay[0]["arguments"], wins=1))
+                # Split off the actual hit without changing either pad.
+                last = replay[-2]["arguments"]["sequence"][-1]
+                self.assertGreater(last["frames"], 1)
+                last["frames"] -= 1
+                moves = [(r["name"], r["arguments"]) for r in replay[1:-1]]
+                moves += [("step", dict(last, frames=1)),
+                          ("pose", {"bones": list(range(70))}), ("step", {"frames": 195})]
+                calls = [opening, *moves, ("rematch", {}), ("step", {"frames": 128}), *moves, ("stop", {})]
+                replies = client(root, cli, image, calls)
+                self.assertFalse(any(r["isError"] for r in replies))
+                states = [json.loads(r["content"][0]["text"]) for r in replies[:-1]]
+                count = len(moves) + 1
+                original, ready, rematch = states[:count], states[count], states[count+1:]
+                self.assertEqual((ready["screen"], ready["round"], ready["lead_ticks"]), ("ready", 1, 1))
+                self.assertEqual([p["wins"] for p in ready["players"]], [0, 0])
+                for first, again in zip(original, rematch, strict=True):
+                    self.assertEqual(first["players"], again["players"])
+                    self.assertEqual(again["ticks"] - first["ticks"], ko-start+195+128)
+                before, hit, pose, end = rematch[-4:]
+                self.assertEqual(hit["frame"] - rematch[0]["frame"], ko-start)
+                self.assertEqual([p["record"] for p in pose["players"] if p["bones"]], [204, 144])
+                self.assertEqual((hit["stage_number"], hit["stage_record"]), (arena, original[0]["stage_record"]))
+                self.assertEqual([s["players"][loser-1]["hp"] for s in (before, hit)], [4, 0])
+                self.assertEqual((end["screen"], end["match_winner"], end["finish_ticks"]),
+                                 ("result", 3-loser, 195))
 
     def agent_checks(self, root, cli, image, run):
         # The same two pad holds must reach the same state and pixels in a
