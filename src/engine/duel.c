@@ -91,6 +91,10 @@ static int paired(ehr_duel *d, unsigned id) {
     if (!load(d,p,id,EHR_GRAPPLING) || !ehr_action_pair(&p->action,1,&g->attack) ||
         !load_from(d,q,&p->actions,g->attack.partner,EHR_GRAPPLING) ||
         !ehr_action_pair(&q->action,0,&g->victim)) return 0;
+    /* Directional throws rotate the pair together. The victim's
+     * opposite entry turn accounts for facing the thrower. */
+    if (!g->special && p->action.entry_turn)
+        g->yaw = (g->yaw+p->action.entry_turn)&4095;
     p->next = q->next = p->buffered = q->buffered = p->impact = 0;
     if (id != slot(p,EHR_TACKLE) && !g->carry_hit) q->impact = 0;
     g->carry_hit = 0;
@@ -103,6 +107,8 @@ static int release_actor(const ehr_duel *d, ehr_combatant *p, const ehr_pairing 
     if (move->floor) return load(d,p,slot(p,move->floor),EHR_PRONE);
     return load(d,p,p->stance,EHR_STANDING);
 }
+
+static int wall_fall(const ehr_duel *d, ehr_combatant *p);
 
 static int advance_grapple(ehr_duel *d) {
     ehr_grapple *g = &d->grapple;
@@ -154,6 +160,10 @@ static int advance_grapple(ehr_duel *d) {
         if (!release_actor(d,p,&g->attack)) return 0;
     }
     if (q->state != EHR_GRAPPLING) return 1;
+    if (q->wall) {
+        q->actor.yaw = (q->actor.yaw+g->victim.turn)&4095;
+        return wall_fall(d,q);
+    }
     if (++q->tick >= q->action.clip.ticks) return release_actor(d,q,&g->victim);
     unsigned damage = q->tick+1 == g->victim.hit ? g->attack.damage : 0;
     if (damage && d->winner < 0) {
@@ -570,6 +580,18 @@ static int fall(const ehr_duel *d, ehr_combatant *p, int done) {
     return 1;
 }
 
+/* A shove or a grounded launch can reach the rope below the landing
+ * plane. Start the bounce at the point of contact. */
+static int wall_fall(const ehr_duel *d, ehr_combatant *p) {
+    p->origin = p->pelvis;
+    p->lift = p->fraction = p->grounded = 0;
+    if (!fall(d,p,0)) return 0;
+    p->lift = 0;
+    p->landing_damage = floor_damage(d,p);
+    p->low_bounce = p->landing_damage != 0;
+    return 1;
+}
+
 static int airborne(const ehr_duel *d, ehr_combatant *p) {
     if (p->action.id == DOWN || p->action.id == DJANGO_DOWN || p->grounded || p->windup) return 1;
     ehr_bytes config = flight_config(&p->action);
@@ -959,6 +981,34 @@ static int rise(ehr_duel *d, unsigned i, int dir, int done) {
     return 1;
 }
 
+/* A fighter can stay on the floor in a looping stance. Koji can
+ * strike, charge or move from it before the next automatic link. */
+static int floor_link(ehr_duel *d, unsigned i, int dir) {
+    ehr_combatant *p = d->player+i;
+    const ehr_action *a = &p->action;
+    unsigned next = ehr_action_follow(a,p->tick,0x1a);
+    if (!next && a->slow) {
+        unsigned key = 0xff;
+        if (p->pressed&EHR_HIGH) key = 0;
+        else if ((p->pressed&EHR_POWER) && p->meter) key = 1;
+        else if (p->pressed&EHR_LOW) key = 2;
+        if (key < 3) next = ehr_action_follow(a,p->tick,key);
+        if (!next && dir >= 0) {
+            unsigned way = ((unsigned)(facing_yaw(p)-dir+512)>>10)&3;
+            next = ehr_action_follow(a,p->tick,0x50+way);
+        }
+    }
+    if (!next) return -1;
+    p->buffered = p->buffer_time = 0;
+    if (!load(d,p,next,EHR_GETTING_UP)) return 0;
+    if (p->action.prepare) {
+        p->power_ticks = p->volley = 0;
+        p->state = EHR_CHARGING;
+    }
+    if (p->action.damage) d->event[i] = EHR_SWING;
+    return 1;
+}
+
 /* A contact affects health immediately and changes motion on the next tick. */
 static int decide(ehr_duel *d, unsigned i) {
     ehr_combatant *p = &d->player[i];
@@ -1044,17 +1094,7 @@ static int decide(ehr_duel *d, unsigned i) {
     }
     if (p->state == EHR_FALLING) return fall(d,p,done);
     if (p->state == EHR_STUMBLING) {
-        if (p->wall) {
-            p->origin = p->pelvis;
-            p->lift = p->fraction = p->grounded = 0;
-            if (!fall(d,p,0)) return 0;
-            /* A grounded launch can reach the rope below the landing
-             * plane. Start the bounce at the point of contact. */
-            p->lift = 0;
-            p->landing_damage = floor_damage(d,p);
-            p->low_bounce = p->landing_damage != 0;
-            return 1;
-        }
+        if (p->wall) return wall_fall(d,p);
         if (!done) return 1;
         if (p->response == EHR_FALLING && p->action.kind == 40)
             return load(d,p,slot(p,EHR_FLOOR),EHR_PRONE);
@@ -1134,9 +1174,9 @@ static int decide(ehr_duel *d, unsigned i) {
                 return load(d,p,next,EHR_GETTING_UP);
             }
         }
-        if (p->action.slow && !p->action.damage) {
-            unsigned follow = ehr_action_follow(&p->action,p->tick,0x1a);
-            if (follow) return load(d,p,follow,EHR_GETTING_UP);
+        if (p->action.slow || p->action.damage) {
+            int result = floor_link(d,i,dir);
+            if (result >= 0) return result;
         }
         int guard = p->tick >= p->action.release && (p->input&EHR_GUARD);
         if (!done && !guard) return 1;
@@ -1821,7 +1861,8 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             break;
         }
         if (a->slow && !a->damage) {
-            duration = a->kind == 38 ? 16 : 4;
+            duration = a->kind == 38 || a->commands.data[0] == 0x27 ? 16 : 4;
+            if (a->lock && p->tick < a->lock) steer(p,p->heading,32);
             recovery = 0;
             break;
         }
@@ -2019,7 +2060,7 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
                 p->transition.point_time[i] = 4;
             }
         }
-        if (p->state == EHR_GETTING_UP && a->kind == 38) settle(p,&q);
+        if (foot < 0 && p->state == EHR_GETTING_UP && a->kind == 38) settle(p,&q);
         if (a->id == DJANGO_HURT) settle_target(p,&q,0,2);
         if (a->id == DJANGO_FALL) {
             settle_target(p,&q,0,1);
@@ -2164,7 +2205,7 @@ static int mass(const ehr_combatant *p, const ehr_combatant *other) {
      * the short relaunch from the ropes. */
     if (p->grounded || p->state == EHR_PRONE || sliding_stumble(p) ||
         (p->state == EHR_FALLING && p->action.id >= 0x4f87 && p->action.id <= 0x4f91) ||
-        (p->state == EHR_GETTING_UP && (p->action.commands.data[3]&0x10) &&
+        (p->state == EHR_GETTING_UP && (p->action.kind == 38 || (p->action.commands.data[3]&0x10)) &&
          (!p->action.lighten || p->tick+1 < p->action.lighten))) return (int)p->weight*32;
     int rush = other->state == EHR_RUNNING || other->state == EHR_WALKING || other->state == EHR_BRAKING ||
                other->state == EHR_BEAST_MOVE || other->state == EHR_BEAST_STOP;
@@ -3364,7 +3405,12 @@ static void displace(ehr_duel *d, unsigned side) {
         offset.y = p->ground-p->origin.y;
     if ((p->state == EHR_REELING || (p->state == EHR_GETTING_UP && p->breakfall)) && p->origin.y < p->ground)
         offset.y = p->ground-p->origin.y;
-    if (p->state == EHR_FALLING || p->state == EHR_STUMBLING) {
+    /* US EZ00 0x80091568. During the release window of a shove the
+     * victim can hit the ropes before the paired motion finishes. */
+    int shoved = p->state == EHR_GRAPPLING && d->grapple.lead != side &&
+                 p->action.wall_start && p->tick+1 >= p->action.wall_start &&
+                 (!p->action.wall_end || p->tick+1 < p->action.wall_end);
+    if (p->state == EHR_FALLING || p->state == EHR_STUMBLING || shoved) {
         if (p->grounded && p->origin.y < p->ground) {
             p->pelvis.y += p->ground-p->origin.y;
             p->origin.y = p->ground;
@@ -3506,7 +3552,8 @@ int ehr_duel_step(ehr_duel *d, unsigned pad1, unsigned pad2) {
         old_yaw[i] = p->actor.yaw;
         /* 0x8004adf0 tests the flag on both sides of a transition
          * before blending the ankles. Save it before loading a pair. */
-        was_low[i] = p->state == EHR_STRIKING && (ehr_u16(p->action.commands.data)&0x4000);
+        was_low[i] = (p->state == EHR_STRIKING && (ehr_u16(p->action.commands.data)&0x4000)) ||
+                     (p->state == EHR_GETTING_UP && p->action.kind == 38);
         unsigned pad = d->winner >= 0 ? 0 : i ? pad2 : pad1;
         /* The four-button arcade layout has no dedicated jump key. */
         if ((pad & (EHR_GUARD|EHR_POWER)) == (EHR_GUARD|EHR_POWER))

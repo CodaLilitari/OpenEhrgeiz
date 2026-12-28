@@ -24,6 +24,8 @@ Move to **Arena** just below Player 2 and press **left/right** to preview [all e
 
 Step close, face the other fighter and tap grab. The shortcut presses **guard + high + low** together. The 16 human fighters use their own throws. Django strikes on that input and cannot be caught in a human clinch. A missed grab leaves you open during recovery.
 
+Once you have the other fighter in a standing hold, keep a direction pressed to shove them. Try High or Low early in the catch to strike instead. A side throw can send the other fighter into the ropes before you let go. When you’re thrown, try a fresh Guard press during the fall to break your landing. If you end up on the floor, try a direction, Leap, Guard, High, Low, High + Low or Power. The options depend on the fighter and which way they fell.
+
 Standing guard is automatic. Use **F1** for help, **F2** for original or Enhanced presentation, **F3** for effects, **F4** for layout and **F11** for fullscreen. **Esc** or **Start** pauses a fight. While paused press **R** to restart or **M** for setup. For one keyboard and one controller, assign **One pad** to player 2 or pass `--local --pad2`.
 
 [![A native fight in The Ring](screenshots/native-versus.png)](screenshots/native-versus.png)
@@ -244,13 +246,15 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `timing` | 153 | Two Power taps at different intervals and distances, High, Low or a step after Power, a backward jump with High, a running jump with Low, a late guard against Power and a long Power hold against a short one |
 | `defense` | 85 | Late grab and guard attempts, guarded Low against guard, Heavy against High and a return punch into two High inputs |
 | `recovery` | 102 | High after defending Heavy, late low guard, Low against Low, High then a delayed grab, Low twice with time to recover and High on the way up from guard |
-| `clinch` | 51 | Forward or High after a grab and the defender pressing High on the catch |
+| `clinch` | 119 | All four directions, High or Low after a grab and the defender pressing High on the catch |
 | `footwork` | 170 | Walking forward, back and sideways, steering from a crouch, three guarded run exits, guard taps with and without a Low and evading a low attack |
 | `wake` | 204 | Direction, High, Low, High + Low, Power, Leap and Guard on the floor, plus early High and two inputs during the fall |
 
 Try `sidestep2-7` and `sidestep2-12` with the same direction and guard input. Doza dashes and keeps moving in a walk. Django dodges and turns back to face Koji. Most `wake` cases apply input 67 ticks after the first prone pose in the US replay. The driver also tries High four ticks after that pose and Guard or Leap before it. In `fallguard-11`, Tifa presses Guard after hitting the wall. She recovers directly into a roll and avoids two points of landing damage. In `wakepower-1`, Han’s missile skims a wall before turning back into Tifa. The paired tests check when the hit lands, how far Tifa moves and her reaction through recovery. In `wakehigh-12`, Django can make contact three times during one recovery. The US player re-enables the attack from the action data (`EZ00.EXE` at `0x80030648`).
 
 Compare `heavytrade-15` and `trade-10`. Clair’s Heavy and Jo’s High touch on the same tick. Clair wins because her base damage exceeds Jo’s by more than five points. Within five, the move with the earlier first active frame wins. Cloud and Sephiroth tie on both tests, so both punches land (US `EZ00.EXE` at `0x8004db7c`). In `highpressure-4`, Inoba reserves his second punch just as the first bounces off Koji’s guard.
+
+Compare `grabup-14` and `grabdown-14`. Koji and Inoba turn together. Only the first input puts Inoba into the ropes during the release. The wall check at `0x80091568` in US `EZ00.EXE` uses a window set by the victim’s commands. A wall hit costs five points, then the floor can deal its own damage.
 
 Try `delayedgrab-7` and `delayedgrab-2`. Doza and Godhand touch each other at the end of a reach without establishing a clinch. The throw check uses the full set of joints touched by the sweep. Landing still uses the highest numbered joint. In `repeatlow-3`, Lee can start his second Low during the rise and gets a different kick.
 

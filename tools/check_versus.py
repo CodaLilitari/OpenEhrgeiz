@@ -460,9 +460,13 @@ def recovery_trials() -> dict:
 def clinch_trials() -> dict:
     cases = {}
     for one, two, side, who in ROSTER:
-        forward = "left" if side else "right"
+        forward, back = ("left", "right") if side else ("right", "left")
         for tag, player, keys in (("grabmove", side, chord(forward, 1580, 27)),
+                                  ("grabup", side, chord("up", 1580, 27)),
+                                  ("grabdown", side, chord("down", 1580, 27)),
+                                  ("grabback", side, chord(back, 1580, 27)),
                                   ("holdthrow", side, chord("triangle", 1580, 7)),
+                                  ("shove", side, chord("cross", 1580, 7)),
                                   ("throwout", 1-side, chord("triangle", 1570, 7))):
             pad = list(close_range(GRAB, side))
             pad[player] += "\n" + keys

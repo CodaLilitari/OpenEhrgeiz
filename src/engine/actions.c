@@ -46,7 +46,7 @@ static size_t contact_offset(const ehr_action *a) {
 static size_t options(const ehr_action *a) {
     if (a->damage) return contact_offset(a)+8;
     unsigned first = a->commands.data[0];
-    if (first == 0x0b) return 0;
+    if (first == 0x0b || first == 0x27) return 0;
     return first == 5 || first == 0x21 || (first&0x60) == 0x60 ? 8 : 4;
 }
 
@@ -318,6 +318,7 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
     out->drop_tick = out->mirror = out->fixed_stun = out->free_aim = out->turn_after = out->lighten = out->face_after = 0;
     out->ignore_masks = tables->ignore_masks;
     out->track = out->pierce = out->rebound = out->jump = out->air_mode = 0;
+    out->wall_start = out->wall_end = 0;
     out->entry_turn = out->exit_turn = 0;
     out->guard_delay = out->hit_delay = out->counter_delay = out->immediate = out->slow = 0;
     const uint8_t *c = out->commands.data;
@@ -351,6 +352,8 @@ int ehr_action_load(const ehr_motion_tables *tables, const ehr_actions *characte
         if (c[0] == 0xa1 && !c[1]) out->free_aim = c[2];
         if (c[0] == 0x21) out->mirror = ehr_u16(c+2);
         if (c[0] == 0x2f) out->fixed_stun = c[1];
+        if (c[0] == 0xa9 && c[1] == 11) out->wall_start = c[2];
+        if (c[0] == 0xaa && c[1] == 11) out->wall_end = c[2];
         if (c[0] == 0x13 && out->kind == 41) out->tumble = 1;
         if (c[0] == 0x28 && c[1] == 4) out->track = 1;
         if (c[0] == 0x28 && c[1] == 20) out->pierce = 1;
