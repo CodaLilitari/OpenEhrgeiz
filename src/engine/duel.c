@@ -2723,8 +2723,9 @@ static void rain(const ehr_duel *d, unsigned i, ehr_projectile *s) {
         int yaw = ehr_heading(&d->volumes,q->pelvis.x-next.x,q->pelvis.z-next.z);
         s->yaw = (s->yaw + (wrap(yaw-s->yaw) < 0 ? -170 : 170))&4095;
     }
-    if (next.y < ehr_stage_floor(&d->stage,next.x,next.z,s->origin.y,INT32_MIN))
-        s->duration = s->age+1;
+    int floor = ehr_stage_floor(&d->stage,next.x,next.z,s->origin.y,INT32_MIN);
+    if (next.y < floor) s->duration = s->age+1;
+    if (s->origin.y < floor+204) s->origin.y = floor+204;
 }
 
 static void advance_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
@@ -2776,7 +2777,10 @@ static void advance_shot(const ehr_duel *d, unsigned i, ehr_projectile *s) {
     }
     if (s->source == GODHAND || s->source == DOZA)
         s->yaw = (s->yaw + (wrap(p->heading-s->yaw) < 0 ? -45 : 45))&4095;
-    if (s->age > 1 && (s->source == YUFFIE || s->source == SASUKE)) s->origin.y += 20;
+    /* The blade rises relative to its launch line, then drops three
+     * units faster each step. This does not change its impact vector. */
+    if (s->age > 1 && (s->source == YUFFIE || s->source == SASUKE))
+        s->origin.y += 20 - 3*((int)s->age-2);
 }
 
 static void spend(ehr_combatant *p, unsigned cost) {

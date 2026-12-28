@@ -97,11 +97,18 @@ unsigned ehr_action_chain(const ehr_action *action, unsigned time, unsigned butt
         if (link && condition != selected) continue;
         if (c[0] == 0xb4 && time > c[2]) c += 2;
         else if (c[0] != 9) continue;
-        if (time > c[5] || c[6] || c[7]) continue;
+        if (time > c[5] || c[7]) continue;
+        /* US EZ00 0x80039bb0. With a fixed start tick an input must
+         * fall inside its window. Even a press on that last tick is
+         * released by the queue on the following update. */
+        if (c[6] && (!delay || time < c[4])) continue;
         if ((!delay || condition != button) && time < c[4]) continue;
         selected = condition;
         link = ehr_u16(c+2);
-        if (delay) *delay = time < c[4] ? c[4]-time : 0;
+        if (delay) {
+            if (c[6]) *delay = c[6] > time ? c[6]-time : 1;
+            else *delay = time < c[4] ? c[4]-time : 0;
+        }
     }
     return link;
 }

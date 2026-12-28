@@ -410,6 +410,17 @@ static void options(void) {
     assert(ehr_action_chain(&a,5,0,0x3d,&delay)==294 && !delay);
     assert(ehr_action_chain(&a,10,0,0x3d,&delay)==295 && !delay);
 
+    /* A fixed start differs from an ordinary early reservation.
+     * A press at the deadline still waits for the next update. */
+    const uint8_t queue[] = {2,0,0,0, 9,1,88,1,6,16,16,0};
+    a.commands = (ehr_bytes){queue,sizeof queue};
+    assert(!ehr_action_branch(&a,5,1,&delay) && !delay);
+    assert(ehr_action_branch(&a,6,1,&delay)==344 && delay==10);
+    assert(ehr_action_branch(&a,15,1,&delay)==344 && delay==1);
+    assert(ehr_action_branch(&a,16,1,&delay)==344 && delay==1);
+    assert(!ehr_action_branch(&a,17,1,&delay) && !delay);
+    assert(!ehr_action_follow(&a,12,1));
+
     /* Tumble loops change motion on a marker, and keep the most
      * recent complete landing option if the next one is truncated. */
     const uint8_t fall[] = {
