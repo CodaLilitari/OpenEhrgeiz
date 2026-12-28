@@ -84,6 +84,40 @@ static void crossing(const viewer_disc *disc, unsigned stage, unsigned runner) {
     match_release(&g);
 }
 
+/* Replay claspgrip-11 from the keyboard and clasplow-8 from a
+ * virtual controller. The throw choice lasts only one sampled tick.
+ * Use the real event path, including the Grab shortcut and its release. */
+static void front_throw(const viewer_disc *disc, SDL_Joystick *pad, unsigned lead) {
+    match_options options={.record={lead ? 138 : 186,lead ? 168 : 126},
+                           .mode=LOCAL,.single_pad=1,.wins=1,.quick=1};
+    REQUIRE(match_init(&g,disc,&options));
+    control_scan(&c,&g);
+    REQUIRE(g.pads==1);
+    unsigned hit=lead ? 1657 : 1671;
+    for (unsigned t=lead ? 1414 : 1400; t<hit; ++t) {
+        if (t==1500 || t==1510) key(SDL_SCANCODE_RIGHT,t==1500);
+        if (t==1500 || t==1508)
+            REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_DPAD_LEFT,t==1500));
+        if (!lead && (t==1560 || t==1622)) key(SDL_SCANCODE_F,t==1560);
+        if (lead && (t==1560 || t==1565))
+            REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_EAST,t==1560));
+        if (lead && (t==1601 || t==1607))
+            REQUIRE(SDL_SetJoystickVirtualButton(pad,SDL_GAMEPAD_BUTTON_SOUTH,t==1601));
+        pump();
+        unsigned held[2];
+        control_sample(&c,&g,held);
+        if (t==1601) {
+            REQUIRE(held[lead]==(lead ? EHR_LOW : EHR_THROW_INPUT));
+            REQUIRE(ehr_duel_throw(&g.duel,held[lead])==(lead ? 0x5fb9u : 0x65cdu));
+        }
+        REQUIRE(g.duel.player[1-lead].life==184);
+        REQUIRE(match_tick(&g,held[0],held[1]));
+        if (t==1601) REQUIRE(g.duel.player[lead].action.id==(lead ? 0x5fb9u : 0x65cdu));
+    }
+    REQUIRE(g.duel.player[1-lead].life==144);
+    match_release(&g);
+}
+
 static void selector(const char *path) {
     viewer_disc *disc=viewer_open_image(path);
     match_options options={.record={204,204},.mode=LOCAL,.single_pad=1,.wins=1};
@@ -221,9 +255,12 @@ static void selector(const char *path) {
     REQUIRE(g.screen==PAUSE);
     press(pad,SDL_GAMEPAD_BUTTON_EAST);
     REQUIRE(g.screen==SETUP && g.duel.stage.index==EHR_COMPUTER);
+    match_release(&g);
+    front_throw(disc,pad,0);
+    front_throw(disc,pad,1);
     control_end(&c);
     REQUIRE(SDL_DetachVirtualJoystick(id));
-    match_release(&g);
+    puts("Keyboard and virtual pad throw choices and impact ticks passed.");
     for (unsigned runner=0; runner<2; ++runner) {
         crossing(disc,EHR_COLOSSEUM,runner);
         crossing(disc,EHR_ELEVATOR,runner);

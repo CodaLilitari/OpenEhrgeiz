@@ -154,7 +154,7 @@ static void controls(surface p, int wasd) {
         {"ACTION","P1","P2","GAMEPAD"},
         {"MOVE","ARROWS","IJKL","STICK / D-PAD"},
         {"HIGH","A / S","U / O","WEST / NORTH"},
-        {"LOW","Z","N","SOUTH"},
+        {"LOW","Z / SPACE","N","SOUTH"},
         {"CROUCH","3 / E","9 / P","RT / RB"},
         {"JUMP","1 / Q","7 / Y","LT / LB"},
         {"GRAB","F","H / KP4","EAST"},
@@ -169,8 +169,9 @@ static void controls(surface p, int wasd) {
             glyph(p,xs[j],y,2,wasd && j==1 ? alt[i] : rows[i][j],!i ? gold : j ? cream : steel,0);
         line(p,272,y+26,736,0xff344154);
     }
-    center(p,CX,495,2,"STAND TO GUARD HIGH. CROUCH TO GUARD LOW.",mint);
-    center(p,CX,529,2,"F11 FULL SCREEN   F2 VIDEO   F3 SOUND   F4 LAYOUT",steel);
+    center(p,CX,489,2,"STAND TO GUARD HIGH. CROUCH TO GUARD LOW.",mint);
+    center(p,CX,512,2,"IN A FRONT HOLD TRY HIGH OR LOW. MOVE TO SHOVE.",cream);
+    center(p,CX,540,2,"F11 FULL SCREEN   F2 VIDEO   F3 SOUND   F4 LAYOUT",steel);
     center(p,CX,573,2,"ENTER OR SOUTH  /  BACK",gold);
 }
 

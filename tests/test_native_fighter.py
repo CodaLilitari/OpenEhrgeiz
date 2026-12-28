@@ -68,6 +68,22 @@ class Replay(unittest.TestCase):
                 for name in names:
                     self.assertIn(name, check_redux.CASES)
                 continue
+            if suite == "variants":
+                self.assertEqual(len(names), 15)
+                for kind in ("offhigh", "offlow"):
+                    self.assertEqual({int(n.split("-")[1]) for n in names if n.startswith(kind)},
+                                     {8, 9, 11, 14})
+                for edge, tick in (("early", 1600), ("low", 1601), ("late", 1602)):
+                    case = check_versus.CASES[f"clasp{edge}-11"]
+                    self.assertEqual(case[3], check_versus.CASES["grab-11"][3] + f"\n{tick} cross 6")
+                continue
+            if suite == "pivot":
+                self.assertEqual(len(names), 12)
+                for name in names:
+                    case = check_versus.CASES[name]
+                    self.assertEqual(case[:3], (14, 4, 2480))
+                    self.assertTrue(case[3].startswith(check_versus.CASES["grab-14"][3] + "\n1601 cross "))
+                continue
             if suite == "rearchain":
                 self.assertEqual(set(names), {"koji-rear-auto", "koji-rear-guard", "koji-rear-limit",
                                               "koji-rear-late", "koji-rear-high"})
@@ -225,6 +241,8 @@ class Replay(unittest.TestCase):
         self.assertIn('[110] = {{2, "CROSS", true}}', check_redux.schedule("point-13"))
         self.assertIn('[137] = {{1, "CROSS", true}}', check_redux.schedule("point-3"))
         self.assertIn('[224] = {{1, "CROSS", true}}', check_redux.schedule("gripsidelow-11"))
+        for case, tick in (("claspearly-11", 200), ("clasplow-11", 201), ("clasplate-11", 202)):
+            self.assertIn(f'[{tick}] = {{{{1, "CROSS", true}}}}', check_redux.schedule(case))
         grip = check_redux.schedule("directhigh-3")
         self.assertIn('[159] = {{1, "TRIANGLE", false}}', grip)
         self.assertEqual(grip.count('{1, "TRIANGLE", true}'), 1)
@@ -410,7 +428,7 @@ class NativeFighter(unittest.TestCase):
                              {"start", "step", "state", "pose", "combat", "roster", "stages", "screenshot", "rematch", "stop"})
             schemas = {t["name"]: t["inputSchema"]["properties"] for t in tools["tools"]}
             self.assertEqual(schemas["start"]["wins"]["maximum"], 3)
-            self.assertEqual(schemas["step"]["until"]["enum"], ["damage", "block", "action", "verdict", "live"])
+            self.assertEqual(schemas["step"]["until"]["enum"], ["damage", "block", "action", "verdict", "live", "throw"])
             self.assertEqual(len(json.loads(rows["content"][0]["text"])), 44)
             self.assertEqual(json.loads(arenas["content"][0]["text"]), stages)
             for reply in (missing, bad_args, bad_step, no_disc):
@@ -585,6 +603,31 @@ class NativeFighter(unittest.TestCase):
                 self.assertEqual(actual.pop("stop_reason"), event)
                 self.assertEqual((actual, paused, readback), (expected, pose, state))
                 self.assertEqual(actual["frame"], tick-1421)
+
+        # Pause on the actual choice. The next tick must use the
+        # reported action for that fighter, on either controller.
+        for case, tick, lead, button, key, action in (
+                ("grab-11", 1601, 1, ["cross"], "low", 0x65d2),
+                ("grab-11", 1601, 1, ["right", "cross"], "right", 0x51fb),
+                ("grab-4", 1601, 2, ["triangle", "cross"], "high", 0x591e),
+                ("rear-9", 1631, 2, ["cross"], "low", 0x61d1)):
+            with self.subTest(case=case, key=key):
+                calls = replay(case, 1700)
+                calls[1][1]["until"] = "throw"
+                replies = client(root, cli, image, calls + [
+                    ("combat", {}), ("step", {"frames": 1, f"p{lead}": button}),
+                    ("combat", {}), ("stop", {})])
+                self.assertFalse(any(r["isError"] for r in replies))
+                paused, before, step, after = [json.loads(r["content"][0]["text"]) for r in replies[1:5]]
+                self.assertEqual((paused["stop_reason"], paused["frame"]),
+                                 ("throw", tick-check_versus.selection(case)[0]))
+                choice = before["throw_options"]
+                self.assertEqual((choice["lead"], choice[key]), (lead, action))
+                self.assertEqual(step["players"][lead-1]["action"], action)
+                self.assertIsNone(after["throw_options"])
+        direct = replay("grab-3", 1700)
+        direct[1][1]["until"] = "throw"
+        self.assertEqual(play(direct)[0]["stop_reason"], "limit")
 
         calls = replay("knockout", 1550)
         calls[1][1].update(until="damage")
@@ -867,6 +910,23 @@ class NativeFighter(unittest.TestCase):
             result = client(root, cli, image, calls + [("combat", {}), ("stop", {})])
             self.assertFalse(any(r["isError"] for r in result))
             return tuple(json.loads(r["content"][0]["text"])["players"] for r in result[-3:-1])
+
+        # The hip moves down alone for three ticks in Koji's High.
+        # In the Low, only the follower changes action at the pivot.
+        pose, _ = sample("clasphigh-14", 1686, [3])
+        self.assertEqual(pose[1]["bones"][0]["axes"][0], [3336, -2165, 1045])
+        for tick, action, wrist in ((1647, 0x6c62, [520, 1157, 34]),
+                                     (1648, 0x5018, [520, 1117, 7]),
+                                     (1651, 0x5018, [347, 1049, -218])):
+            pose, values = sample("clasplow-14", tick, [44])
+            self.assertEqual(tuple(p["action"] for p in values), (0x6c61, action))
+            self.assertEqual(pose[1]["bones"][0]["origin"], wrist)
+        for case, tick, action in (("pivot-last", 1656, 0x6b87), ("pivot-limit", 1658, 0x6c5f),
+                                    ("pivot-late", 1658, 0x6b87), ("pivot-lowedge", 1658, 0x5067),
+                                    ("pivot-finish", 1777, 0x6c46)):
+            with self.subTest(case=case):
+                _, values = sample(case, tick)
+                self.assertEqual(values[0]["action"], action)
 
         # One tick of full flexion cancels both outer rows of Inoba's
         # elbow cover. The two adjacent bones still have ordinary axes.

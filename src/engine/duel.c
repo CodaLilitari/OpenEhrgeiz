@@ -180,8 +180,12 @@ static unsigned hold_input(ehr_combatant *p, const ehr_pairing *pair) {
     if (!key || time > key[5]+1u) return 0;
     unsigned link = ehr_u16(key+2);
     if (time+1 < key[4]) p->chain_time = key[4]-(time+1);
-    else if (time == key[5]) p->chain_time = 1;
-    else return link;
+    else if (time == key[5]) {
+        /* 0x80039e2c accepts the tick after the window directly.
+         * A single-tick link cannot buffer on the marker itself. */
+        if (key[4] == key[5]) return 0;
+        p->chain_time = 1;
+    } else return link;
     p->chain = link;
     return 0;
 }
@@ -194,6 +198,32 @@ static void grip_damage(ehr_duel *d, ehr_combatant *q) {
         q->life = q->life > damage ? q->life - damage : 0;
         d->event[d->grapple.lead] = q->life ? EHR_HIT : EHR_KO;
     }
+}
+
+/* US EZ00 0x8003ab50, table 0x800df4f4. Early strikes use three
+ * separate indices. The hold uses the first index plus the variant. */
+static unsigned side_throw(const ehr_duel *d, unsigned buttons, int strike) {
+    const ehr_grapple *g = &d->grapple;
+    unsigned row = g->hold == EHR_REAR_HOLD ? 3 : g->hold-1;
+    const uint8_t *options = d->data.data + (0xcfcf4 - EHR_EZ_DATA_OFFSET) + row*6;
+    unsigned variant = buttons&EHR_HIGH ? 1 : buttons&EHR_LOW ? 2 : 0;
+    unsigned index = strike ? ehr_u16(options+2*variant) : ehr_u16(options)+variant;
+    return slot(&d->player[g->lead],index);
+}
+
+unsigned ehr_duel_throw(const ehr_duel *d, unsigned pad) {
+    const ehr_grapple *g = &d->grapple;
+    const ehr_combatant *p = &d->player[g->lead];
+    if (p->state != EHR_GRAPPLING || p->action.kind != 8 || g->special) return 0;
+    if (g->hold) return side_throw(d,pad,0);
+    /* US EZ00 0x8003afc8. A shove has priority over the held
+     * High, Low and neutral throws at slots 452-454. */
+    int dir = direction(pad);
+    if (dir >= 0) {
+        int relative = dir+d->stage.angle-p->actor.yaw;
+        return slot(p,EHR_PUSH+(((unsigned)(relative+512)>>10)&3));
+    }
+    return slot(p,pad&EHR_HIGH ? EHR_THROW_HIGH : pad&EHR_LOW ? EHR_THROW_LOW : EHR_THROW);
 }
 
 static int advance_grapple(ehr_duel *d) {
@@ -214,8 +244,7 @@ static int advance_grapple(ehr_duel *d) {
     /* The shared hold lasts one tick before the character-specific
      * release. A branch can take the pair directly into a second throw. */
     int lead = p->state == EHR_GRAPPLING;
-    /* US EZ00 0x8003afc8. During the catch either strike releases
-     * the grip early. In the hold a direction selects a shove. */
+    /* A fresh strike interrupts the catch before the one-tick hold. */
     if (lead && !g->special && p->action.kind == 6 && p->action.id == slot(p,EHR_CLINCH) &&
         (p->pressed & (EHR_HIGH | EHR_LOW))) {
         unsigned key = (p->pressed&EHR_HIGH) ? EHR_CLINCH_HIGH : EHR_CLINCH_LOW;
@@ -227,27 +256,14 @@ static int advance_grapple(ehr_duel *d) {
         d->event[g->lead] = EHR_SWING;
         return 1;
     }
-    /* US EZ00 0x8003ab50, table 0x800df4f4. A fresh strike
-     * interrupts the catch. During the one-tick hold the held button
-     * instead selects a variant of the fighter's normal throw. */
-    if (lead && g->hold && (p->action.kind == 8 ||
-        (p->action.kind == 6 && (p->pressed&(EHR_HIGH|EHR_LOW))))) {
-        unsigned row = g->hold == EHR_REAR_HOLD ? 3 : g->hold-1;
-        const uint8_t *options = d->data.data + (0xcfcf4 - EHR_EZ_DATA_OFFSET) + row*6;
-        g->side_strike = p->action.kind == 6;
-        unsigned buttons = g->side_strike ? p->pressed : p->input;
-        unsigned variant = buttons&EHR_HIGH ? 1 : buttons&EHR_LOW ? 2 : 0;
-        unsigned index = g->side_strike ? ehr_u16(options+2*variant) : ehr_u16(options)+variant;
-        return paired(d,slot(p,index),PAIR_CONTINUE);
+    if (lead && g->hold && p->action.kind == 6 && (p->pressed&(EHR_HIGH|EHR_LOW))) {
+        g->side_strike = 1;
+        return paired(d,side_throw(d,p->pressed,1),PAIR_CONTINUE);
     }
     if (lead && p->action.kind == 8) {
-        unsigned move = g->special ? EHR_SLAM : EHR_THROW;
-        int dir = direction(p->input);
-        if (!g->special && dir >= 0) {
-            int relative = dir+d->stage.angle-p->actor.yaw;
-            move = EHR_PUSH+(((unsigned)(relative+512)>>10)&3);
-        }
-        return paired(d,slot(p,move),PAIR_CONTINUE);
+        unsigned id = g->special ? slot(p,EHR_SLAM) : ehr_duel_throw(d,p->input);
+        g->side_strike = 0;
+        return paired(d,id,PAIR_CONTINUE);
     }
     /* US EZ00 0x8002a3b4 advances both actors through the same
      * loop. Rewinding the pair makes the victim's damage events fire
@@ -268,7 +284,7 @@ static int advance_grapple(ehr_duel *d) {
     }
     /* A buffered follow-up has priority over the automatic branch, even
      * if the actual throw starts later (Koji's rear hold at 115/120). */
-    unsigned link = lead && (g->floor_catch || g->hold == EHR_REAR_HOLD) ?
+    unsigned link = lead && (g->floor_catch || g->hold == EHR_REAR_HOLD || g->attack.branch) ?
                     hold_input(p,&g->attack) : 0;
     if (link || (lead && !p->chain && g->attack.branch && p->tick+1 == g->attack.branch_tick)) {
         p->actor.yaw = (g->yaw+g->attack.turn)&4095;
@@ -302,7 +318,14 @@ static int advance_grapple(ehr_duel *d) {
         if (q->tick+1 < q->action.clip.ticks) ++q->tick;
         return 1;
     }
-    if (++q->tick >= q->action.clip.ticks) return release_actor(d,q,&g->victim);
+    if (++q->tick >= q->action.clip.ticks) {
+        /* A front-to-rear pivot changes the follower's clip first.
+         * Keep the lead's action, clock and stored follow-up intact. */
+        if (lead && g->victim.next && g->victim.next != 0xffff)
+            return load_from(d,q,&p->actions,g->victim.next,EHR_GRAPPLING) &&
+                   ehr_action_pair(&q->action,0,&g->victim);
+        return release_actor(d,q,&g->victim);
+    }
     /* 0x800321ac counts down through the hold. After zero the
      * status clears, the floor handler schedules a restart, and the
      * following tick loads the ordinary prone action. */
@@ -2748,7 +2771,9 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
             a->kind || !a->release || p->tick < a->release) p->actor.aim = EHR_FREE;
         if (p != &d->player[d->grapple.lead] && d->grapple.victim.toss &&
             p->tick+1 >= d->grapple.victim.toss[2] && !p->grounded) p->actor.absolute_y = 1;
-        duration = a->kind == 7 && !d->grapple.special && !d->grapple.hold && !low_clinch(d) ?
+        /* Only the initial standing clinch uses the short blend.
+         * The follower can enter another kind-7 clip during a pivot. */
+        duration = a->kind == 7 && other->action.id == slot(other,EHR_CLINCH) ?
                    4 : a->clip.ticks < 32 ? a->clip.ticks/2 : 16;
         if (!(a->kind >= 6 && a->kind <= 9) &&
             !(p == &d->player[d->grapple.lead] && d->grapple.attack.branch)) recovery = 16;
@@ -3127,7 +3152,10 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
                 offset -= (int)ehr_down((height-880)*(256-(int)other->costume->rig.height),8);
             actor.absolute_y = 1;
         }
-        for (unsigned i = 0; i < 6; ++i) q.point[i].y += offset;
+        /* US EZ00 0x80047df0, 0x80047f44. A low body follows
+         * a downward shift at the hip while the limb targets stay put. */
+        unsigned points = offset < 0 && height < (lead ? 869 : 1024) ? 1 : 6;
+        for (unsigned i = 0; i < points; ++i) q.point[i].y += offset;
     }
     int side_grip = p->state == EHR_GRAPPLING && g->hold &&
                     (d->player[g->lead].action.kind == 6 || d->player[g->lead].action.kind == 8 ||
@@ -3155,6 +3183,13 @@ static int pose(ehr_duel *d, ehr_combatant *p, const ehr_combatant *other,
         int hold = !g->special && d->player[g->lead].action.kind == 8;
         if (!lead && g->special && a->kind == 7) clinch = 1;
         int release = g->release_grip || (g->special && a->kind == 9);
+        /* When the throw is itself a catch, the receiver keeps the
+         * original wrist target until its own follow-up clip starts. */
+        if (!lead && g->release_grip && attacker->action.kind == 6 &&
+            a->kind == 7 && a->id == g->attack.partner) {
+            hold = 1;
+            release = 0;
+        }
         if (side_grip)
             ehr_rig_side_grip(rig,&p->targets,&actor,&other->costume->rig,&other->pose,lead,
                               g->hold,hold ? 4 : p->tick,release,g->hands[lead],&p->pose);

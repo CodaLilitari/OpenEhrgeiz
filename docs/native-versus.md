@@ -51,7 +51,7 @@ These combinations use the same keyboard, controller and [offline replay](#offli
 | Hold High or Low, or press one with Low guard | The fighter's action data can select a held follow-up or a low attack. |
 | Start running, then press High, Low, Grab or Power | Running attacks and catches use their own timing. Try changing the direction of a grab. |
 | Tap High three times, or High, Low, High | An early press can reserve a follow-up through block recoil. Whether it links depends on the fighter, the hit and the timing. |
-| After a standing catch, hold forward or tap High | Try a shove or an early strike while you have a grip. Lee goes straight into his throw. Django strikes on the grab input. |
+| Tap Grab, then try holding it through the catch | [Choose a front throw](#choosing-a-front-throw) with High or Low. Hold forward to shove. Lee goes straight into his throw. Django strikes on the grab input. |
 | Come up beside or behind a fighter and tap Grab | The [angle of the catch](#grabs-from-the-side-and-behind) can change the throw. Press High or Low early to interrupt a shared hold. |
 | Hold Low guard and a direction | Walk facing your opponent. Doza opens with a dash. Django can dodge to the side. |
 | Hold Low guard and tap Up, then tap Up again | Most fighters sidestep and roll. Try a short first tap, two ticks of neutral and a second press. Django has a separate dodge. |
@@ -146,7 +146,7 @@ Use `--versus --stages` to list the choices without loading any media. Both exam
 
 Run `ehrgeiz-fighter --versus --disc US.bin --stage 1 --check` for all 1,936 ordered outfit pairs, including mirrors. Repeat for numbers 2 through 11 to cover 21,296 matches. The [test](../src/versus/main.c) cycles through the real selector and runs seeded CPU matches with pause, score and rematch. For each outfit it also checks both previews through tick 360, runs to opposite sides of the arena and charges a jump on each side. It checks the projected fighter vertices against the screen edges and HUD during those exercises and every 96 ticks in the CPU matches. Rebuild with `--test-controls` to run [keyboard, virtual controller and sound tests](../tests/native_controls.c). They exercise disconnect and reconnect without a physical controller.
 
-For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then restarts for a guarded sidestep and roll on both devices. It queues a High and a Low during the rolls, releases all buttons and checks that each attack comes out once before pausing and returning to setup. It also puts the CPU above and below its opponent and checks that it can close the gap and hit. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
+For the full selector test, set `EHR_FIGHTER_DISC` to the absolute path of your US disc image before running `--test-controls`. The test cycles through all eleven arenas and all 44 outfits on each side, starts a match, checks a keyboard high attack and a controller low attack on the same tick, then restarts for a guarded sidestep and roll on both devices. It queues a High and a Low during the rolls, releases all buttons and checks that each attack comes out once before pausing and returning to setup. It checks the exact throw and impact tick for Tifa on the keyboard and Yoko on a virtual gamepad. It also puts the CPU above and below its opponent and checks that it can close the gap and hit. With the same variable set, `python -B -m unittest discover tests` also runs the [native MCP checks](../tests/test_native_fighter.py) against your disc.
 
 For an offline run, add `--headless` to the build command. The resulting `ehrgeiz-fighter-cli` needs no SDL. For example, put these held inputs into `input.txt` outside the checkout.
 
@@ -184,7 +184,7 @@ For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the p
 | `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. Development builds also accept `wins` from 1 to 3 (default 2). |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
 | `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and the first occupied projectile slot. One revolution is 4,096 units. |
-| `combat` | `{}` | Development build only. Reads both players’ direction histories, reversal timers, queues, charge counters, timing, hit protection, hit pause, tracking camera, head and torso angles and all occupied projectile slots. |
+| `combat` | `{}` | Development build only. Reads both players’ direction histories, reversal timers, queues, charge counters, timing, throw options, hit protection, hit pause, tracking camera, head and torso angles and all occupied projectile slots. |
 | `pose` | `{}` | Reads pelvis, torso and head on that tick. Pass `{"bones":[47,51]}` to inspect the skull and Django's jaw. Only bound joints are returned. Axes are row-major with 4,096 representing 1. Positions are in world space before the separate `post` displacement. |
 | `screenshot` | `{}` | Returns a PNG and the SHA-256 of its source PPM without advancing. |
 | `rematch` | `{}` | Development build only. On the result screen, press Accept to reset the scores and return to Ready with the same fighters, arena and win target. The session tick stays the same. |
@@ -207,6 +207,9 @@ In the development build, add `until` to a `step` request to pause at the first 
 | `action` | Either player's action ID changes, including changes of stance. |
 | `verdict` | The round winner or draw is declared. |
 | `live` | The next countdown ends and play begins. |
+| `throw` | A shared hold reaches its one-tick [throw choice](#choosing-a-front-throw). Direct throws and automatic slams skip this choice. |
+
+For Tifa, run `python3 -B tools/check_versus.py --case grab-11 --mcp-at 1700`. Add `"until":"throw"` alongside `sequence`. At frame 201 call `combat`. Its `throw_options` gives the controller number in `lead` and the next action ID for neutral, High, Low and each direction. Tifa’s Low is 26066 (0x65d2). Send `step` with `{"frames":1,"p1":["cross"]}` to select it. Outside the choice, `throw_options` is `null`. Different inputs can select the same action.
 
 The reply's `stop_reason` is the matching event, `limit` if the supplied frames ran out or `result` if the match ended first. The rest of the inputs are discarded. Use `frame` to resume from the actual stop. The event applies to the whole request, including the last tick of each hold.
 
@@ -317,8 +320,16 @@ To check one fight, add `--case` with a name from the table, for example `--case
 | `neck-3` | Lee grabs Yoko from the opposite side to `ropethrow-3`. She keeps her facing at contact and takes 40 damage at 1695. | 686 | 34,986 |
 | `jo-inoba` | Inoba catches Jo by the elbow at 1611 and deals 40 damage at 1742. | 672 | 34,272 |
 | `godhand-sasuke` | Sasuke throws Godhand from behind. Sasuke returns to stance before Godhand lands at 1736. | 687 | 35,724 |
+| `clasphigh-11` | Tifa selects High at 1601. Han goes from 184 to 144 HP at 1671. | 760 | 38,760 |
+| `clasplow-11` | A Low press on the same tick lands four hits. | 760 | 38,760 |
+| `claspearly-11` | Press Low one tick sooner. Han takes 12 damage and escapes the throw. | 760 | 38,760 |
+| `clasplate-11` | Press Low one tick later. Han takes the normal throw at 1686. | 760 | 38,760 |
+| `claspgrip-11` | Holding Grab through the choice selects High. | 760 | 38,760 |
+| `claspright-11` | Right takes priority over Low. Tifa shoves Han away. | 760 | 38,760 |
+| `clasphigh-2` | P2 Godhand throws Doza for 40 damage at 1770. | 750 | 39,000 |
+| `clasplow-8` | P2 Yoko chooses Low. Lee loses 40 HP at 1657. | 746 | 38,046 |
 
-All 29 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 24,197 paired ticks and 1,244,916 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
+All 37 runs also matched the complete recompiled observer records byte for byte. The independent native comparison checks the 92 numeric fields for each player and the transforms of the joints used by the active meshes. These 30,253 paired ticks and 1,554,522 visible transforms are part of the larger set below. The test does not compare rendered pixels, audio, loading duration or a physical console.
 
 ### Recording coverage
 
@@ -337,7 +348,7 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 
 ### Development comparisons
 
-The development set includes 3,923 recordings. The two players match across 2,442,198 paired ticks and 125,672,996 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The development set includes 3,984 recordings. The two players match across 2,491,394 paired ticks and 128,192,616 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
 Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
@@ -373,6 +384,9 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `grips` | 34 | Interrupt twelve catches with High and Low, move Koji’s press by a tick and vary the held buttons for Lee and Inoba. |
 | `angles` | 31 | Approach from the other sides. Together with `ropes` and `gripbackhold-4`, each of the 16 human fighters initiates a grab from both sides and from behind. |
 | `rearchain` | 5 | Follow Koji’s rear throw through the automatic leg hold, an early High or Guard, and a Guard tap on either side of the last accepted tick. |
+| `clasp` | 34 | Hold High or Low at the front throw choice across the roster, including the direct throw and strike exceptions. |
+| `variants` | 15 | Check button priority, holding Grab, early and late taps and alternative inputs from the side and behind. |
+| `pivot` | 12 | Interrupt Koji’s [front Low](#choosing-a-front-throw) one tick at a time and follow the rear hold through release. |
 | `routes` | 2 | Repeat Inoba’s elbow catch against Jo and Sasuke’s rear throw against Godhand with fighters available on a fresh memory card. |
 | `matches` | 4 | Two mirror matches, Zack and Cloud drawing their swords on Elevator and Yuffie's juggle against Sasuke in the Dome |
 | `pace` | 68 | Forward, back, up or diagonally forward for 70 ticks after tapping Power |
@@ -393,6 +407,24 @@ P2 starts the jump at US tick 1902 and switches to the jumping kick at 1910. At 
 In `lifthigh-19`, Vincent guards Zack's jumping punch at US tick 1522. The [contact solver](../src/engine/contact.c) projects the sweep from the current sphere back to the previous one. Rounding each projection separately decides whether the punch connects. See US `EZ00.EXE` at `0x80054554` and `0x8005499c` and the adjacent hit and miss in [the contact test](../tests/native_fighter.c).
 
 The [match tests](../tests/test_native_fighter.py) also check scores and control timing. In `knockout`, Inoba reaches zero HP at US tick 3247. The verdict arrives at 3248 and the point at 3249. The next countdown starts at 3379. Koji's first look still uses Inoba's previous hip and neck positions. The first playable pose at 3508 has a full clock. With both pads released throughout the match, the first timeout is at 5263, the second at 9364 and the 2–2 result at 9558. See US `EZ00.EXE` at `0x80019688` and `0x8001b048` for time and health, `0x800199d8` and `0x80019d54` for points and the two countdowns, and `0x800980ac` for the clock display.
+
+### Choosing a front throw
+
+With Tifa facing Han, tap Grab and release it. Tifa gets one tick to choose a throw once the catch finishes. In practice, **hold Grab from the start** to pick High. For Low, hold **Space** or the **south face button** before releasing Grab. Keep Low held as the catch finishes. If you tap Low again before the catch finishes, Tifa strikes and lets go. A held direction takes priority over either strike. With both strikes held and no direction, High wins.
+
+To see the difference, replay these US inputs from the same start. Action IDs here are hexadecimal.
+
+| P1 input | What happens to Han |
+| --- | --- |
+| Low at 1600 in `claspearly-11` | Tifa interrupts the catch with `5166`. Han loses 12 HP at 1615. |
+| Low at 1601 in `clasplow-11` | Tifa starts `65d2`. Han takes 8, 8, 8 and 16 damage at 1652, 1667, 1682 and 1701. |
+| Low at 1602 in `clasplate-11` | The choice has passed. Tifa uses her normal `65c0` throw and Han takes 40 damage at 1686. |
+| Hold Grab in `claspgrip-11` | Tifa uses the same `65cd` throw as High alone, with a single 40 HP hit at 1671. |
+| Low and Right at 1601 in `claspright-11` | Tifa shoves Han with `51fb`. Neither loses HP. |
+
+The choices vary by fighter. For example, Koji can turn a front Low into a rear hold. In `clasplow-14` watch Inoba’s wrist (bone 44) at ticks 1647–1651. Inoba switches from `6c62` to `5018` at 1648 while Koji stays in `6c61`. With no follow-up they enter the rear throw at 1658. Inoba ends up with 117 HP. Tapping Guard at 1710 in `pivot-rear` leaves him with 111. Tapping High instead in `pivot-finish` leaves him with 107.
+
+Try one tick of High in `pivot-last` (1655), `pivot-limit` (1656) or `pivot-late` (1657). The first and third select `6b87` at 1656 and 1658 respectively. Only the middle tap keeps the automatic rear throw. See US `EZ00.EXE` at `0x8003afc8` for throw priority, `0x80039e2c` for the input window and `0x80047df0` for the hip correction on Koji’s High throw.
 
 ### Grabs from the side and behind
 

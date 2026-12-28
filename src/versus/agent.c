@@ -58,14 +58,31 @@ static const char *shot_aim(ehr_shot_aim aim) {
     return "unknown";
 }
 
+/* Use the live resolver so the inspector sees the same action IDs,
+ * including repeated choices and shoves relative to the arena. */
+static void throw_options(const ehr_duel *d) {
+    unsigned neutral=ehr_duel_throw(d,0);
+    if (!neutral) {
+        fputs("null",stdout);
+        return;
+    }
+    printf("{\"lead\":%u,\"neutral\":%u,\"high\":%u,\"low\":%u,"
+           "\"left\":%u,\"right\":%u,\"up\":%u,\"down\":%u}",
+           d->grapple.lead+1,neutral,ehr_duel_throw(d,EHR_HIGH),ehr_duel_throw(d,EHR_LOW),
+           ehr_duel_throw(d,EHR_LEFT),ehr_duel_throw(d,EHR_RIGHT),
+           ehr_duel_throw(d,EHR_UP),ehr_duel_throw(d,EHR_DOWN));
+}
+
 static void combat(const match *g) {
     /* Both fighters use this eye on the next tracking pass. The
      * presentation camera can be elsewhere, including in a headless run. */
     const ehr_focus *f=&g->duel.framing;
     printf("{\"ticks\":%u,\"round\":%u,\"power_limit\":%u,"
-           "\"focus\":{\"eye\":[%d,%d,%d],\"pitch\":%d,\"yaw\":%d},\"players\":[",
+           "\"focus\":{\"eye\":[%d,%d,%d],\"pitch\":%d,\"yaw\":%d},\"throw_options\":",
            g->time,g->round,(unsigned)EHR_MAX_POWER_TICKS,
            f->eye.x,f->eye.y,f->eye.z,f->pitch,f->yaw);
+    throw_options(&g->duel);
+    fputs(",\"players\":[",stdout);
     for (unsigned i=0; i<2; ++i) {
         const ehr_combatant *p=g->duel.player+i;
         const ehr_action *a=&p->action;
@@ -142,10 +159,10 @@ static int take(const char **line, unsigned max, unsigned *out) {
 /* Conditional steps use the same tick as STEP. Stop after resolving the
  * event so a pose or combat request sees that frame, even at the very
  * end of a hold. A round reset is never counted as damage. */
-enum until { UNTIL_ALL_TICKS, UNTIL_DAMAGE, UNTIL_BLOCK, UNTIL_ACTION, UNTIL_VERDICT, UNTIL_LIVE };
+enum until { UNTIL_ALL_TICKS, UNTIL_DAMAGE, UNTIL_BLOCK, UNTIL_ACTION, UNTIL_VERDICT, UNTIL_LIVE, UNTIL_THROW };
 
 static enum until trigger(const char **s) {
-    static const char *const words[] = {"", "damage", "block", "action", "verdict", "live"};
+    static const char *const words[] = {"", "damage", "block", "action", "verdict", "live", "throw"};
     for (unsigned i=1; i<sizeof words/sizeof *words; ++i) {
         size_t n=strlen(words[i]);
         if (!strncmp(*s,words[i],n) && (*s)[n]==' ') {
@@ -166,6 +183,7 @@ static int advance(match *g, unsigned ticks, unsigned one, unsigned two, enum un
         if ((stop==UNTIL_DAMAGE && (d->player[0].life<hp[0] || d->player[1].life<hp[1])) ||
             (stop==UNTIL_BLOCK && (d->event[0]==EHR_DEFLECT || d->event[1]==EHR_DEFLECT)) ||
             (stop==UNTIL_ACTION && (d->player[0].action.id!=action[0] || d->player[1].action.id!=action[1])) ||
+            (stop==UNTIL_THROW && ehr_duel_throw(d,0)) ||
             (stop==UNTIL_VERDICT && before==PLAYING && g->screen==FINISHED) ||
             (stop==UNTIL_LIVE && before==READY && g->screen==PLAYING)) {
             fputs("BREAK ",stdout);

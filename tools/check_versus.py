@@ -1006,6 +1006,55 @@ def angle_trials() -> dict:
     return cases
 
 
+def clasp_trials() -> dict:
+    """Keep a strike held on the one-tick standing hold, on either pad."""
+    cases = {}
+    for one, two, side, who in ROSTER:
+        for name, key in (("high", "triangle"), ("low", "cross")):
+            _, _, last, *pads = CASES[f"grab-{who}"]
+            pads[side] += "\n" + chord(key, 1601, 6)
+            cases[f"clasp{name}-{who}"] = (one, two, last, *pads)
+    return cases
+
+
+def variant_trials() -> dict:
+    """Check priority, one tick either side, and off-axis alternatives."""
+    cases = {}
+    sides = {who: side for _, _, side, who in ROSTER}
+    for who, keys, tick, name in ((14, "triangle cross", 1601, "both"),
+                                  (4, "r2", 1601, "guard"),
+                                  (11, "cross", 1600, "early"),
+                                  (11, "cross", 1602, "late"),
+                                  (11, "cross right", 1601, "right"),
+                                  (11, "cross up", 1601, "up")):
+        one, two, last, *pads = CASES[f"grab-{who}"]
+        pads[sides[who]] += "\n" + chord(keys, tick, 6)
+        cases[f"clasp{name}-{who}"] = (one, two, last, *pads)
+    cases["claspgrip-11"] = (11, 1, 2160, *close_range(GRAB, 0, 62))
+    for who, angle, tick in ((8, "elbow", 1605), (11, "elbow", 1641),
+                             (9, "rear", 1631), (14, "rear", 1631)):
+        for name, key in (("high", "triangle"), ("low", "cross")):
+            one, two, last, *pads = CASES[f"{angle}-{who}"]
+            pads[sides[who]] += "\n" + chord(key, tick, 8)
+            cases[f"off{name}-{who}"] = (one, two, last, *pads)
+    return cases
+
+
+def pivot_trials() -> dict:
+    """Koji turns a front Low into a rear catch unless interrupted."""
+    one, two, _, left, right = CASES["clasplow-14"]
+    cases = {"pivot-hold": (one, two, 2480, CASES["grab-14"][3] + "\n1601 cross 61", right)}
+    for name, key, at, duration in (
+            ("high", "triangle", 1617, 5), ("low", "cross", 1617, 5),
+            ("short", "triangle", 1654, 1), ("last", "triangle", 1655, 1),
+            ("limit", "triangle", 1656, 1), ("end", "cross", 1656, 6),
+            ("late", "triangle", 1657, 1), ("lowedge", "cross", 1657, 1),
+            ("post", "triangle", 1658, 1), ("rear", "r2", 1710, 6),
+            ("finish", "triangle", 1710, 6)):
+        cases[f"pivot-{name}"] = (one, two, 2480, left + "\n" + chord(key, at, duration), right)
+    return cases
+
+
 def rear_chain_trials() -> dict:
     """Follow Koji's rear catch through the linked hold and recovery."""
     one, two, _, left, right = CASES["rear-14"]
@@ -1054,6 +1103,9 @@ add_suite("ropes", rope_trials())
 add_suite("grips", grip_trials())
 add_suite("angles", angle_trials())
 add_suite("rearchain", rear_chain_trials())
+add_suite("clasp", clasp_trials())
+add_suite("variants", variant_trials())
+add_suite("pivot", pivot_trials())
 # On fresh memory cards, Koji and Yuffie cannot be selected as partners.
 # Use the same P2 catches with fighters available at first boot.
 add_suite("routes", {

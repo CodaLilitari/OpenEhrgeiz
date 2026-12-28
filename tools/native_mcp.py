@@ -21,7 +21,7 @@ import psxmcp  # noqa: E402
 
 BUTTONS = dict(left=1, right=2, up=4, down=8, triangle=16, square=16, cross=32, r2=64, l2=128, circle=256)
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-TRIGGERS = ("damage", "block", "action", "verdict", "live")
+TRIGGERS = ("damage", "block", "action", "verdict", "live", "throw")
 
 
 def pad(bits: int) -> int:
@@ -53,7 +53,7 @@ def tools():
                                     "arena, floor heights, power meter, equipment and the first occupied projectile slot.")
     tool["combat"] = dict(name="combat", description="Read the paused tracking camera, both players' head and torso angles, "
                           "direction history (newest first), reversal timer, buffered inputs, queued actions, opening button window, "
-                          "running reservations, wall attacks, hit joints, damage, melee hit counts, charge timing, "
+                          "running reservations, throw options, wall attacks, hit joints, damage, melee hit counts, charge timing, "
                           "weapon mode, hit protection and pause counters. Includes projectile aim and attached emitters. "
                           "Does not advance the match.",
                           inputSchema=psxmcp.object_schema({}))
@@ -65,7 +65,7 @@ def tools():
     props = step["inputSchema"]["properties"]
     props["until"] = dict(type="string", enum=list(TRIGGERS),
                           description="Pause on HP loss, a deflection, an action ID change, "
-                                      "the round verdict or the next transition from Ready to play.")
+                                      "the round verdict, the start of play or the one-tick throw choice.")
     for group in (props, props["sequence"]["items"]["properties"]):
         for key in ("p1", "p2"):
             group[key]["items"]["enum"] = list(BUTTONS)
@@ -177,7 +177,7 @@ class Session(psxmcp.Session):
         elif name == "step":
             # Reject a bad sequence before advancing even its first hold.
             if "until" in args and args["until"] not in TRIGGERS:
-                raise ValueError("Use damage, block, action, verdict or live for until.")
+                raise ValueError("Use damage, block, action, verdict, live or throw for until.")
             until = args.get("until")
             holds = {k: v for k, v in args.items() if k != "until"}
             steps = [(n, pad(a), pad(b)) for n, a, b in psxmcp.holds(holds)]
