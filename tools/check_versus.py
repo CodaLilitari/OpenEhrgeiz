@@ -284,6 +284,18 @@ def combat_suites() -> None:
         pad = list(close_range("l2", side, 13))
         pad[side] += "\n" + chord("cross", 1600, 6)
         jump[f"landinglow-{who}"] = (one, two, 1950, *pad)
+        pad = ["", ""]
+        pad[side] = f"1500 {forward} 32\n1517 l2 6\n1532 circle 6"
+        jump[f"rushpower-{who}"] = (one, two, 2010, *pad)
+        for tag, hold, when, keys, duration, end in (
+                ("longkick", 40, 1580, "cross", 6, 1940),
+                ("jumpgrab", 6, 1582, GRAB, 5, 2010),
+                ("airguard", 6, 1581, "triangle", 7, 1950)):
+            pad = list(close_range("l2", side, hold))
+            pad[side] += "\n" + chord(keys, when, duration)
+            if tag == "airguard":
+                pad[1-side] += "\n" + chord("r2", 1550, 90)
+            jump[f"{tag}-{who}"] = (one, two, end, *pad)
         for tag, near, hold, when, duration, end in (
                 ("shortair", True, 3, 1574, 6, 1960),
                 ("heldair", True, 13, 1575, 36, 1975), ("farair", False, 13, 1575, 5, 1960)):

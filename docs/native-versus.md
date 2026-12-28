@@ -223,7 +223,7 @@ Use `--suite baseline` to repeat the release inputs or `--suite charge` to test 
 | `charge` | 68 | Shorter and full Power holds at two distances |
 | `standing` | 238 | Forward, back, side, guarded and held attacks, directional Power and two attack + Power chords |
 | `run` | 102 | High, Low, guarded High, Grab, tapped and held Power after a run-in |
-| `air` | 204 | Short, long, running and ranged jumps, guard + Power together or from a crouch, attacks, landing Low and airborne casts |
+| `air` | 272 | Short, long, running and ranged jumps, guard + Power together or from a crouch, attacks, landing Low, a grab chord mid-jump, High against guard and airborne casts from standing or running |
 | `throws` | 85 | Forward, back and side grabs, a late duck and grabbing an already crouched opponent |
 | `links` | 136 | Eight strings of three presses, including High, High, Power |
 | `pressure` | 221 | Heavy attack, early and late low guard, Power against guard, a return punch, takeoff and airborne interceptions, a run into Low, turns, interruptions, simultaneous strikes and a second grab |
@@ -248,6 +248,8 @@ The [disc adapter](../src/viewer/disc.h) reads the US `EZ00.EXE` identified by t
 
 - A second Power press can reserve an action through the ordinary command links. Compare `ptap-16` with `max-16` to see Yuffie's second projectile and the automatic sequence at full charge. In `ptap-3`, Lee catches Yoko on the ground. The floor response, height and distance come from option 20 (`0x80050ce8`). The last contact joint stays relevant until the next active strike window.
 - Jo's transformed run can take a short stop scheduled by option C0 (`0x80030ac0`, `0x800275fc`). Compare `power-9-advance` with the longer movement in `stepblade-9`.
+- `0x8003b800` selects the aerial High by time to landing. Compare `backleap-14` with `airguard-14`. A hit on guard adds to the attacker's downward velocity (`0x8005078c`). An unguarded hit replaces it (`0x800514ec`). Both add horizontal recoil. A running air cast in `rushpower-11` uses the pre-turn heading for recoil.
+- In `airguard-16` the lowest contact sphere stays just above the floor during a descending launch. `0x80091d94` preserves the floor contact and `0x80031130` applies resistance. In `rushpower-19`, the command stream starts with an exit turn before the flight data. Both cases exercise motion after impact.
 - The early turn at `0x80037218` clears the old horizontal root at `0x8002e95c` before the opponent tracks it. The guard transition at `0x80032d44` compares the one-based pose counter with half the animation length. The grounded weight flag at `0x8004e22c` clears on the eighth get-up tick.
 - Yoko's cord at `0x8007f778` clamps the horizontal distance to 2,048–6,144 units. The catch deals four points plus one per 256 units beyond 2,048. This is separate from the damage on the guided attack.
 - A glancing Power catch waits for an opposing active strike to resolve (`0x8004ebb4`). Both fighters start the paired motion from the victim’s orientation (`0x8002ea18`, `0x8002a2c0`). Koji’s running guard + Low follows a hit into a paired throw. A Power catch against Django uses slot 414 (`0x80052598`).
