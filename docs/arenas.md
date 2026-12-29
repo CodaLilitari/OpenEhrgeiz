@@ -52,7 +52,13 @@ Triangle counts include both halves of each quad, before clipping or hiding the 
 
 ## Starting the next round
 
-The development build includes 28 round transitions for Koji and Inoba. Use `--suite restarts` with the [comparison driver](native-versus.md#compare-against-the-us-player). The `turnover` cases let the clock run out. The `pressure` cases follow the fighters around the walls until Inoba loses the round. The `edge` cases send a Low just in time for the point.
+| Hong Kong · knockout | Train · round two |
+| --- | --- |
+| [![Koji takes the first point against Inoba beside the Hong Kong railing](screenshots/combat-ko.png)](screenshots/combat-ko.png) | [![Koji lands a low kick on Inoba in round two on Train](screenshots/combat-restart.png)](screenshots/combat-restart.png) |
+
+[Replay these two fights](screenshots/README.md#rounds-and-rematches) with Koji and Inoba. The filled diamond marks a round win.
+
+The [v0.8.0 checks](releases/v0.8.0-checks.json) include 28 round transitions for Koji and Inoba. Use `--suite restarts` with the [comparison driver](native-versus.md#compare-against-the-us-player). The `turnover` cases let the clock run out. The `pressure` cases follow the fighters around the walls until Inoba loses the round. The `edge` cases send a Low just in time for the point.
 
 | Replay | Where to look |
 | --- | --- |
@@ -78,6 +84,10 @@ The [MCP test](../tests/test_native_fighter.py) uses the two players’ inputs f
 The US recordings continue to round two. The rematch check uses the native result screen and repeats the opening inputs. It does not compare the original game’s menu flow.
 
 ## Reproduce a checkpoint
+
+The [v0.8.0 package results](releases/v0.8.0-checks.json) list every stage separately. Both Windows and Linux completed **21,296 CPU matches** each, covering all 44 × 44 outfit pairings on each of the 11 stages. The packages agreed on the totals in each arena, with 29,707,055 ticks, 397,269 hits and 57,641 power starts per system. Keep these separate from the [US comparisons](native-versus.md#combat-comparisons), which replay specific inputs on the two engines.
+
+### Original arena baseline
 
 The [v0.7.0 results](releases/v0.7.0-arenas.json) include two different checks.
 

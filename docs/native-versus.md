@@ -1,6 +1,6 @@
 # Native Versus
 
-**[Download for Windows or Linux](../README.md#play-on-windows-or-linux)** and select **PlayStation** or **Enhanced**. Choose **Solo**, **Two players** or **Keyboard + pad**, then **Native Versus**. Use your own US PlayStation disc. You can play before the one-time build or reuse the installed image. For the complete game, choose **Play (recompiled)**. [Launcher previews](screenshots/README.md#native-versus)
+**[Download for Windows or Linux](../README.md#play-on-windows-or-linux)** and select **PlayStation** or **Enhanced**. Choose **Solo**, **Two players** or **Keyboard + pad**, then **Native Versus**. Use your own US PlayStation disc. You can play before the one-time build or reuse the installed image. For the complete game, choose **Play (recompiled)**. [Launcher previews](screenshots/README.md#native-versus) · [Combat gallery](screenshots/README.md#native-combat)
 
 [![Choose the players, outfits, arena, win count, video, sound and pad assignment](screenshots/native-versus-setup.png)](screenshots/native-versus-setup.png)
 
@@ -32,7 +32,24 @@ Standing guard is automatic. Use **F1** for help, **F2** for original or Enhance
 
 Enhanced can use matching [HD tiles](../src/versus/hd.c) from your one-time setup with SDL 3.4 or newer. The setup screen counts the loaded tiles. The window reads the launcher's HD and Fighter detail settings. Use `--fighter-detail` to prefer the installed detail pack, `--textures DIR` for a separate pack or `--no-textures` to ignore packs. Unmatched tiles use disc art. Use `--original` for original geometry and point sampling, or `--software` for CPU drawing.
 
-### Round timing in the development build
+### What changed in v0.8.0
+
+| Try it in a fight | What to watch |
+| --- | --- |
+| [Interrupt Tifa’s grab](#interrupting-a-grab) with Han’s High | One tick can separate a clean punch from a 40 HP throw. [Replay both outcomes](screenshots/README.md#one-tick-changes-a-throw). |
+| [Approach from the side or behind](#grabs-from-the-side-and-behind) | A different catch can start a linked hold. At the ropes, a wall hit can change the release. |
+| [Roll and press High](#attacking-from-a-dodge), jump past a fighter or reverse a run | Direction history, the timing of the second tap and the buttons held on landing affect the next move. |
+| [Hit an opponent on the floor](#attacks-on-the-floor) | Koji can hold a leg and change grips. Defenders can try a breakfall or choose a wake-up attack. |
+| [Charge Power](#fighter-powers) | High, Low, Guard and direction inputs can change the release. Watch [Yoko’s yo-yo and Godhand’s mines](screenshots/README.md#charged-powers-and-mines). |
+| [Play a deciding round](#deciding-round-three) | The timer, verdict, points, return to stance and [rematch](#comparing-full-rematches) have checks beyond the first knockout. |
+
+| Tifa chooses Low | Doza attacks out of a roll |
+| --- | --- |
+| [![Tifa connects with the second hit of her Low throw against Han](screenshots/combat-combo.png)](screenshots/combat-combo.png) | [![Doza kicks toward Godhand after rolling to the side](screenshots/combat-roll.png)](screenshots/combat-roll.png) |
+
+[Fourteen playable examples](screenshots/README.md#native-combat) · [How the US comparisons work](#combat-comparisons) · [What still differs](#what-the-engine-runs)
+
+### Round timing
 
 The US game runs the fight at 60 ticks per second and counts 64 ticks per number on the clock. You can still land a hit while **00** is showing. The verdict uses the fighters’ remaining life at the next check. A knockout on the last tick counts as a knockout.
 
@@ -40,9 +57,9 @@ At the start of the next round, hold a direction to move immediately. For a punc
 
 A tied round gives **both** players a point. If the score is 1–0 in a first-to-two match, a tie brings it to 2–1 for the leader. Two tied rounds finish 2–2 and show **Draw**. During the next round’s countdown both fighters settle back into stance. In the [US recordings](arenas.md#starting-the-next-round), Airship, Hong Kong, Train and Elevator show the first pose for one extra tick.
 
-### More inputs in the development build
+### More inputs
 
-These combinations use the same keyboard, controller and [offline replay](#offline-test-controls) inputs. The installed v0.7.0 player predates this work.
+These combinations use the same keyboard, controller and [offline replay](#offline-test-controls) inputs.
 
 | Try this | What changes |
 | --- | --- |
@@ -73,7 +90,7 @@ Low guard can speed up a duck under a high attack. A hit during startup can deal
 
 ## Fighter powers
 
-Tap **Power** while standing. In the development build, try holding it and releasing at different times. While charging, tap **High** or **Low** for an alternate release, **Guard** to cancel or **Up** to step. Each fighter has their own options. For example, Yoko can throw the yo-yo high to pull an opponent in or drop it low to knock them away. Pressing Guard and Power together from rest still jumps. A full charge can start automatically. Try it both up close and across the ring. Each fighter starts the round with 208 units in the thin gauge under the life bar. The gauge turns red when it falls below the cost of starting another power. The cost and follow-ups depend on the fighter.
+Tap **Power** while standing. Try holding it and releasing at different times. While charging, tap **High** or **Low** for an alternate release, **Guard** to cancel or **Up** to step. Each fighter has their own options. For example, Yoko can throw the yo-yo high to pull an opponent in or drop it low to knock them away. Pressing Guard and Power together from rest still jumps. A full charge can start automatically. Try it both up close and across the ring. Each fighter starts the round with 208 units in the thin gauge under the life bar. The gauge turns red when it falls below the cost of starting another power. The cost and follow-ups depend on the fighter.
 
 | Cloud draws his sword | Jo changes into a wolf |
 | --- | --- |
@@ -84,11 +101,11 @@ Tap **Power** while standing. In the development build, try holding it and relea
 | Try this | What to look for |
 | --- | --- |
 | Cloud, Sephiroth or Zack | Draw the sword, step toward the opponent, then try High or Low. The gauge drains while the weapon is out. |
-| Jo | Transform, then move and press High to pounce. Press Power again to change back or let the gauge run out. In the development build, try a running jump as the wolf. High or Low queues a landing attack. Power with enough time in the air turns Jo human before landing. |
+| Jo | Transform, then move and press High to pounce. Press Power again to change back or let the gauge run out. Try a running jump as the wolf. High or Low queues a landing attack. Power with enough time in the air turns Jo human before landing. |
 | Yoko | Cast the yo-yo from a few steps away. A catch can pull the other fighter toward her. |
 | Lee | Watch the staff turn in his hand as he strikes. |
 | Koji or Inoba | Face a human opponent and try the power throw. |
-| Godhand | In the development build, hold a direction and tap Power to plant up to three mines. Tap Guard to set off the one closest to exploding. Stand clear of the chain reaction. With three mines down, another directional Power charges a shot. |
+| Godhand | Hold a direction and tap Power to plant up to three mines. Tap Guard to set off the one closest to exploding. Stand clear of the chain reaction. With three mines down, another directional Power charges a shot. |
 | Tifa, Han, Doza, Godhand, Sasuke, Yuffie, Vincent or Django | Try Power at the opening distance. Watch the projectile travel, the impact and the landing. Some fighters use a different attack up close. |
 | Clair | Close in and watch the impact carry the opponent into the ropes. |
 
@@ -122,7 +139,7 @@ Run `ehrgeiz-fighter --versus --roster` to print the list without opening a disc
 
 - The [roster](../src/engine/combat.c) maps US `ALLBIN.BIN` costume records to character IDs. The [arena reader](../src/engine/ring.c) loads the stage mesh, backdrop and moving parts. The [collision reader](../src/engine/stage.c) selects the corresponding surfaces. See the [record map and addresses](arenas.md#us-stage-data). The [duel](../src/engine/duel.c) loads shared actions from 293 and each fighter's bank from 294 plus their ID. Zack uses Cloud's bank and weight.
 - [Action commands](../src/engine/actions.c), [pose and motion](native-fighter.md), [contact](../src/engine/contact.c), hit response, health and scoring run in C at 60 ticks per second. The [solver](../src/engine/rig.c) positions human limbs from targets and computes four legs, jaw and tail directly from Django's rotations.
-- A successful standing grab starts paired clips from the attacker's bank. Both fighters keep their own skeletons. The [arm solver](../src/engine/rig.c) keeps hands in contact through the clinch. The [duel](../src/engine/duel.c) applies timed damage and handles the release, knockdown and automatic return to standing.
+- A successful standing grab starts paired clips from the attacker's bank. Both fighters keep their own skeletons. The [arm solver](../src/engine/rig.c) keeps hands in contact through the clinch. The [duel](../src/engine/duel.c) applies timed damage and handles the release, knockdown, [recovery choices](#more-inputs) and automatic return to standing.
 - The presentation camera, sparring CPU, match interface and [synthesized effects](../src/versus/sound.c) run independently. Use **Play (recompiled)** for the complete move list, original audio, progression, Quest and online play. The [roadmap](roadmap.md) tracks the rest of the port.
 
 ## Build from source
@@ -178,30 +195,32 @@ For a source build, check out the psyq-recomp submodule for its Python MCP helpe
 python3 -I -B -X utf8 tools/native_mcp.py --player ../ehr-build/ehrgeiz-fighter-cli --disc /path/to/US.bin --print-config
 ~~~
 
-For the v0.7.0 packages, use `app/tools/native_mcp.py --print-config` with the package's Python and omit both overrides. The server uses the bundled fighter and installed US image. Only the person launching it chooses these paths. Copy the printed `openehrgeiz-native` entry to a trusted client if desired. The launcher does not register it. A client receives any screenshots or pose information it requests.
+For the v0.8.0 packages, use `app/tools/native_mcp.py --print-config` with the package's Python and omit both overrides. The server uses the bundled fighter and installed US image. Only the person launching it chooses these paths. Copy the printed `openehrgeiz-native` entry to a trusted client if desired. The launcher does not register it. A client receives any screenshots or pose information it requests.
+
+The [v0.8.0 package checks](releases/v0.8.0-checks.json) stop at each of the [14 gallery frames](screenshots/README.md#native-combat) and the end of 69 arena cases. At those 83 stops, both packages matched the US recordings for outfit, action, action tick, HP, meter, weapon and transformation state, plus 4,251 joint transforms. Windows and Linux also returned identical `state`, `combat`, `pose` and `screenshot` results. These are individual checkpoints. The [full comparisons](#combat-comparisons) check every tick.
 
 | Tool | Example arguments | What to check |
 | --- | --- | --- |
 | `roster` | `{}` | Lists outfit records without starting a game. |
 | `stages` | `{}` | Lists arena numbers and names without starting a game. |
-| `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. Development builds also accept `wins` from 1 to 3 (default 2). |
+| `start` | `{"p1":240,"p2":195,"stage":6}` | Starts Tifa vs Django in Colosseum. Defaults to Koji vs Inoba on Dome. Set `wins` from 1 to 3 (default 2). |
 | `step` | `{"sequence":[{"frames":100},{"frames":10,"p1":["right"],"p2":["left"]},{"frames":60},{"frames":3,"p1":["triangle"]}]}` | Advances to tick 173. Omitted buttons release. Single holds such as `{"frames":1}` work too. |
 | `state` | `{}` | Returns the arena, screen, clock and both players' inputs, actions, floor heights, HP, hits, angles, power, equipment and the first occupied projectile slot. One revolution is 4,096 units. |
-| `combat` | `{}` | Development build only. Reads both players’ direction histories, reversal timers, queues, charge counters, timing, throw options, hit protection, hit pause, tracking camera, head and torso angles and all occupied projectile slots. |
+| `combat` | `{}` | Reads both players’ direction histories, reversal timers, queues, charge counters, timing, throw options, hit protection, hit pause, tracking camera, head and torso angles and all occupied projectile slots. |
 | `pose` | `{}` | Reads pelvis, torso and head on that tick. Pass `{"bones":[47,51]}` to inspect the skull and Django's jaw. Only bound joints are returned. Axes are row-major with 4,096 representing 1. Positions are in world space before the separate `post` displacement. |
 | `screenshot` | `{}` | Returns a PNG and the SHA-256 of its source PPM without advancing. |
-| `rematch` | `{}` | Development build only. On the result screen, press Accept to reset the scores and return to Ready with the same fighters, arena and win target. The session tick stays the same. |
+| `rematch` | `{}` | On the result screen, press Accept to reset the scores and return to Ready with the same fighters, arena and win target. The session tick stays the same. |
 | `stop` | `{}` | Closes the test process and removes the temporary session directory. |
 
 Move with `left`, `right`, `up` and `down`. Use `triangle` or `square` for high attack, `cross` for low, `r2` for guard, `l2` for jump and `circle` for Power. A step can include up to 128 holds with at most 7,200 ticks total. Stepping stops at the result screen. Stop before changing the pair or arena.
 
-To [repeat a knockout on any stage](arenas.md#repeating-a-knockout-after-a-rematch) in a development build, call `rematch`, then `step` with `{"frames":128}` to line up the last Ready pose with a fresh session's tick zero. Send the same input sequence. To skip directly to the first playable tick, use `{"frames":150,"until":"live"}` instead. The first input will already have been sampled on that tick. [Reproduce a vault, a drop and an Airship throw](arenas.md#reproduce-a-checkpoint).
+To [repeat a knockout on any stage](arenas.md#repeating-a-knockout-after-a-rematch) in v0.8.0, call `rematch`, then `step` with `{"frames":128}` to line up the last Ready pose with a fresh session's tick zero. Send the same input sequence. To skip directly to the first playable tick, use `{"frames":150,"until":"live"}` instead. The first input will already have been sampled on that tick. [Reproduce a vault, a drop and an Airship throw](arenas.md#reproduce-a-checkpoint).
 
-In the development build, each player in `combat` has a `directions` list of the last 22 direction samples, newest first. Add Left (1), Right (2), Up (4) and Down (8) for diagonals. Zero means neutral. `run_window` counts how many polls remain to try a run reversal. The move still depends on the fighter, direction and action. Try `--case tapdodge-14 --mcp-at 1507` and `--case latereverse-14 --mcp-at 1508`. The first has three neutral samples and one poll left. In the second the fourth neutral sample has closed the window.
+Each player in `combat` has a `directions` list of the last 22 direction samples, newest first. Add Left (1), Right (2), Up (4) and Down (8) for diagonals. Zero means neutral. `run_window` counts how many polls remain to try a run reversal. The move still depends on the fighter, direction and action. Try `--case tapdodge-14 --mcp-at 1507` and `--case latereverse-14 --mcp-at 1508`. The first has three neutral samples and one poll left. In the second the fourth neutral sample has closed the window.
 
 In `combat`, read `run_key` for a reserved running input, `run_wait` for ticks until it can start, and `wall_move` for the alternative action. Zero means there is no pending choice. The wall option can disappear while the fighter is turning. Follow Koji in `finish-14` from US tick 1991 to 1994. The wait falls from 3 to 0 and the action switches to `0x520e`. In `finish-17`, Vincent loses the same option at 1912. The `wall_pressure` count saturates at 5. `hit_joint` is the last selected reaction joint and can persist through the next pose. Use `hit_interval` and `rear_damage` to inspect [hits from behind](#a-knockout-for-every-fighter).
 
-In the development build, add `until` to a `step` request to pause at the first matching tick. For example, run `python3 -B tools/check_versus.py --case grab-4 --mcp-at 1740`, send the printed `start`, then add `"until":"damage"` alongside `sequence` in the printed `step` arguments. Inoba's throw stops the replay at native tick 260 (US tick 1681), with Koji at 149 HP. You can now call `pose`, `combat` or `screenshot` on the impact frame.
+Add `until` to a `step` request to pause at the first matching tick. For example, run `python3 -B tools/check_versus.py --case grab-4 --mcp-at 1740`, send the printed `start`, then add `"until":"damage"` alongside `sequence` in the printed `step` arguments. Inoba's throw stops the replay at native tick 260 (US tick 1681), with Koji at 149 HP. You can now call `pose`, `combat` or `screenshot` on the impact frame.
 
 | `until` | Pause when |
 | --- | --- |
@@ -216,13 +235,13 @@ For Tifa, run `python3 -B tools/check_versus.py --case grab-11 --mcp-at 1700`. A
 
 The reply's `stop_reason` is the matching event, `limit` if the supplied frames ran out or `result` if the match ended first. The rest of the inputs are discarded. Use `frame` to resume from the actual stop. The event applies to the whole request, including the last tick of each hold.
 
-In the development build, `state`, `step` and a CLI `--report` include the raw `clock` (3,840 at the start), displayed `seconds`, `lead_ticks`, `finish_ticks` and `timed_out`. Read `winner` for the round and `match_winner` for the result screen. Both fields use 0 for pending, 1 or 2 for the player and 3 for a draw. The point appears in `players[].wins` one tick after the verdict.
+`state`, `step` and a CLI `--report` include the raw `clock` (3,840 at the start), displayed `seconds`, `lead_ticks`, `finish_ticks` and `timed_out`. Read `winner` for the round and `match_winner` for the result screen. Both fields use 0 for pending, 1 or 2 for the player and 3 for a draw. The point appears in `players[].wins` one tick after the verdict.
 
 To reproduce a tied match, call `start` with `{"wins":1}`, then `step` with `{"frames":3841}` and both pads released. The clock is zero. Advance one tick for the draw, one more for the 1–1 score and 193 more for the result. The [round tests](../tests/test_native_fighter.py) also cover a knockout and two different two-round results.
 
 Run `python3 -B tools/check_versus.py --case power-9 --mcp-at 1620` for Jo's transformation. P2 should have `meter` 159, `form` 1 and `transformed` true. With `--case power-10 --mcp-at 1620`, P1 should have `meter` 200 and `equipped` true. The `power_cost` field gives the starting cost. An active `projectile` reports age, world position and whether a yo-yo is returning or has caught its target. Otherwise it is `null`.
 
-The development build adds `combat`. Use the adapter and player from the same checkout. Like `pose`, it reads the paused tick. No extra setup, port or write access is needed.
+Use the adapter and player from the same release. Like `pose`, `combat` reads the paused tick. No extra setup, port or write access is needed.
 
 - Compare `--case earlyreply-2 --mcp-at 1588` and `--case reply-2 --mcp-at 1588`. Watch P1’s `action`, `tick` and `hp`. The two [disc replays](#cross-check-with-a-playstation-emulator) differ by one tick of input.
 - In `--case string-15 --mcp-at 1694`, call `combat` after the replay. Clair’s `combo_hits` is 2, `air_hits` is 0 and Jo has 139 HP. These are the attacking player’s melee damage counters. They can reset while the same button sequence continues. In `ultimate-15`, Clair hits again on the last tick of stun. Jo loses 12 HP at 1698 and the count returns to 1.
@@ -262,7 +281,7 @@ Two more cases isolate the turns at the ropes. Use the same command above with t
 | `--case run --mcp-at 1617` | 196 | 704 | 198 | 512 |
 | `--case guard --mcp-at 2289` | 868 | 768 | 131 | 133 |
 
-For direct testing without Python, run `--versus --disc US.bin --agent` in a scratch directory. Read one JSON state on startup. Each subsequent line can be `STATE`, `STEP ticks mask1 mask2`, `POSE`, `COMBAT`, `SHOT` or `STOP`. Use the decimal masks above. The development build also accepts `UNTIL event ticks mask1 mask2`. A matching event prefixes the state line with `BREAK `, including the space. `SHOT` requires a fresh `agent.ppm`. The [test](../tests/test_native_fighter.py) compares the scripted match, [stdio controls](../src/versus/agent.c) and MCP session on the same input.
+For direct testing without Python, run `--versus --disc US.bin --agent` in a scratch directory. Read one JSON state on startup. Each subsequent line can be `STATE`, `STEP ticks mask1 mask2`, `POSE`, `COMBAT`, `SHOT` or `STOP`. Use the decimal masks above. You can also send `UNTIL event ticks mask1 mask2`. A matching event prefixes the state line with `BREAK `, including the space. `SHOT` requires a fresh `agent.ppm`. The [test](../tests/test_native_fighter.py) compares the scripted match, [stdio controls](../src/versus/agent.c) and MCP session on the same input.
 
 ## Compare against the US player
 
@@ -373,11 +392,15 @@ The [v0.7.0 baseline of 156 input recordings](../tools/check_versus.py) covers a
 | Throws, projectiles, guard and follow-ups on Roof, Airship, Train and Shelter | 10 | 7,716 | 393,516 |
 | **Total** | **156** | **99,123** | **5,149,802** |
 
-### Development comparisons
+### Combat comparisons
 
-The development set includes 4,245 recordings. The two players match across 2,789,800 paired ticks and 143,557,193 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
+The [v0.8.0 comparison set](releases/v0.8.0-checks.json) includes 4,245 recordings against the recompiled US player. The two players match across 2,789,800 paired ticks and 143,557,193 visible joint transforms. Each comparison starts from the same US disc inputs. Coverage is limited to the recorded pairs, stages, buttons and times.
 
-Use `--suite baseline` to repeat the release inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
+For v0.8.0, a Linux GCC build replayed all 4,245 native cases across 46 suites and matched all 277 saved fingerprints in [versus-us.json](../data/versus-us.json). To replay one suite, use the [native-only check](#compare-against-the-us-player) with your US BIN, Python and a C11 compiler.
+
+We also rebuilt both players on Linux and reran 24 of these cases side by side. The [14 new screenshots](screenshots/README.md#native-combat) use 13 fights because Cloud’s deciding round and win come from the same match. We checked those fights plus one opening per arena. Both fighters matched for 19,929 ticks and 1,031,404 joint transforms. Each run reproduced its previous SHA-256. Look under `native_versus.fresh_us_player_sample` in the [release results](releases/v0.8.0-checks.json) for the individual hashes.
+
+Use `--suite baseline` to repeat the 156 original v0.7.0 inputs or `--suite charge` to test Power. Omitting the switch runs all groups. The roster sweeps repeat each input pattern for all 17 combatants, including Django and Zack. The `matches` suite checks longer recordings for specific pairs. The `rounds` suite follows a knockout or timeout into the next round on Dome. Use `--suite restarts` to check the transition [on all eleven stages](arenas.md#starting-the-next-round). These are input counts. An attempted catch can miss and a fighter can reuse an animation. The [test driver](../tools/check_versus.py) specifies both pads and the frame range for each case.
 
 | Suite | Extra cases | Inputs |
 | --- | ---: | --- |
@@ -460,6 +483,12 @@ US `EZ00.EXE` sets the crouch bit halfway through the duck and clears it halfway
 At tick 1526 of `rising-1`, Tifa interrupts her stop with Guard. She uses the far guard animation even at close range. See `0x80033a24` and `0x8002d018`.
 
 ### Interrupting a grab
+
+| Han hits first | Tifa gets the throw |
+| --- | --- |
+| [![Han interrupts Tifa’s grab with a punch](screenshots/combat-counter.png)](screenshots/combat-counter.png) | [![Tifa lifts Han overhead after catching his later attack](screenshots/combat-throw.png)](screenshots/combat-throw.png) |
+
+[Reproduce the punch and the lift](screenshots/README.md#replay-a-capture) with the packaged game and your disc.
 
 Face Tifa as Han at close range. **Try High as Tifa reaches for you.** In `cuthigh-11`, Han’s punch is five ticks away from landing when Tifa reaches him. The punch interrupts her grab. Start the punch one tick later and she catches him. Low is slower, but the movement itself can carry Han out of reach for one tick.
 
@@ -662,6 +691,12 @@ Hold Guard and tap Up for four ticks. Release Up for two ticks and press it agai
 In `rollrun-8`, Yoko releases Guard while still holding Up. At 1534 her running exit starts with yaw 884. Lee’s head turns briefly as her position changes. Django has a different dodge. Compare the standing strike at 1508 in `quickhigh-12` with the crouching strike at 1531 in `stephigh-12`.
 
 ### Attacks on the floor
+
+| Koji catches a jump | Koji follows up on the ground |
+| --- | --- |
+| [![Koji catches Inoba in the air and launches him again](screenshots/combat-launch.png)](screenshots/combat-launch.png) | [![Koji follows Inoba to the mat after knocking him down](screenshots/combat-hold.png)](screenshots/combat-hold.png) |
+
+These are [two separate fights](screenshots/README.md#air-and-ground-attacks). Watch the height of the first hit in `intercept-14` and the grip after the throw in `lowcast-14`.
 
 To try Koji's hold, select Koji against Inoba in the Dome. Run toward each other, use Grab with Koji and tap Power as Koji recovers. For exact timing, use `--case lowcast-14 --mcp-at 2252`. Both players start moving at US tick 1500. P1 holds Right for ten ticks and P2 holds Left for eight. P1 presses Guard + High + Low for five ticks at 1560 and Power for six at 1969.
 

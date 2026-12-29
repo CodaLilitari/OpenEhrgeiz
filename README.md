@@ -2,7 +2,32 @@
 
 Play **Ehrgeiz: God Bless the Ring** on Windows or Linux using your own US PlayStation disc, Namco System 12 archives, or both. Choose the original console game, keep its extra fighters and Quest with selected arcade upgrades, or put a coin into the World or US arcade game.
 
-[Download and set up](#play-on-windows-or-linux) · [Classic vs Enhanced](#classic-vs-enhanced) · [Native Versus](docs/native-versus.md) · [Arenas](docs/screenshots/README.md#the-eleven-arenas) · [Controls](#keyboard-and-gamepads)
+[Download v0.8.0](#play-on-windows-or-linux) · [One-time setup](#one-time-setup-in-the-launcher) · [New in combat](#native-combat-in-v080) · [Classic vs Enhanced](#classic-vs-enhanced) · [Native Versus](docs/native-versus.md) · [Arenas](docs/screenshots/README.md#the-eleven-arenas) · [Controls](#keyboard-and-gamepads)
+
+## Native combat in v0.8.0
+
+Pick **PlayStation** or **Enhanced**, then **Native Versus**. Go straight into a local fight with your US disc, even before setup. All **17 fighters**, **44 outfits** and **11 arenas** run in C with SDL3. Choose **Play (recompiled)** for the full game, including Quest, original audio and online play.
+
+**One tick changes the fight.** Tifa reaches for Han. In the first replay he presses High and takes 10 HP off her. In the second he presses it 1/60 of a second later. Tifa gets the throw and takes 40 HP off him. The pictures show the punch and the lift, before Han lands.
+
+| Han hits first | Tifa gets the throw |
+| --- | --- |
+| [![Han interrupts Tifa’s grab with a punch](docs/screenshots/combat-counter.png)](docs/screenshots/combat-counter.png) | [![Tifa lifts Han overhead after catching his later attack](docs/screenshots/combat-throw.png)](docs/screenshots/combat-throw.png) |
+
+[Replay both inputs](docs/screenshots/README.md#replay-a-capture) · [See all 14 new screenshots](docs/screenshots/README.md#native-combat) · [Move guide](docs/native-versus.md#more-inputs) · [Keyboard and gamepad layout](docs/native-versus.md#play-a-match)
+
+### Try these moves
+
+- **Jump or roll.** Tap a direction twice and hold the second press. Add Guard for a roll. Tap High or Low to [attack out of the roll](docs/native-versus.md#attacking-from-a-dodge). Use Leap with High or Low for a jumping attack.
+- **Change a throw.** With Tifa, tap Grab up close, then try Low during the catch for a [four-hit throw](docs/native-versus.md#choosing-a-front-throw). On defense, tap Guard as the grab starts to [duck under it](docs/native-versus.md#ducking-a-grab).
+- **Fight on the floor.** As Koji, try High, High, Low, High against Inoba. After throwing him, press Power as Koji recovers to [catch his leg](docs/native-versus.md#attacks-on-the-floor).
+- **Charge a power.** Hold Power with Yoko, then tap High to pull Lee in or Low to send him flying. As Godhand, hold a direction and tap Power to place a mine. Guard detonates it. [More fighter powers](docs/native-versus.md#fighter-powers)
+
+| Yoko releases Low | Godhand sets off a mine |
+| --- | --- |
+| [![Yoko sends Lee flying with a low yo-yo cast](docs/screenshots/combat-yoyo.png)](docs/screenshots/combat-yoyo.png) | [![Doza and Godhand fly apart after a mine explodes between them](docs/screenshots/combat-mine.png)](docs/screenshots/combat-mine.png) |
+
+A tied round gives both fighters a point. You can still land a hit while the clock shows **00**. Try a first-to-two match and press **Enter** on the result screen for a rematch. [Round timing](docs/native-versus.md#round-timing) · [See Cloud win the deciding round](docs/screenshots/README.md#rounds-and-rematches)
 
 ## Classic vs Enhanced
 
@@ -37,35 +62,35 @@ Select **PlayStation** or **Enhanced** and choose **Native Versus**. On **Arena*
 
 [See all eleven arenas](docs/screenshots/README.md#the-eleven-arenas) · [Keyboard and gamepad controls](docs/native-versus.md#play-a-match) · [Offline testing over MCP](docs/native-versus.md#offline-test-controls)
 
-**Native Versus** includes basic attacks, standing throws and [fighter powers](docs/native-versus.md#fighter-powers). Try **X** for P1, **M** for P2 or click the **right stick** to draw Cloud’s sword or transform as Jo. For a standing grab, get close and press **F**, **H** or the **east face button**. Django strikes instead.
+**Native Versus controls.** To grab, get close and press **F** for P1, **H** for P2 or the **east face button**. Django strikes instead. Use **X**, **M** or click the **right stick** for Power. Cloud draws his sword and Jo changes into a wolf.
 
-### Try these moves in the development build
+### How closely does it match?
 
-The downloads below are still **v0.7.0**. To try these additions, use a build from `main`.
+[4,245 recorded fights and shorter exchanges](docs/native-versus.md#combat-comparisons) matched the US recompiled player across 2,789,800 paired ticks. A [separate disc check in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator) covers 61 of those recordings. The [Dome rematches](docs/native-versus.md#comparing-full-rematches) include a 2–0 and a 2–1 win for every fighter.
 
-- **Jump or roll.** Tap a direction, then hold it on the second press to jump. Hold Guard during the double tap to roll, then tap High or Low to [attack out of the roll](docs/native-versus.md#attacking-from-a-dodge). For a jumping attack, press Leap with High or Low.
-- **Change Tifa’s throw.** Face Han and tap Grab for the usual throw. Hold Grab through the catch to [choose High](docs/native-versus.md#choosing-a-front-throw), or hold a direction to shove him away.
-- **[Duck a grab](docs/native-versus.md#ducking-a-grab).** As Tifa, tap **3** or the **right shoulder** when Han reaches for you. Crouch too early and he can grab you low. Switch sides and try [interrupting Tifa’s grab](docs/native-versus.md#interrupting-a-grab) with High.
-- **Fight near the ropes.** Run toward the ropes and press Low for a [wall attack](docs/native-versus.md#running-attacks-at-the-wall). With Tifa, [grab Han from behind](docs/native-versus.md#grabs-from-the-side-and-behind) and tap Low early to drop him sooner.
-- **Try Koji against Inoba.** Press High, High, Low, High and have a second player try to interrupt. After throwing Inoba, press Power while he’s down to [catch his leg](docs/native-versus.md#attacks-on-the-floor).
+The [release checks](docs/releases/v0.8.0-checks.json) also ran 44 × 44 outfit pairings in each of 11 arenas. All 21,296 CPU matches finished on each platform. The comparisons with the US game cover specific inputs and timings. The sparring CPU, camera, effects and sound still differ.
 
-The [combat tests](docs/native-versus.md#development-comparisons) include [a knockout win](docs/native-versus.md#a-knockout-for-every-fighter) and [a three-round match](docs/native-versus.md#deciding-round-three) for every fighter. You can also [replay specific moves from the disc in PCSX-Redux](docs/native-versus.md#cross-check-with-a-playstation-emulator), including Yoko’s roll and the one-tick difference between blocking a punch and taking damage.
+[What runs natively](docs/native-versus.md#what-the-engine-runs) · [What comes next](docs/roadmap.md)
 
 ## Play on Windows or Linux
 
 | Windows 10 or 11 x64 | Linux x64 |
 | --- | --- |
-| **[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/OpenEhrgeiz-US-win64.zip)** | **[Download the Linux tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/OpenEhrgeiz-US-linux-x64.tar.gz)** |
+| **[Download the Windows ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.8.0/OpenEhrgeiz-US-win64.zip)** | **[Download the Linux tar.gz](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.8.0/OpenEhrgeiz-US-linux-x64.tar.gz)** |
 | .NET Framework 4.8 · [Windows guide](docs/windows-launcher.md) | glibc 2.35 or newer · [Linux guide](docs/linux-launcher.md) |
 
-[v0.7.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.7.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
+[v0.8.0 release notes](https://github.com/CodaLilitari/OpenEhrgeiz/releases/tag/v0.8.0) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.8.0/SHA256SUMS.txt) · [Upgrading with saves](docs/windows-launcher.md#upgrading)
 
-Upgrading from an older version? **Enhanced PSX** is now **Enhanced**. It uses the same setup, saves and options.
+**Upgrading from v0.7.0?** Back up both memory cards and choose **Check now**, or extract v0.8.0 to a new folder. Keep the installed data. The launcher can rebuild from it. Older **Enhanced PSX** settings carry over to **Enhanced**. [Linux upgrades](docs/linux-launcher.md#updates)
 
-1. Extract the whole package to a writable folder. Open **`OpenEhrgeiz.exe`** on Windows or **`OpenEhrgeiz`** on Linux. Keep the `app` folder beside it.
-2. Pick an edition. Choose **Files and options** or **Choose files…**. Browse, paste a path or drop your own files. Leave the arcade ZIPs intact.
-3. Choose **Set up and play**. The launcher checks the media and builds the player locally. Allow a few minutes. The compiler, Python and SDL3 are included and setup works offline.
-4. **Next time**, choose **Play (recompiled)** on PlayStation or Enhanced, or **Play** on either arcade edition. Setup reuses files you already supplied. Keep your originals for backup.
+### One-time setup in the launcher
+
+Extract the whole package to a writable folder. Open **`OpenEhrgeiz.exe`** on Windows or **`OpenEhrgeiz`** on Linux. Keep the `app` folder beside it.
+
+**Just want a fight?** Choose **PlayStation → Native Versus** and drop your US disc image into the game window. You can start a match immediately. For the full game or the Enhanced packs, follow these steps once.
+1. Pick an edition. Choose **Files and options** or **Choose files…**. Browse, paste a path or drop your own files. Leave the arcade ZIPs intact.
+2. Choose **Set up and play**. The launcher checks the media and builds the player locally. Allow a few minutes. The compiler, Python and SDL3 are included and setup works offline.
+3. **Next time**, choose **Play (recompiled)** on PlayStation or Enhanced, or **Play** on either arcade edition. Setup reuses files you already supplied. Keep your originals for backup.
 
 | Edition | What you supply once | What you play |
 | --- | --- | --- |
@@ -116,7 +141,7 @@ OpenEhrgeiz is a **port in progress**. [psyq-recomp](https://github.com/CodaLili
 
 The [port roadmap](docs/roadmap.md) sets the goal of a complete game built and played without translated code. [Portable game routines](docs/native-port.md) already decode textures in the fighter, Quest, both minigames and both arcade revisions. The arcade player also uses a native archive decoder. A standalone C tool reads game catalogs without a guest runtime. Native code now reads fighter meshes, computes lighting from each pose and refines selected joints before display.
 
-[Release checks and limitations](docs/releases/v0.7.0.md) · [Arcade integration](docs/arcade-assets.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Mode switching](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Contributing](AGENTS.md)
+[Release checks and limitations](docs/releases/v0.8.0.md) · [Arcade integration](docs/arcade-assets.md) · [Disc notes](docs/disc-notes.md) · [First run](docs/first-run.md) · [Mode switching](docs/second-run.md) · [Developer handoff](docs/handoff.md) · [Making a release](docs/releasing.md) · [Contributing](AGENTS.md)
 
 ## Gameplay screenshots
 
@@ -129,6 +154,20 @@ The [port roadmap](docs/roadmap.md) sets the goal of a complete game built and p
 [Full gallery and capture details](docs/screenshots/README.md#gameplay-and-movie-captures)
 
 ## Keyboard and gamepads
+
+### Native Versus
+
+Use the arrows for P1, **I J K L** for P2 or the D-pad or left stick. In a fight press **F1** for help, **F4** for the alternate keyboard layout, and **Escape** or **Start** to pause.
+
+| Move | P1 · Classic | P2 | Gamepad |
+| --- | --- | --- | --- |
+| High / Low | A or S / Z or Space | U or O / N | West or north / south |
+| Guard / Leap | E or 3 / Q or 1 | P or 9 / Y or 7 | Right / left shoulder or trigger |
+| Grab / Power | F / X | H / M | East / right stick click |
+
+[Full layout and combinations](docs/native-versus.md#play-a-match) · [Dodge and jump timing](docs/native-versus.md#more-inputs) · [Throws and counters](docs/native-versus.md#interrupting-a-grab)
+
+### Play (recompiled) and arcade
 
 Choose a player mode in the launcher. Open [**Controls**](docs/screenshots/windows-controls.png) to switch between **Classic** and **WASD**. The table below shows Classic.
 
@@ -158,7 +197,7 @@ For `tools/build_play.py --run` and `tools/launch.py --play`, add `--p2` for two
 
 ## Build from source
 
-The [Windows and Linux packages](#play-on-windows-or-linux) handle compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.7.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.7.0/OpenEhrgeiz-v0.7.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
+The [Windows and Linux packages](#play-on-windows-or-linux) handle compilation for you. For development, asset extraction or lobby browsing, use the separate Python interface below. The [v0.8.0 source ZIP](https://github.com/CodaLilitari/OpenEhrgeiz/releases/download/v0.8.0/OpenEhrgeiz-v0.8.0-source.zip) includes the pinned toolkit. GitHub’s automatic source archives omit that submodule.
 
 The source GUI uses Python 3.10+ with Tk or a local browser. Building the windowed player from source also requires a C11 compiler and SDL3 development files. In the source GUI, choose a mode under **Players, Controls & Online Lobbies**. Rebuild after updating the toolkit.
 

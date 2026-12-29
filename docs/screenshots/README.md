@@ -1,5 +1,103 @@
 # OpenEhrgeiz screenshots
 
+## Native combat
+
+These 14 frames come from the [v0.8.0 Windows package](../releases/v0.8.0.sha256) running **Native Versus** on the US disc. Select any frame to see it at 1280 × 720. [Launch a match](../native-versus.md#play-a-match) · [Replay the exact inputs](#replay-a-capture) · [Launcher screens](#launcher) · [Classic vs Enhanced](#classic-vs-enhanced)
+
+### One tick changes a throw
+
+| Han hits first | Tifa gets the throw |
+| --- | --- |
+| [![Han interrupts Tifa’s grab with a punch](combat-counter.png)](combat-counter.png) | [![Tifa lifts Han overhead after catching his later attack](combat-throw.png)](combat-throw.png) |
+
+Tifa taps Grab at US tick 1560 in both fights. Han presses High at **1564** on the left and **1565** on the right. In the first fight, watch Tifa’s life bar lose 10 HP. In the second, Han is already upside down and will lose 40 HP when he lands. The pictures show different moments in the two fights. [Why a single tick matters](../native-versus.md#interrupting-a-grab)
+
+| Tifa chooses Low | Doza attacks out of a roll |
+| --- | --- |
+| [![Tifa connects with the second hit of her Low throw against Han](combat-combo.png)](combat-combo.png) | [![Doza kicks toward Godhand after rolling to the side](combat-roll.png)](combat-roll.png) |
+
+Press Low during Tifa’s front catch and watch the [hit count](../native-versus.md#choosing-a-front-throw) climb to four. With Doza, hold Guard, tap Up twice and queue High as he rolls. The [timing of the press](../native-versus.md#attacking-from-a-dodge) determines when Doza attacks.
+
+### Air and ground attacks
+
+| Han turns in the air | Django hits his mirror |
+| --- | --- |
+| [![Han turns after crossing over Tifa and lands a kick from behind](combat-jump.png)](combat-jump.png) | [![The second Django knocks the first off his feet with Power](combat-rebound.png)](combat-rebound.png) |
+
+Han jumps past Tifa, turns and kicks her from behind. In the mirror match the second Django uses Power. Follow the first Django toward the ropes. Both outfits play the same way. [Jump controls](../native-versus.md#more-inputs) · [Projectile paths](../native-versus.md#projectile-paths)
+
+| Koji catches a jump | Koji follows up on the ground |
+| --- | --- |
+| [![Koji catches Inoba in the air and launches him again](combat-launch.png)](combat-launch.png) | [![Koji follows Inoba to the mat after knocking him down](combat-hold.png)](combat-hold.png) |
+
+In the first fight, Koji’s attack catches Inoba on the way up. In the second, Koji grabs him again on the ground. Tap Power as Koji recovers from the throw, then try High for extra hits or Guard for a [different hold](../native-versus.md#attacks-on-the-floor).
+
+### Charged powers and mines
+
+| Yoko releases Low | Godhand sets off a mine |
+| --- | --- |
+| [![Yoko sends Lee flying with a low yo-yo cast](combat-yoyo.png)](combat-yoyo.png) | [![Doza and Godhand fly apart after a mine explodes between them](combat-mine.png)](combat-mine.png) |
+
+As Yoko, hold Power and tap Low to knock Lee away. Godhand can plant three mines with direction plus Power. Press Guard and the oldest mine goes off. Both fighters lose 10 HP here. [Power controls for each fighter](../native-versus.md#fighter-powers)
+
+### Rounds and rematches
+
+| Hong Kong · knockout | Train · round two |
+| --- | --- |
+| [![Koji takes the first point against Inoba beside the Hong Kong railing](combat-ko.png)](combat-ko.png) | [![Koji lands a low kick on Inoba in round two on Train](combat-restart.png)](combat-restart.png) |
+
+Two separate fights show the first point. In Hong Kong, watch the diamond light up on Koji’s side. On Train, both fighters have started round two and Koji still has the point. [Starting the next round](../arenas.md#starting-the-next-round)
+
+| Round three · 1–1 | Cloud wins · 2–1 |
+| --- | --- |
+| [![Cloud and Sephiroth face off in round three with one point apiece](combat-decider.png)](combat-decider.png) | [![Cloud wins 2–1 with the rematch option on screen](combat-rematch.png)](combat-rematch.png) |
+
+Cloud takes the first round, Sephiroth the second. Each has one diamond when the clock resets for round three. Cloud wins 2–1. Press Enter to [play the same matchup again](../native-versus.md#comparing-full-rematches).
+
+### Replay a capture
+
+Each command plays the inputs off screen, saves the last frame as a PPM image and exits. Open the JSON report in a text editor to check `hp` for each fighter. The first player is Tifa and the second is Han in the two examples.
+
+1. Open [counter.txt](inputs/counter.txt) or [throw.txt](inputs/throw.txt). Use **Raw** to save it as plain text beside the launcher in the extracted package.
+2. Open a terminal in that folder. Substitute your own disc path for `US.bin`. On Windows, use `.\app\engine\ehrgeiz-fighter.exe` in place of `./app/engine/ehrgeiz-fighter`.
+3. Run the command with fresh output filenames. The program keeps existing files intact.
+
+~~~sh
+./app/engine/ehrgeiz-fighter --versus --disc "US.bin" --p1 186 --p2 126 --stage 1 --input counter.txt --frames 175 --width 1280 --window --hidden --mute --no-textures --report counter.json --shot counter.ppm
+~~~
+
+For the lift use `throw.txt`, `--frames 244`, `throw.json` and `throw.ppm`. For the landing run the same throw to `--frames 286` with new output names. The last input stays released.
+
+| Input | Frames | Tifa HP | Han HP |
+| --- | ---: | ---: | ---: |
+| `counter.txt` · punch | 175 | 174 | 184 |
+| `throw.txt` · lift | 244 | 184 | 184 |
+| `throw.txt` · before impact | 285 | 184 | 184 |
+| `throw.txt` · landing | 286 | 184 | 144 |
+
+For other captures, change both player records, the stage, input file, frame count and output names.
+
+| Both players’ inputs | P1 / P2 | Stage | `--frames` | Comparison case · US tick |
+| --- | --- | ---: | ---: | --- |
+| [counter.txt](inputs/counter.txt) | 186 / 126 | 1 | 175 | `cuthigh-11` · 1575 |
+| [throw.txt](inputs/throw.txt) | 186 / 126 | 1 | 244 | `laterhigh-11` · 1644 |
+| [combo.txt](inputs/combo.txt) | 186 / 126 | 1 | 267 | `clasplow-11` · 1667 |
+| [roll.txt](inputs/roll.txt) | 162 / 132 | 1 | 148 | `rollhigh-7` · 1558 |
+| [jump.txt](inputs/jump.txt) | 186 / 126 | 1 | 195 | `runjumpkick-1` · 1595 |
+| [rebound.txt](inputs/rebound.txt) | 192 / 195 | 1 | 182 | `django-rebound` · 1595 |
+| [launch.txt](inputs/launch.txt) | 204 / 144 | 1 | 159 | `intercept-14` · 1580 |
+| [hold.txt](inputs/hold.txt) | 204 / 144 | 1 | 671 | `lowcast-14` · 2092 |
+| [yoyo.txt](inputs/yoyo.txt) | 138 / 168 | 1 | 205 | `drivelow-8` · 1619 |
+| [mine.txt](inputs/mine.txt) | 162 / 132 | 1 | 389 | `stackguard-2` · 1799 |
+| [ko.txt](inputs/ko.txt) | 204 / 144 | 4 | 1635 | `pressure-hong-kong` · 3052 |
+| [restart.txt](inputs/restart.txt) | 204 / 144 | 5 | 1821 | `pressure-train` · 3232 |
+| [decider.txt](inputs/decider.txt) | 180 / 198 | 1 | 2474 | `decider-10` · 3888 |
+| [rematch.txt](inputs/rematch.txt) | 180 / 198 | 1 | 3526 | `decider-10` · 4940 |
+
+The input files contain only [held button masks](../native-versus.md#verify-the-checkpoint). The native replay begins at the first playable pose. US ticks include loading time, which varies with the fighters and arena. To inspect the same pose in [MCP](../native-versus.md#offline-test-controls), run `python3 -B tools/check_versus.py --case cuthigh-11 --mcp-at 1575` in the source folder and send the printed calls in order.
+
+The gallery uses SDL3 OpenGL with Enhanced presentation. For the same tiles, replace `--no-textures` with `--textures "DIR"`, where `DIR` is the installed `packs/detail` folder from [Enhanced setup](../../README.md#enhanced) with the US disc and World archive. The renderer, driver and pack can change pixels. The PNGs preserve the game’s full RGB output. [Package checks](../releases/v0.8.0-checks.json) include separate Windows and Linux replays using the software renderer at 640 × 360.
+
 ## Native Versus
 
 Open [Native Versus](../native-versus.md) under **PlayStation** or **Enhanced**. Select any of 17 US fighters, 44 outfits and [11 arenas](#the-eleven-arenas). Both launchers keep **Play (recompiled)** for the full game.
@@ -7,10 +105,10 @@ Open [Native Versus](../native-versus.md) under **PlayStation** or **Enhanced**.
 | Windows launcher | Linux launcher |
 | --- | --- |
 | [![Windows native launch buttons](windows-ready.png)](windows-ready.png) | [![Linux native launch buttons](linux-ready.png)](linux-ready.png) |
-| Tifa and Django on Colosseum | Yoko lands a two-hit sequence against Jo |
-| [![Tifa in outfit 3 and Django in outfit 2](native-versus-setup.png)](native-versus-setup.png) | [![Yoko and Jo in The Ring](native-versus.png)](native-versus.png) |
+| Tifa and Django on Colosseum | Jo completes a four-hit sequence against Yoko |
+| [![Tifa in outfit 3 and Django in outfit 2](native-versus-setup.png)](native-versus-setup.png) | [![Jo and Yoko in The Ring](native-versus.png)](native-versus.png) |
 
-Both launchers use `--preview FILE --preview-state ready`. The bottom row comes from the v0.7.0 Windows SDL3 OpenGL player using the US disc. Set `DIR` to the locally prepared `packs/detail` directory. Outfits without matching replacements use the original disc tiles. Both PPMs were saved as PNGs at their original 1280 × 720 resolution.
+Both launchers use `--preview FILE --preview-state ready`. The bottom row comes from the v0.8.0 Windows SDL3 OpenGL player using the US disc. Set `DIR` to the locally prepared `packs/detail` directory. Outfits without matching replacements use the original disc tiles. Both PPMs were saved as PNGs at their original 1280 × 720 resolution.
 
 ~~~text
 ehrgeiz-fighter --versus --disc US.bin --window --hidden --textures DIR --p1 240 --p2 195 --stage 6 --local --mute --frames 65 --shot setup.ppm
@@ -56,7 +154,7 @@ Choose **Native Versus** in PlayStation or Enhanced. Move down to **Arena** and 
 
 | 1 · Dome | 2 · Roof |
 | --- | --- |
-| [![Yoko lands her second hit on Jo.](native-arena-dome.png)](native-arena-dome.png) | [![Koji runs across the roof above Inoba.](native-arena-roof.png)](native-arena-roof.png) |
+| [![Jo lands his fourth hit on Yoko.](native-arena-dome.png)](native-arena-dome.png) | [![Koji runs across the roof above Inoba.](native-arena-roof.png)](native-arena-roof.png) |
 
 | 3 · Airship | 4 · Hong Kong |
 | --- | --- |
@@ -81,9 +179,9 @@ Choose **Native Versus** in PlayStation or Enhanced. Move down to **Arena** and 
 <details>
 <summary>Reproduce the selector and the eleven gameplay captures</summary>
 
-The selector is a 1280 × 720 window capture from the Linux package under Xvfb. Start **Enhanced** with the US CUE selected, choose **Native Versus**, and leave both default fighters in place. From **Start match**, press **Down** four times and **Left** three times. The row shows **Elevator** and the heading reads **Arena 09 of 11**.
+The selector is a 1280 × 720 window capture from the v0.8.0 Linux package under Xvfb. Start **Enhanced** with the US CUE selected, choose **Native Versus**, and leave both default fighters in place. From **Start match**, press **Down** four times and **Left** three times. The row shows **Elevator** and the heading reads **Arena 09 of 11**.
 
-Use the Windows SDL3 player with the US disc and the same Enhanced texture directory as above. Each row gives the stage number, two costume records, length in ticks and input. Dome uses the CPU exhibition above at the smaller width. For the other stages save the three-number groups in a text file, one group per line. Each group is a tick, the buttons held by P1 and those held by P2. See the [button values](../native-versus.md#verify-the-checkpoint).
+All eleven gameplay images were captured or reproduced with v0.8.0. Use the Windows SDL3 player with the US disc and the same Enhanced texture directory as above. Each row gives the stage number, two costume records, length in ticks and input. Dome uses the CPU exhibition above at the smaller width. For the other stages save the three-number groups in a text file, one group per line. Each group is a tick, the buttons held by P1 and those held by P2. See the [button values](../native-versus.md#verify-the-checkpoint).
 
 For example, to reproduce Elevator, save its input as `lift.txt` and run this in a scratch folder. The player draws the final frame of a scripted replay. Each PNG preserves the original 960 × 540 pixels.
 
@@ -109,7 +207,7 @@ ehrgeiz-fighter --versus --disc US.bin --window --hidden --mute --width 960 --te
 
 ## Launcher
 
-[Download v0.7.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.7.0.md)
+[Download v0.8.0](../../README.md#play-on-windows-or-linux) · [Windows setup](../windows-launcher.md) · [Linux setup](../linux-launcher.md) · [Release notes](../releases/v0.8.0.md)
 
 Extract the whole package. Open `OpenEhrgeiz.exe` on Windows or `OpenEhrgeiz` on Linux. Pick an edition, select your own files and choose **Set up and play**. Next time, choose **Play (recompiled)** on PlayStation or Enhanced and **Play** on either arcade edition. To preview Koji straight from the disc, choose **Native fighter** under PlayStation or Enhanced. See [how the viewer works](../native-fighter.md).
 
@@ -168,7 +266,7 @@ Choose **View log** to see the current stage of a build. Progress below uses sam
 
 ### How these previews were made
 
-The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/tools/linux/launcher.c) launchers in the [tested packages](../releases/v0.7.0.sha256) rendered these 848 × 594 previews offscreen. The preview command supplies example settings, installation status and connection details.
+The [Windows](../../launcher/Launcher.cs) and [Linux](https://github.com/CodaLilitari/psyq-recomp/blob/9768e420671e3415d8ab076cc3177f7234740beb/tools/linux/launcher.c) launchers in the [v0.8.0 packages](../releases/v0.8.0.sha256) reproduced all 18 of these 848 × 594 previews byte for byte with the offscreen preview command. The preview command supplies example settings, installation status and connection details.
 
 From the extracted package on Windows, use PowerShell.
 
@@ -205,11 +303,11 @@ The [standalone viewer](../native-fighter.md) drew these frames from a locally s
 
 ## Classic vs Enhanced
 
-**Try the [interactive comparison](compare.html).** Open `docs/screenshots/compare.html` in a browser from the source folder. It reads the PNGs beside it and works offline. If you download just the HTML file with GitHub’s **Download raw file** button, choose **Load screenshots from GitHub** to fetch the same [version of the captures](https://github.com/CodaLilitari/OpenEhrgeiz/tree/7a96364d5e866d47ef89ad49236023bda00f5693/docs/screenshots).
+**Try the [interactive comparison](compare.html).** Open `docs/screenshots/compare.html` in a browser from the source folder. It reads the PNGs beside it and works offline. If you download just the HTML file with GitHub’s **Download raw file** button, choose **Load screenshots from GitHub** to fetch the same [version of the captures](https://github.com/CodaLilitari/OpenEhrgeiz/tree/v0.8.0/docs/screenshots).
 
 Drag the divider, or focus it and use the arrow keys. The side buttons show an entire frame and **Split** resets the divider. At **1:1**, pan the image and use the slider below. For Koji and Zack, **Isolate lighting and smoothing** switches the left side to Enhanced with only **Fighter detail** and **Smooth fighters** off. This uses the [fighter comparisons](#fighter-comparisons) below.
 
-All six frames in the [README comparisons](../../README.md#classic-vs-enhanced) match offline captures from the [v0.6.0 Windows player](../releases/v0.6.0.sha256). The [v0.7.0 Windows player](../releases/v0.7.0.sha256) reproduced them byte for byte. The [release checks](../releases/v0.7.0-checks.json) include the original framebuffer and PNG hashes under `presentation.gallery`. Both sides use the same US disc, Direct3D 12, 2× internal resolution and 4:3 display. The player captured the full 736 × 960 framebuffer. FFmpeg converted each capture to 1280 × 960 with the same bilinear scaling.
+All six frames in the [README comparisons](../../README.md#classic-vs-enhanced) match offline captures from the [v0.6.0 Windows player](../releases/v0.6.0.sha256). The [v0.7.0](../releases/v0.7.0.sha256) and [v0.8.0](../releases/v0.8.0.sha256) Windows players reproduced them byte for byte. The [release checks](../releases/v0.8.0-checks.json) include the original framebuffer and PNG hashes under `presentation.gallery`. Both sides use the same US disc, Direct3D 12, 2× internal resolution and 4:3 display. The player captured the full 736 × 960 framebuffer. FFmpeg converted each capture to 1280 × 960 with the same bilinear scaling.
 
 | Match | Classic · PlayStation | Enhanced | What changes |
 | --- | --- | --- | --- |
@@ -251,7 +349,7 @@ The lighting follows the changing angle of the hair and coat. The original costu
 
 ### Reproducing the pairs
 
-The [v0.6.0](../releases/v0.6.0.sha256) and [v0.7.0](../releases/v0.7.0.sha256) Windows players reproduced all six v0.5.0 framebuffers byte for byte. Each pair shares the camera, input, frame and stage. All runs used Direct3D 12 offline at 2×. FFmpeg scaled the original 736 × 960 framebuffers to 1280 × 960 with bilinear filtering for 4:3 display. Compare the hashes in the [v0.7.0 checks](../releases/v0.7.0-checks.json), [v0.6.0 checks](../releases/v0.6.0-checks.json) and [v0.5.0 baseline](../releases/v0.5.0-checks.json).
+The [v0.6.0](../releases/v0.6.0.sha256), [v0.7.0](../releases/v0.7.0.sha256) and [v0.8.0](../releases/v0.8.0.sha256) Windows players reproduced all six v0.5.0 framebuffers byte for byte. Each pair shares the camera, input, frame and stage. All runs used Direct3D 12 offline at 2×. FFmpeg scaled the original 736 × 960 framebuffers to 1280 × 960 with bilinear filtering for 4:3 display. Compare the hashes in the [v0.7.0 checks](../releases/v0.7.0-checks.json), [v0.6.0 checks](../releases/v0.6.0-checks.json) and [v0.5.0 baseline](../releases/v0.5.0-checks.json).
 
 - **Sephiroth** uses the [P1](../../runs/online-p1.txt) and [P2](../../runs/online-p2.txt) inputs unchanged through frame 1,480, including character selection.
 - **Zack** uses the events before frame 1,280 from both files. In this offline test the player selects the combat slot with `--poke 870:0x800ea9c8=19 --poke 870:0x800f69fc=19`. Capture frame 1,500.

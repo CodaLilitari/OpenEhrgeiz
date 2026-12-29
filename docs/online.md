@@ -2,7 +2,7 @@
 
 ## With the launcher
 
-1. Use **v0.7.0 on both PCs**. Complete [Windows setup](windows-launcher.md#first-run) or [Linux setup](linux-launcher.md#first-run) with each player's own media. Windows and Linux can play together. Native Versus is local only.
+1. Use **v0.8.0 on both PCs**. Complete [Windows setup](windows-launcher.md#first-run) or [Linux setup](linux-launcher.md#first-run) with each player's own media. Windows and Linux can play together. Native Versus is local only.
 2. Select compatible editions in the table below. Match the widescreen setting and open **Online…**.
 3. For a direct match choose **Direct host** on one PC and **Direct join** on the other. The default UDP port is `7845`. For a relay, use **Relay host** and **Relay join**, the same relay address and a room number from 1 to 999999. The host selects an input delay from 1 to 30 frames. Start with 2.
 4. Choose **Use connection** and **Play (recompiled)** for console editions or **Play** for arcade editions. Each person uses the [P1 controls](../README.md#keyboard-and-gamepads) on their own PC. The host plays P1 and the guest plays P2.
@@ -96,11 +96,11 @@ python3 -B tools/launch.py --play --start ez00 --no-chain \
 
 [check_online.py](../tools/check_online.py) requires at least 30 frames. Each peer must reach its budget and produce the complete sequence of 30-frame fingerprints. The host must verify every checkpoint. Both final frames must be complete and identical. Relay runs also require forwarded packets and a clean worker shutdown.
 
-## Release checks for v0.7.0
+## Release checks for v0.8.0
 
-The [package checks](releases/v0.7.0-checks.json) used **Play (recompiled)** for PlayStation and **Play** for the two arcade editions. [Native Versus](native-versus.md) is local.
+The [package checks](releases/v0.8.0-checks.json) used **Play (recompiled)** for PlayStation and **Play** for the two arcade editions. [Native Versus](native-versus.md) is local.
 
-A Windows x64 host and a Linux x64 guest under WSL exchanged local UDP datagrams through a forwarding process with a four-frame input delay. A separate relay test used two players on the same operating system. Each pair produced identical state logs and final frames. The frame hashes also match [v0.6.0](releases/v0.6.0-checks.json).
+A Windows x64 host and a Linux x64 guest under WSL exchanged local UDP datagrams through a forwarding process with a four-frame input delay. A separate relay test used two players on the same operating system. Each pair produced identical state logs and final frames. The final frame hashes also match [v0.7.0](releases/v0.7.0-checks.json) and [v0.6.0](releases/v0.6.0-checks.json).
 
 | Match | Frames | Matching checks in each run | Relay test | Final frame SHA-256 prefix |
 | --- | ---: | ---: | --- | --- |
@@ -108,7 +108,7 @@ A Windows x64 host and a Linux x64 guest under WSL exchanged local UDP datagrams
 | World EG2 | 2,750 | 91 of 91 | Windows | `d7875b5f9f13` |
 | US EG3 | 2,750 | 91 of 91 | Linux | `f0bf8a0403ce` |
 
-A separate World versus US check on each system rejected the guest before the first frame. These checks cover local transport and the packaged players. Internet latency, routing and NAT traversal depend on the network.
+A separate World versus US check on each system rejected the guest before the first frame. The tests verify synchronization on a local connection. Both peers sometimes waited for inputs. These runs do not measure Internet latency or test NAT traversal.
 
 [![Two-player System 12 US match at frame 2750](screenshots/arcade-us.png)](screenshots/arcade-us.png)
 

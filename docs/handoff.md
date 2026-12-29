@@ -1,8 +1,10 @@
 # Handoff, December 2026
 
-## Pick up here (28 December 2026)
+## Pick up here (29 December 2026)
 
-**v0.7.0** · [Native Versus](native-versus.md) plays all 17 US fighters in 44 costumes through selection, a match in any of the [eleven US arenas](arenas.md) and rematch without translation. Keep **Play (recompiled)** available for the full game. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus)
+**v0.8.0** · [Native Versus](native-versus.md) plays all 17 US fighters in 44 costumes through selection, a match in any of the [eleven US arenas](arenas.md) and rematch without translation. Keep **Play (recompiled)** available for the full game. The shorter **Enhanced** label preserves the existing settings. [Recomp tracker](../.recomp.json) · [Launcher and match captures](screenshots/README.md#native-versus)
+
+The [combat gallery](screenshots/README.md#native-combat) pairs 14 game frames with their button inputs. Start with `cuthigh-11` and `laterhigh-11`. One tick changes Han’s punch into a throw for Tifa. Use the [package checks](releases/v0.8.0-checks.json) to distinguish the US recordings, independent disc boots, complete rematches and native CPU runs. Keep the original v0.7.0 baseline intact.
 
 Reproduce the [reference cases](../tools/check_versus.py) before extending combat. Check all 92 fields and the joints bound to the active mesh on each tick. Use the [native MCP adapter](native-versus.md#offline-test-controls) to inspect individual poses. Try `--case power-9 --mcp-at 1620` for Jo’s wolf form, `--case power-10 --mcp-at 1620` for Cloud’s sword, `--case django-rebound --mcp-at 1625` for the rebound at the ropes and `--case grab-4 --mcp-at 1594` for a clinch.
 
@@ -22,13 +24,13 @@ For [catches at the ropes](native-versus.md#grabs-from-the-side-and-behind), run
 
 To reproduce a height change, follow the [arena checkpoints](arenas.md#reproduce-a-checkpoint). Check the loaded variant and opening tick before comparing poses. Train and Elevator keep their base IDs. The moving parts use a clock that includes the 129-tick lead-in. Keep the stage surfaces separate from visual transforms. The full roster test needs a separate `--check` for each arena.
 
-For development builds, start with the [combat comparisons](native-versus.md#development-comparisons). The release inputs are in `--suite baseline`. Run `--native-only` with your US disc to check saved fighter and [projectile](native-versus.md#projectile-paths) results. Repeat a failing case against the separate US player before updating a checksum. The roster sweeps cover all 17 fighters, including moves that differ by stance and timing. The separate `matches` suite uses fixed inputs for specific pairs. Try `--case grabup-14` for a shove into the ropes, `--case wakepower-1` for a returning missile and `--case doublepower-11` for a shot along the wall.
+Start with the [combat comparisons](native-versus.md#combat-comparisons). Omit `--suite` for all 4,245 v0.8.0 recordings. Use `--suite baseline` for the first 156. Run `--native-only` with your US disc to check saved fighter and [projectile](native-versus.md#projectile-paths) results. Repeat a failing case against the separate US player before updating a checksum. The roster sweeps cover all 17 fighters, including moves that differ by stance and timing. The separate `matches` suite uses fixed inputs for specific pairs. Try `--case grabup-14` for a shove into the ropes, `--case wakepower-1` for a returning missile and `--case doublepower-11` for a shot along the wall.
 
 To inspect the first change without guessing its frame, set `until` on the [step request](native-versus.md#offline-test-controls). In `grab-4`, `damage` stops on tick 260. Call `combat` after a replay to inspect the input window, pending attacks and every occupied projectile slot. Start with `slipm1-3` at tick 1513 for a running attack or `drivestep-8` at tick 1628 for the cord hitting a wall. Airborne casts, smoke, Yoko’s cord and planted mines are part of the projectile checks. In `forwardpower-2`, press P2 Guard at tick 1650 to detonate a mine early.
 
 The `interrupt`, `repeat` and `pace` suites test changing form under pressure, repeated casts and movement while armed. Check `stackguard-4` for the throw, landing damage and `floor_lock` countdown and `pacediag-15` for Clair's head and torso turn. Use the `focus` field of `combat` to reproduce the tracking eye at the side of the Dome.
 
-The [round checks](native-versus.md#round-timing-in-the-development-build) use Koji and Inoba (204 and 144). Repeat the [arena checks](arenas.md#starting-the-next-round) with `--suite restarts`. The clock counts down from 3,840. Check the hit, verdict and point on separate ticks. For a single-round draw use `start` with `{"wins":1}` and step 4,036 ticks with both pads released. A 2–1 win after a tied round has different `winner` and `match_winner` values. Use `rematch` at the result, step 128 ticks with no buttons held, then repeat the input to compare the first fight with the second.
+The [round checks](native-versus.md#round-timing) use Koji and Inoba (204 and 144). Repeat the [arena checks](arenas.md#starting-the-next-round) with `--suite restarts`. The clock counts down from 3,840. Check the hit, verdict and point on separate ticks. For a single-round draw use `start` with `{"wins":1}` and step 4,036 ticks with both pads released. A 2–1 win after a tied round has different `winner` and `match_winner` values. Use `rematch` at the result, step 128 ticks with no buttons held, then repeat the input to compare the first fight with the second.
 
 Use `--suite chase` to test [running attacks at the ropes](native-versus.md#running-attacks-at-the-wall). For a disc check with fresh cards, run `check_redux.py` with `--case finish-11 --case finish-2 --case point-13 --case point-3`. All four continue into round two. The fresh US roster [does not include Koji or Django](disc-notes.md). For those cases use the recompiled observer.
 
@@ -38,7 +40,7 @@ Use `--suite combos` for the roster’s longer strings and counter timing. Use `
 
 ### Latest release
 
-See [v0.7.0](releases/v0.7.0.md) for Native Versus, the [downloads](../README.md#play-on-windows-or-linux) and [package hashes](releases/v0.7.0.sha256).
+[v0.8.0 release notes](releases/v0.8.0.md) · [Downloads and setup](../README.md#play-on-windows-or-linux) · [Tested packages](releases/v0.8.0.sha256) · [Previous arena release](releases/v0.7.0.md)
 
 ### Earlier releases
 
