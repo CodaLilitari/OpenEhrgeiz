@@ -28,6 +28,7 @@ DISC = "disc.bin"
 MEDIA = (DISC,)
 TARGETS = ("boot", "top00", "ez00", "rpg00", "batflg00", "batpnl00")
 MOVIE = "top00-fmv-900"
+BUILD = 55_000_000                                                # bytes that setup needs beside its copy of the disc
 # Optional capabilities consumed by the shared package test.
 EDITION_PAGES = ("psx", "enhanced", "arcade", "arcade-us")
 BOARD_TARGETS = ("arcade",)
@@ -301,9 +302,10 @@ def install(source, folder, manifest, version):
     current, old = folder / "game", folder / "previous"
     if old.exists() or (current.exists() and not (current / "ready.json").is_file()):
         raise RuntimeError(f"Please check the existing setup folders in {folder} before retrying.")
-    minimum = manifest["image"]["bytes"] + sum(track["bytes"] for track in manifest.get("audio", []))
-    if shutil.disk_usage(folder).free < minimum:
-        raise ValueError("Insufficient free space for the disc copy on the local application data drive.")
+    needed = manifest["image"]["bytes"] + sum(track["bytes"] for track in manifest.get("audio", [])) + BUILD
+    free = shutil.disk_usage(folder).free
+    if free < needed:
+        raise ValueError(f"Setup needs {needed // 10**6} MB of space on {folder.drive or folder} but only {free // 10**6} MB are free.")
     with tempfile.TemporaryDirectory(prefix="setup-", dir=folder) as staging:
         game = Path(staging) / "game"
         game.mkdir()

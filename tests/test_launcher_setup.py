@@ -116,6 +116,18 @@ class WindowsSetup(unittest.TestCase):
         self.assertEqual((self.game / "ready.json").read_bytes(), marker)
         self.assertTrue(setup.cached(self.game, self.manifest, "1"))
 
+    def test_too_little_space_stops_an_update_before_it_starts(self):
+        self.install()
+        marker = (self.game / "ready.json").read_bytes()
+        disc = self.manifest["image"]["bytes"] + sum(track["bytes"] for track in self.manifest.get("audio", []))
+        for free, words in ((5_000_000, "Setup needs 55 MB of space on .* but only 5 MB are free"), (disc + setup.BUILD - 1, "Setup needs")):
+            with mock.patch.object(setup.shutil, "disk_usage", return_value=mock.Mock(free=free)):
+                with self.assertRaisesRegex(ValueError, words):
+                    self.install()
+        self.assertEqual((self.game / "ready.json").read_bytes(), marker)
+        self.assertEqual([p.name for p in self.home.iterdir()], ["game"])
+        self.assertEqual(self.built, list(setup.TARGETS))
+
     def test_recover_interrupted_update_and_check_pinned_movie(self):
         self.install()
         self.game.rename(self.home / "previous")
