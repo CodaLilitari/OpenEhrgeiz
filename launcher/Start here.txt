@@ -1,4 +1,4 @@
-OpenEhrgeiz   /   PlayStation + System 12   /   Windows x64   /   v0.7.0
+OpenEhrgeiz   /   PlayStation + System 12   /   Windows x64   /   v0.8.0
 
 Extract the entire ZIP to a writable folder and open OpenEhrgeiz.exe.
 Select an edition and choose Files and options. You can browse, paste
@@ -24,6 +24,19 @@ Play a friend or the CPU with 17 fighters, 44 outfits and 11 arenas.
 On a player row, use left/right for the fighter and Enter or the south
 button for the outfit. Move down to Arena and use left/right to preview
 the stage. Choose Start match. F1 shows the controls.
+Try a few moves in Native Versus
+  Koji     Tap High, High, Low, High. After a throw, try Power at the feet.
+  Tifa     Tap Grab up close. Hold a direction in the catch to shove.
+  Han      Press High as Tifa reaches for you, or tap Guard to duck.
+  Dodge    Hold Guard and double-tap Up. Tap Low during the roll.
+  Jump     Press Leap and High together for a jumping strike.
+
+P1 keys        High A, Low Z, Guard 3, Grab F, Leap Q, Power X
+Gamepad        High west, Low south, Guard right shoulder, Grab east,
+               Leap left shoulder, Power right stick click
+
+At the result screen, press Enter or the south button for a rematch.
+The fighters and arena stay selected. Scores start over.
 Use Play (recompiled) for all moves, original audio, Quest and online play.
 
 To see Koji without building the game, choose PlayStation or Enhanced
@@ -72,8 +85,8 @@ Add the printed entry only to a trusted client. It can receive game frames.
 No MCP service or client registration is enabled by default.
 
 Guide and source
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.7.0/docs/windows-launcher.md
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.7.0/docs/native-fighter.md
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.7.0/docs/native-versus.md
-https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.7.0/docs/arenas.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.8.0/docs/windows-launcher.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.8.0/docs/native-fighter.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.8.0/docs/native-versus.md
+https://github.com/CodaLilitari/OpenEhrgeiz/blob/v0.8.0/docs/arenas.md
 Credits and licenses are under app\notices.

@@ -19,5 +19,5 @@
     { "label": "Native port roadmap", "url": "https://github.com/CodaLilitari/OpenEhrgeiz/blob/main/docs/roadmap.md" },
     { "label": "Native Versus progress and checks", "url": "https://github.com/CodaLilitari/OpenEhrgeiz/blob/main/docs/native-versus.md" }
   ],
-  "notes": "v0.7.0 adds Native Versus for 17 fighters, 44 outfits and all 11 US arenas. It reads the player's disc and runs without translated game logic. Both launchers retain one-time setup for the full recompiled PlayStation, Enhanced and System 12 World and US editions. Original media required."
+  "notes": "v0.8.0 expands Native Versus with attack strings, dodge attacks, throws and rematches for all 17 fighters in 44 outfits across 11 US arenas. Native Versus uses your disc without translated game logic. Both launchers also offer one-time setup for the full recompiled PlayStation, Enhanced and System 12 World and US editions. Original media required."
 }
