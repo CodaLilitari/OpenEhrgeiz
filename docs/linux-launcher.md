@@ -50,7 +50,7 @@ Press **V** for bind view, **C** to change outfits, **J** for joints, **Space** 
   - In **Files and options**, **Fighter detail** adds pose lighting and materials with **HD textures**. **Smooth fighters** steadies edges and rounds Koji’s elbows and knees. These [local GPU options](fighter-detail.md) start off, work with the disc alone and apply only to selected outfits. Choose **Apply options** to save them.
 - **[Arcade · World](screenshots/linux-arcade.png)** needs `ehrgeiz.zip`. **Arcade · US** uses that plus `ehrgeizua.zip`. Keep the archives zipped. Neither arcade edition needs a disc. Press Right Shift, Tab on WASD, or Select / View to insert credit, then Enter or Start.
 
-Allow several GB of free space for all editions and temporary files. On the tested Linux installation, the PlayStation directory used about 697 MiB, the full enhancement packs 373 MiB and each arcade player with board files about 55 MiB. A rebuild can temporarily keep both versions.
+Setup of the PlayStation game needs about 750 MB of free space, and a rebuild as much again until it is done. Allow several GB for all editions and temporary files. On the tested Linux installation, the PlayStation directory used about 697 MiB, the full enhancement packs 373 MiB and each arcade player with board files about 55 MiB. A rebuild can temporarily keep both versions.
 
 ## Picture, sound and gamepads
 

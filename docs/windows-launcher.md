@@ -38,7 +38,7 @@ Press **V** for bind view, **C** to change outfits, **J** for joints, **Space** 
    Get-FileHash -Algorithm SHA256 -LiteralPath .\OpenEhrgeiz-US-win64.zip
    ```
 
-2. Extract the whole ZIP to a writable folder. Keep `app` beside `OpenEhrgeiz.exe`. Allow space under `%LOCALAPPDATA%` for the installed files and a temporary copy during a rebuild. With all editions installed, allow several GB of free space.
+2. Extract the whole ZIP to a writable folder. Keep `app` beside `OpenEhrgeiz.exe`. Setup of the PlayStation game needs about 750 MB of free space on the drive that holds `%LOCALAPPDATA%`, and a rebuild as much again until it is done. With all editions installed, allow several GB of free space.
 3. Open **OpenEhrgeiz.exe**. Choose an edition, a player mode and **Files and options**. **Choose files…** opens the same page on a new installation. Use **Browse…**, drop files onto the launcher or paste paths.
 4. Choose **Set up and play** and leave the launcher open. [View log](screenshots/windows-working.png) shows the current stage. The first build can take several minutes.
 5. Next time, select the edition and choose **Play (recompiled)** for console editions or **Play** for arcade editions. The launcher remembers your choices. Use **Files and options** to change them. Keep your original media for recovery.

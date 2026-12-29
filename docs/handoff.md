@@ -38,6 +38,24 @@ Use `--suite points` for the [other eleven knockout wins](native-versus.md#a-kno
 
 Use `--suite combos` for the roster’s longer strings and counter timing. Use `--suite rounds` for late hits, controls during the verdict and both pads held through Ready. Compare `bell-last` with `bell-late` at 5264 for identical health and different points. Use `--suite turns` for guarded sidesteps, rolls, reversals and braking. Use `--suite ground` for hits on downed opponents and `--suite holds` for [Koji’s follow-ups](native-versus.md#attacks-on-the-floor). Check `lowcast-14` at 2252 and 2253 for the one-tick difference between the two clips. Use `--suite dodges` for [attacks during a sidestep or roll](native-versus.md#attacking-from-a-dodge). Replay `quickhigh-7` and `rollrun-8` [from the disc](native-versus.md#cross-check-with-a-playstation-emulator) as well. `grab-11` and `spring-11` exercise the Tifa vs Han menu route and compare the throw and grounded hit. Keep the US reference build separate from the native executable.
 
+### Waiting on the branch `launcher-window`
+
+Red found these on 29 December, on the way from [OpenTerasKasi v0.4.1](https://github.com/CodaLilitari/OpenTerasKasi/releases/tag/v0.4.1), whose [launcher](../launcher/Launcher.cs) has the same code. **v0.8.0 does not have the repairs.** Neither the games nor the native player are touched.
+
+1. **The Windows launcher opens off the middle.** Asking for the display's scale creates its window at 300 × 300, and Windows centers that. At its real size it lies 274 pixels too far right and 147 too low, at larger scales more. On a 1920 × 1080 screen at 150 %, **Play** is below the edge. Dragging the window up by its banner helps. Buttons also take a click now when another window comes on top while they are pressed, which is how programs that control the screen in the background send it.
+2. **Setup asks for too little space:** 698 MB, the size of the disc copy. Building the six players beside it takes up to 40.8 MB more, measured with v0.8.0's setup on Linux. In between, it ends with a failed build. It now asks for 752 MB and says how much is free.
+3. **Native fighter** and **Files and options** had no top edge. The line of text above them was a pixel or two too tall.
+4. **The Windows previews had 38 holes** beside the logo, white dots on a light page. The pictures in [screenshots/](screenshots) still have them.
+
+**How it was checked:**
+
+- **On a Windows desktop of GitHub's,** v0.8.0's launcher and this one, at 1024 × 768 and 100 % and at 1920 × 1080 and 150 % ([run](https://github.com/CodaLilitari/OpenTerasKasi/actions/runs/52508184032)). The old window is 274 × 147 and 486 × 296 pixels off the middle, the new one is not. All four editions, their files and options, the controls, online play and the log were opened by mouse, with stand-ins for the installed files. The page that offers an update was not.
+- **Under Wine,** both at nine sizes from 1024 × 768 at 100 % to 4096 × 2160 at 300 %. On those pages, no control covers the edge of another any more, at six scales from 100 to 300 %.
+- **By the [Packages workflow](../.github/workflows/packages.yml)** ([run](https://github.com/CodaLilitari/OpenEhrgeiz/actions/runs/52508172504)), which builds both packages from the branch and tries them on Windows and six Linux systems. The [setup tests](../tests/test_launcher_setup.py) cover the space.
+- **Not done:** the [release checks](releasing.md#local-release-checks) with the disc and the archives.
+
+The toolkit's package check [measures the window](https://github.com/CodaLilitari/psyq-recomp/blob/25f22e03cb1f76b9b4390351000e684125797c10/tests/check_package.py) by itself since that OpenTerasKasi release. It comes with the next pin. Between today's pin and that one, the toolkit also changed [how it draws](https://github.com/CodaLilitari/psyq-recomp/blob/25f22e03cb1f76b9b4390351000e684125797c10/docs/handoff.md#the-picture), so moving on means looking at every reference frame and recording it again. **F1** also goes up to 8× with it, where it stops at 6× now.
+
 ### Latest release
 
 [v0.8.0 release notes](releases/v0.8.0.md) · [Downloads and setup](../README.md#play-on-windows-or-linux) · [Tested packages](releases/v0.8.0.sha256) · [Previous arena release](releases/v0.7.0.md)
