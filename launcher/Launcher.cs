@@ -856,7 +856,7 @@ namespace DiscLauncher {
         }
         public void SavePreview(string path) {
             PreparePreview(this);
-            // Without an alpha channel. With one, GDI+ leaves the pixels of one dark shade transparent.
+            // No alpha channel: Windows skips the shade (13,11,12), which leaves holes in a picture that has one.
             using (var bmp=new Bitmap(Width,Height,PixelFormat.Format24bppRgb)) {
                 DrawToBitmap(bmp,ClientRectangle);
                 bmp.Save(path,ImageFormat.Png);
