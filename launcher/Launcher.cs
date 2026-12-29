@@ -856,7 +856,8 @@ namespace DiscLauncher {
         }
         public void SavePreview(string path) {
             PreparePreview(this);
-            using (var bmp=new Bitmap(Width,Height)) {
+            // Without an alpha channel. With one, GDI+ leaves the pixels of one dark shade transparent.
+            using (var bmp=new Bitmap(Width,Height,PixelFormat.Format24bppRgb)) {
                 DrawToBitmap(bmp,ClientRectangle);
                 bmp.Save(path,ImageFormat.Png);
             }
@@ -1063,7 +1064,7 @@ namespace DiscLauncher {
         void MainPage() {
             heading=Caption(main,"",38,0,435,38,25,Game.Text,true);
             Row(editions,main,43,new[]{"PlayStation","Enhanced","Arcade · World","Arcade · US"},SelectEdition);
-            intro=Caption(main,"",40,98,767,26,15,Game.Soft);
+            intro=Caption(main,"",40,98,767,24,15,Game.Soft);    // ends above the buttons, which it would cover
             local=Caption(main,"",40,132,390,29,15,Game.Accent,true);
             browse=ButtonAt(main,"&Files and options",611,123,197,41,delegate { OpenMedia(); });
             Caption(main,"PLAYERS",40,172,180,22,13,Game.Accent,true);
